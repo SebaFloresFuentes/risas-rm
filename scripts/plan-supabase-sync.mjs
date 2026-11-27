@@ -36,6 +36,7 @@ for (let from = 0; ; from += pageSize) {
       "id,event_date,event_time,ticket_url,price_from,sold_out,source_checked_at"
     )
     .eq("verified", true)
+    .is("archived_at", null)
     .order("id")
     .range(from, from + pageSize - 1);
 

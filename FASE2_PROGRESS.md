@@ -241,3 +241,27 @@ Commit local de implementación de entrega B: `56de8f8`.
 - Ticketéalo y Club San Miguel: implementar y contrastar; el sitio de Club San
   Miguel consulta un endpoint público `/api/shows` del proveedor de su web.
 - Pendientes integración, cobertura, regresión visual y validación en staging.
+
+## Auditoría comercial Comedy Pass — 27 de noviembre de 2026
+
+Se consultaron 128 fichas, sin fallos, usando un checkpoint local separado.
+Antes: 104 `available`, 15 `sold_out`, 9 `unknown`. Después: 0 confirmadas,
+128 `unknown`, todas por año de función sin verificar. Las 119 clasificaciones
+anteriores son insuficientemente sustentadas; no se afirma que todas fueran
+fácticamente incorrectas. Una muestra mostró que el selector antiguo tomaba el
+primer sector de un producto agrupado. Los 126 precios observados proceden del
+bloque del producto principal, pero ninguno tiene año de función confirmado;
+no se aplican a espectáculos publicados sin identificar la función. Los dos
+precios restantes no se detectaron con evidencia suficiente.
+
+En staging la prueba sintética `9cea796b-7038-463e-a33c-3df59674ff64`
+verificó agotamiento, reposición, errores y conservación editorial. Los 50
+candidatos completos y 37 incompletos reales siguieron pendientes. Los registros
+sintéticos no deben transferirse a producción. Al momento de la auditoría se
+identificaron por `source_url` o `ticket_url` bajo `https://example.com/`:
+
+- Candidatos: `15fca2a0-ed81-4c4e-9f17-e64dc2dd66ac`, `53138f9b-0c9a-4195-8f09-5e5e042c3b67`, `68a3f2ad-4c47-4f84-ba04-d4f38f7cf472`, `99dbf999-3ae1-4d56-88a4-13ce1d709973`, `9a904b3b-40e7-4a4e-b5b6-4ae45f4c4283`, `a6b2e3ba-20cc-4527-96ae-4f98bce0ba99`, `abe6e3f7-f824-4623-9175-197dd144e260`, `c06edcac-891a-4266-8021-3cd43e59c9f2`, `da3b89a4-3a92-4c42-b632-51be8420f638`, `eb6e6694-2357-4994-922b-593e708a5170`.
+- Eventos: `21c51df4-2047-4b32-81c4-fc4c4133ffb4`, `263179da-ebbf-462a-9b3e-324d680524f5`, `49a9df3b-8be8-4d2c-9d34-de252a45c42a`, `4f549078-9c4c-4e9e-ae1b-a29e601caff2`, `57cfa8f9-32eb-4169-82bd-f31fd2207618`, `abe54f76-a43c-4c27-b2ba-2b262cd0c2e3`, `be613bb4-d62d-41ac-943c-0dccc81d1442`, `ed9e682b-5b81-4cc1-99df-5aa89be28434`.
+
+Este inventario refleja una consulta puntual, no una autorización para migrar
+datos de staging. Los registros sintéticos no se eliminan automáticamente.

@@ -153,11 +153,46 @@ function htmlAvailability($, provider) {
   return { status: "unknown", evidence: [] };
 }
 
+function comedyPassAvailability($, startDate) {
+  const product = $(".elementor-location-single.product").first();
+  const hidden = (node) => node.closest('[hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"], [style*="visibility:hidden"], [style*="visibility: hidden"]').length > 0;
+  if (!product.length || hidden(product) || !product.find("h1").length) return { status: "unknown", evidence: [] };
+  // Sin fecha explícita completa no podemos asociar el stock a una función anual.
+  const title = clean(product.find("h1").first().text()).toLowerCase();
+  const months = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+  const date = title.match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+(?:de\s+)?(20\d{2})\b/);
+  if (!date) return { status: "unknown", evidence: ["comedypass:year_unverified"] };
+  const dateText = `${date[3]}-${String(months[date[2]]).padStart(2, "0")}-${date[1].padStart(2, "0")}`;
+  const time = title.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?|horas?)\b/);
+  if (!time) return { status: "unknown", evidence: ["comedypass:time_unverified"] };
+  if ([...title.matchAll(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?|horas?)\b/g)].length !== 1) return { status: "unknown", evidence: ["comedypass:multiple_performances"] };
+  const timeText = `${time[1].padStart(2, "0")}:${time[2]}`;
+  if (startDate && (String(startDate).slice(0, 10) !== dateText || String(startDate).slice(11, 16) !== timeText)) return { status: "unknown", evidence: ["comedypass:performance_mismatch"] };
+  const form = product.find("form.cart").first();
+  if (!form.length || hidden(form)) return { status: "unknown", evidence: ["comedypass:performance_matched"] };
+  const rows = form.find(".woocommerce-grouped-product-list-item");
+  const scope = rows.length ? rows : form.parent();
+  const signals = scope.map((_, element) => {
+    const target = $(element);
+    if (hidden(target) || target.find(".stock").length !== 1) return "unknown";
+    const stock = target.find(".stock").first();
+    if (hidden(stock)) return "unknown";
+    const text = clean(stock.text()).toLowerCase();
+    if (/^(sin existencias|agotado)$/.test(text)) return "outofstock";
+    if (/^(hay existencias|en stock)$/.test(text)) return target.find('input[disabled], button[disabled], [aria-disabled="true"]').length ? "unknown" : "instock";
+    if (/^(últimas entradas|ultimas entradas)$/.test(text)) return "limitedavailability";
+    return "unknown";
+  }).get();
+  const status = classifySignals(signals);
+  return { status, evidence: ["comedypass:performance_matched", ...(status === "unknown" ? [] : [...new Set(signals)].map(signal => `comedypass:product_stock:${signal}`))] };
+}
+
 export function extractAvailability(html, options = {}) {
   const checkedAt = options.checkedAt ?? new Date().toISOString();
   const $ = cheerio.load(html);
-  const structured = jsonLdAvailability($, options.startDate);
-  const fallback = htmlAvailability($, options.provider);
+  const isComedyPass = clean(options.provider).toLowerCase().includes("comedy pass");
+  const structured = isComedyPass ? { status: "unknown", evidence: [] } : jsonLdAvailability($, options.startDate);
+  const fallback = isComedyPass ? comedyPassAvailability($, options.startDate) : htmlAvailability($, options.provider);
   const selected = structured.status !== "unknown" ? structured : fallback;
 
   return {

@@ -51,6 +51,9 @@ next-env.d.ts
 /data/comedypass-checkpoint.json.tmp
 /data/comedypass-refresh-checkpoint.json
 /data/comedypass-refresh-checkpoint.json.tmp
+/data/comedypass-audit-checkpoint.json
+/data/comedypass-audit-checkpoint.json.tmp
+/data/comedypass-audit.json
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json

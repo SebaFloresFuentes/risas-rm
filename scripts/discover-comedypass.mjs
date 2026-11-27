@@ -8,7 +8,7 @@ import { extractAvailability } from "./lib/availability-extractor.mjs";
 const LISTING_URL = "https://comedypass.online/santiago/";
 // Limitar páginas protege ante enlaces cíclicos o cambios inesperados del sitio.
 const MAX_LISTING_PAGES = 50;
-const checkpointUrl = new URL(process.env.COMEDYPASS_REFRESH === "true" ? "../data/comedypass-refresh-checkpoint.json" : "../data/comedypass-checkpoint.json", import.meta.url);
+const checkpointUrl = new URL(process.env.COMEDYPASS_AUDIT === "true" ? "../data/comedypass-audit-checkpoint.json" : process.env.COMEDYPASS_REFRESH === "true" ? "../data/comedypass-refresh-checkpoint.json" : "../data/comedypass-checkpoint.json", import.meta.url);
 const batchSize = Number(process.env.COMEDYPASS_BATCH_SIZE ?? 20);
 if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20) {
   throw new Error("COMEDYPASS_BATCH_SIZE debe ser un entero entre 1 y 20.");
@@ -319,7 +319,7 @@ const output = {
 };
 
 await writeFile(
-  new URL("../data/comedypass-discovered.json", import.meta.url),
+  new URL(process.env.COMEDYPASS_AUDIT === "true" ? "../data/comedypass-audit.json" : "../data/comedypass-discovered.json", import.meta.url),
   JSON.stringify(output, null, 2) + "\n",
   "utf8"
 );

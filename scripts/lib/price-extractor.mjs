@@ -1,6 +1,12 @@
 
 import * as cheerio from "cheerio";
 
+export function protectComedyPassPublishedPrice(price, availability) {
+  return availability?.availabilityEvidence?.includes("comedypass:performance_matched")
+    ? price
+    : { priceFrom: null, priceCurrency: null, priceMethod: null, priceIssues: ["performance_not_verified"] };
+}
+
 function parseCLP(value) {
   if (value === null || value === undefined) {
     return null;
@@ -217,10 +223,12 @@ export function extractPrice(html, pageUrl, options = {}) {
       : null;
 
   const provider = String(options.provider ?? "").toLowerCase();
+  const comedyProduct = $(".elementor-location-single.product").first();
   const commerceSelector = provider.includes("comedy pass")
-    ? ".summary .price, .summary .woocommerce-Price-amount, .elementor-widget-woocommerce-product-price .price, [itemprop='price']"
+    ? ".elementor-widget-woocommerce-product-price .price"
     : ".summary .price, .summary .woocommerce-Price-amount, [itemprop='price']";
-  const commerceText = $(commerceSelector)
+  const commerceNodes = provider.includes("comedy pass") ? comedyProduct.find(commerceSelector).filter((_, el) => !$(el).closest('.related, .upsells, [hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"], [style*="visibility:hidden"], [style*="visibility: hidden"]').length) : $(commerceSelector);
+  const commerceText = commerceNodes
     .map((_, element) =>
       $(element).attr("content") ?? $(element).text()
     )
@@ -233,7 +241,7 @@ export function extractPrice(html, pageUrl, options = {}) {
       ? parseDisplayedCLP(commerceText)
       : null;
 
-  if (structuredPrices.length) {
+  if (structuredPrices.length && !provider.includes("comedy pass")) {
     const price = Math.min(...structuredPrices);
 
     return {
@@ -247,7 +255,7 @@ export function extractPrice(html, pageUrl, options = {}) {
     };
   }
 
-  if (metaPrice !== null) {
+  if (metaPrice !== null && !provider.includes("comedy pass")) {
     return {
       priceFrom: metaPrice,
       priceCurrency: "CLP",

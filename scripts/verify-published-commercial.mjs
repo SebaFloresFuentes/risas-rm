@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { fetchPage } from "./lib/http-client.mjs";
-import { extractPrice } from "./lib/price-extractor.mjs";
+import { extractPrice, protectComedyPassPublishedPrice } from "./lib/price-extractor.mjs";
 import {
   extractAvailability,
   mergeCommercialObservation,
@@ -36,6 +36,7 @@ const { data, error } = await supabase
     "id,event_date,event_time,ticket_provider,ticket_url,price_from,sold_out,source_checked_at"
   )
   .eq("verified", true)
+  .is("archived_at", null)
   .gte("event_date", todayChile)
   .order("event_date")
   .order("event_time");
@@ -74,7 +75,7 @@ for (const [url, performances] of groups) {
     for (const event of performances) {
       const provider = normalizeProvider(event.ticket_provider);
       const startDate = `${event.event_date}T${String(event.event_time).slice(0, 5)}`;
-      const price = extractPrice(page.html, page.finalUrl, {
+      let price = extractPrice(page.html, page.finalUrl, {
         provider,
         startDate,
       });
@@ -83,6 +84,7 @@ for (const [url, performances] of groups) {
         startDate,
         checkedAt: page.verifiedAt,
       });
+      if (provider === "Comedy Pass") price = protectComedyPassPublishedPrice(price, availability);
       const previous = {
         priceFrom: event.price_from,
         priceCurrency: event.price_from === null ? null : "CLP",

@@ -5,7 +5,7 @@ import {
   extractAvailability,
   mergeCommercialObservation,
 } from "../lib/availability-extractor.mjs";
-import { extractPrice } from "../lib/price-extractor.mjs";
+import { extractPrice, protectComedyPassPublishedPrice } from "../lib/price-extractor.mjs";
 import {
   eventIdentity,
   normalizeEventUrl,
@@ -60,6 +60,29 @@ test("Comedy Pass usa evidencia explícita de stock", async () => {
       .availabilityStatus,
     "available"
   );
+});
+
+test("Comedy Pass no usa productos relacionados ni stock de un solo sector agotado", () => {
+  const wrap = (rows) => `<main class="elementor-location-single product"><h1>Comedia 2 diciembre 2026 20:00 hrs</h1><form class="cart">${rows}</form></main>`;
+  const row = (text) => `<div class="woocommerce-grouped-product-list-item"><p class="stock">${text}</p></div>`;
+  assert.equal(extractAvailability(wrap(row('Sin existencias') + row('Hay existencias')), { provider: 'Comedy Pass' }).availabilityStatus, 'available');
+  assert.equal(extractAvailability(wrap(row('Sin existencias') + row('Sin existencias')), { provider: 'Comedy Pass' }).availabilityStatus, 'sold_out');
+  assert.equal(extractAvailability(wrap(row('Sin existencias') + row('Estado no informado')), { provider: 'Comedy Pass' }).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability('<div class="related"><p class="stock">Hay existencias</p></div>', { provider: 'Comedy Pass' }).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability('<main class="elementor-location-single product"><h1>Comedia 2 diciembre</h1><form class="cart"><p class="stock">Hay existencias</p></form></main>', { provider: 'Comedy Pass' }).availabilityStatus, 'unknown');
+});
+
+test("Comedy Pass exige stock visible, función coincidente y últimas entradas explícitas", () => {
+  const wrap = (stock) => `<main class="elementor-location-single product"><h1>Comedia 2 diciembre 2026 20:00 hrs</h1><div>${stock}<form class="cart"><button>Comprar</button></form></div></main>`;
+  const options = { provider: 'Comedy Pass', startDate: '2026-12-02T20:00' };
+  assert.equal(extractAvailability(wrap('<p class="stock">Últimas entradas</p>'), options).availabilityStatus, 'limited');
+  assert.equal(extractAvailability(wrap('<p class="stock" hidden>Hay existencias</p>'), options).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability(wrap('<div style="display: none"><p class="stock">Hay existencias</p></div>'), options).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability('<main class="elementor-location-single product"><h1>Comedia 2 diciembre 2026 20:00 hrs</h1><div><p class="stock">Hay existencias</p><form class="cart"><button disabled>Comprar</button></form></div></main>', options).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability(wrap('<p class="stock">Hay existencias</p><p class="stock">Sin existencias</p>'), options).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability(wrap(''), options).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability(wrap('<p class="stock">Hay existencias</p>'), { ...options, startDate: '2026-12-02T22:00' }).availabilityStatus, 'unknown');
+  assert.equal(extractAvailability('<html><h1>Error 503</h1><button>Comprar</button></html>', options).availabilityStatus, 'unknown');
 });
 
 test("funciones que comparten URL se seleccionan por fecha y hora", async () => {
@@ -125,9 +148,17 @@ test("Comedy Pass solo acepta un precio CLP visible y verificable", async () => 
 });
 
 test("Comedy Pass lee el precio Elementor sin usar productos relacionados", () => {
-  const html = '<div class="elementor-widget-woocommerce-product-price"><p class="price">$12.000</p></div><section class="related"><p class="price">$2.000</p></section>';
+  const html = '<main class="elementor-location-single product"><div class="elementor-widget-woocommerce-product-price"><p class="price">$12.000</p></div><section class="related"><div class="elementor-widget-woocommerce-product-price"><p class="price">$2.000</p></div></section></main>';
   const result = extractPrice(html, "https://comedypass.online/tienda/demo/", { provider: "Comedy Pass" });
   assert.equal(result.priceFrom, 12000);
+});
+
+test("precio publicado se conserva sin actualizar si la función no está verificada", () => {
+  const price = { priceFrom: 12000, priceCurrency: 'CLP' };
+  const observed = protectComedyPassPublishedPrice(price, { availabilityEvidence: ['comedypass:year_unverified'] });
+  assert.equal(observed.priceFrom, null);
+  assert.equal(mergeCommercialObservation({ priceFrom: 15000 }, observed).priceFrom, 15000);
+  assert.equal(protectComedyPassPublishedPrice(price, { availabilityEvidence: ['comedypass:performance_matched'] }).priceFrom, 12000);
 });
 
 test("normalización conserva funciones distintas y elimina tracking", () => {
