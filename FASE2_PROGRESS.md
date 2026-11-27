@@ -563,7 +563,7 @@ editorial, no como identidad confirmada ni como descarte definitivo.
 
 La mejora transversal quedó en el commit local `1c3dc1e`
 (`fix: strengthen event identity and shared URL handling`). La integración de
-Ticketéalo se identifica con
+Ticketéalo quedó en el commit local `4f3ebc8` y también se identifica con
 `git log -1 --format=%h --grep='^feat: integrate Ticketealo event discovery and commercial verification$'`.
 La validación final secuencial superó 50 pruebas unitarias, integración
 PostgreSQL con ingestas y aprobaciones concurrentes, ESLint, TypeScript,
