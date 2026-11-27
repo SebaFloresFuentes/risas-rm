@@ -4,6 +4,24 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
+export async function resolveWeakIdentity(formData: FormData) {
+  const id = formData.get('id');
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('Identificador inválido.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('radarrisas_resolve_weak_identity_v1', { p_review_id: id });
+  if (error) throw new Error('No se pudo marcar la revisión.');
+  revalidatePath('/admin');
+}
+
+export async function createWeakIdentityCandidate(formData: FormData) {
+  const id = formData.get('id');
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('Identificador inválido.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('radarrisas_create_candidate_from_identity_review_v1', { p_review_id: id });
+  if (error) throw new Error('No se pudo crear la candidata pendiente.');
+  revalidatePath('/admin');
+}
+
 export async function reviewCandidate(formData: FormData) {
   const id = formData.get("id");
   const status = formData.get("status");

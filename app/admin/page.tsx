@@ -7,6 +7,8 @@ import LogoutButton from "@/components/admin/LogoutButton";
 import {
   reviewCandidate,
   saveCandidate,
+  resolveWeakIdentity,
+  createWeakIdentityCandidate,
 } from "./actions";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
@@ -355,6 +357,13 @@ async function AdminDashboard({
     (result) => result.error !== null
   );
 
+  const { data: identityReviews, error: identityReviewError } = await supabase
+    .from('candidate_identity_review')
+    .select('id,source_namespace,source_url,original_title,event_date,event_time,venue,reason')
+    .eq('review_status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(50);
+
 
   let query = supabase
     .from("event_candidates")
@@ -432,6 +441,26 @@ return (
 
         <LogoutButton />
       </header>
+
+{identityReviewError && <p className="mt-6 text-sm text-amber-300">No se pudo consultar la revisión de identidades ambiguas.</p>}
+{!identityReviewError && (identityReviews?.length ?? 0) > 0 && (
+  <section className="mt-8 rounded-2xl border border-amber-400/30 bg-[#181720] p-6">
+    <h2 className="text-xl font-bold text-white">Identidades por verificar</h2>
+    <p className="mt-2 text-sm text-zinc-400">Estas observaciones no son candidatos publicados. Contrasta la fuente y el historial; si corresponde, crea o completa la ficha manualmente antes de marcar la revisión.</p>
+    <ul className="mt-4 space-y-4">
+      {(identityReviews ?? []).map(item => <li key={item.id} className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">
+        <p className="font-bold text-white">{item.original_title}</p>
+        <p>{item.source_namespace} · {item.event_date ?? 'Fecha por confirmar'} · {item.event_time?.slice(0, 5) ?? 'Hora por confirmar'} · {item.venue ?? 'Recinto por confirmar'}</p>
+        <p className="mt-2 text-amber-300">{item.reason}</p>
+        <a className="mt-2 inline-block text-purple-300 underline" href={item.source_url} target="_blank" rel="noopener noreferrer">Revisar fuente ↗</a>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <form action={createWeakIdentityCandidate}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl bg-purple-400 px-3 py-2 font-bold text-purple-950 hover:bg-purple-300" type="submit">Crear candidata pendiente</button></form>
+          <form action={resolveWeakIdentity}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl border border-white/10 px-3 py-2 font-bold hover:bg-white/10" type="submit">Marcar revisión realizada</button></form>
+        </div>
+      </li>)}
+    </ul>
+  </section>
+)}
 
 
 <section className="mt-10">
