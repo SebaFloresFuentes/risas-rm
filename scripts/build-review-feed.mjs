@@ -1,6 +1,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { normalizeProvider } from "./lib/event-normalization.mjs";
+import { hypothesizeDate } from "./lib/date-hypothesis.mjs";
 
 const base = new URL("../data/", import.meta.url);
 
@@ -134,10 +135,16 @@ for (const event of multisource.events ?? []) {
 }
 
 for (const event of comedypass.events ?? []) {
+  const inferred = event.date?.date ? { date: event.date.date, status: "confirmed" } : hypothesizeDate({
+    day: event.date?.day,
+    month: event.date?.month,
+    currentListing: Boolean(comedypass.coverage?.paginationComplete && comedypass.generatedAt && Date.now() - Date.parse(comedypass.generatedAt) < 24 * 60 * 60 * 1000),
+  });
   entries.push({
     source: normalizeProvider("Comedy Pass"),
     name: event.name,
-    date: event.date?.date ?? null,
+    date: inferred.date,
+    dateStatus: inferred.status,
     day: event.date?.day ?? null,
     month: event.date?.month ?? null,
     time: event.eventTime ?? null,
@@ -153,7 +160,7 @@ for (const event of comedypass.events ?? []) {
     availabilityEvidence: event.availabilityEvidence ?? [],
     availabilityCheckedAt: event.availabilityCheckedAt ?? null,
     availabilityVerifiedAt: event.availabilityVerifiedAt ?? null,
-    issues: [...(event.issues ?? [])],
+    issues: (event.issues ?? []).filter((issue) => !(issue === "year_not_confirmed" && inferred.status === "inferred")),
   });
 }
 

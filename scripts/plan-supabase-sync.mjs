@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { candidateNeedsHistoryCheck } from "./lib/candidate-safety.mjs";
 import {
   eventIdentity,
   normalizePrice,
@@ -54,6 +55,12 @@ const candidateActions = [];
 for (const candidate of normalized.candidates ?? []) {
   const identity = eventIdentity(candidate);
 
+  // La clasificación privada se ejecuta con identidad técnica antes de escribir.
+  if (candidateNeedsHistoryCheck(candidate)) {
+    candidateActions.push({ action: "history_check_required", idempotencyKey: identity, candidate });
+    continue;
+  }
+
   if (!identity) {
     candidateActions.push({
       action: "blocked",
@@ -77,6 +84,8 @@ const commercialUpdates = [];
 const historyObservations = [];
 
 for (const observation of feed.events ?? []) {
+  // Una hipótesis de fecha no debe asociar datos comerciales a un evento publicado.
+  if (observation.dateStatus === "inferred") continue;
   const identity = eventIdentity(observation);
   const existing = identity ? publishedByIdentity.get(identity) : null;
   if (!existing) continue;

@@ -46,6 +46,11 @@ next-env.d.ts
 /data/rm-candidate-review.json
 /data/multisource-discovered.json
 /data/comedypass-discovered.json
+/data/comedypass-checkpoint.json
+/data/comedypass-checkpoint.tmp
+/data/comedypass-checkpoint.json.tmp
+/data/comedypass-refresh-checkpoint.json
+/data/comedypass-refresh-checkpoint.json.tmp
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json

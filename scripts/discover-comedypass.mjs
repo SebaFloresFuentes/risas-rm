@@ -1,12 +1,18 @@
 
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile, rename } from "node:fs/promises";
 import { load } from "cheerio";
 import { fetchPage } from "./lib/http-client.mjs";
 import { extractPrice } from "./lib/price-extractor.mjs";
 import { extractAvailability } from "./lib/availability-extractor.mjs";
 
 const LISTING_URL = "https://comedypass.online/santiago/";
-const MAX_EVENTS = 30;
+// Limitar páginas protege ante enlaces cíclicos o cambios inesperados del sitio.
+const MAX_LISTING_PAGES = 50;
+const checkpointUrl = new URL(process.env.COMEDYPASS_REFRESH === "true" ? "../data/comedypass-refresh-checkpoint.json" : "../data/comedypass-checkpoint.json", import.meta.url);
+const batchSize = Number(process.env.COMEDYPASS_BATCH_SIZE ?? 20);
+if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20) {
+  throw new Error("COMEDYPASS_BATCH_SIZE debe ser un entero entre 1 y 20.");
+}
 
 const months = {
   enero: 1, febrero: 2, marzo: 3, abril: 4,
@@ -135,22 +141,47 @@ function findAddress(description) {
 
 console.log("🎭 RADARRISAS - COMEDY PASS");
 
-const { html: listingHtml } = await download(LISTING_URL);
-const $listing = load(listingHtml);
 const links = new Set();
+const listingQueue = [LISTING_URL, "https://comedypass.online/tienda/"];
+const listingVisited = new Set();
+const listingFailures = [];
 
-$listing("a[href]").each((_, element) => {
+while (listingQueue.length > 0 && listingVisited.size < MAX_LISTING_PAGES) {
+  const listingUrl = listingQueue.shift();
+  if (listingVisited.has(listingUrl)) continue;
+  listingVisited.add(listingUrl);
+  let listingHtml;
+  try {
+    ({ html: listingHtml } = await download(listingUrl));
+  } catch (error) {
+    listingFailures.push({ url: listingUrl, reason: error.message });
+    continue;
+  }
+  const $listing = load(listingHtml);
+  $listing("a[href]").each((_, element) => {
   try {
     const url = new URL(
       $listing(element).attr("href"),
-      LISTING_URL
+      listingUrl
     );
+
+    if (url.protocol === "https:" && url.hostname === "comedypass.online" &&
+        /^\/(?:santiago|tienda)\/page\/\d+\/?$/.test(url.pathname)) {
+      url.search = "";
+      url.hash = "";
+      if (!listingVisited.has(url.toString()) && !listingQueue.includes(url.toString())) {
+        listingQueue.push(url.toString());
+      }
+      return;
+    }
 
     if (
       url.protocol !== "https:" ||
       url.hostname !== "comedypass.online" ||
       !url.pathname.startsWith("/tienda/") ||
-      url.pathname.replace(/\/+$/, "") === "/tienda"
+      url.pathname.replace(/\/+$/, "") === "/tienda" ||
+      /^\/tienda\/(?:page|feed)\//.test(url.pathname) ||
+      (listingUrl.includes("/tienda/") && !$listing(element).closest(".product-grid-item").length)
     ) {
       return;
     }
@@ -161,16 +192,34 @@ $listing("a[href]").each((_, element) => {
   } catch {
     // Ignorar enlaces inválidos.
   }
-});
+  });
+}
 
-const urls = [...links].slice(0, MAX_EVENTS);
+const urls = [...links];
 
 console.log(`Fichas encontradas: ${urls.length}`);
 
-const events = [];
-const failures = [];
+let checkpoint = { version: 1, events: {}, failures: {} };
+if (process.env.COMEDYPASS_RESUME === "true") {
+  try {
+    checkpoint = JSON.parse(await readFile(checkpointUrl, "utf8"));
+    if (checkpoint.version !== 1 || !checkpoint.events || !checkpoint.failures) {
+      throw new Error("Checkpoint incompatible");
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+async function saveCheckpoint() {
+  const temporary = new URL(`${checkpointUrl.href}.tmp`);
+  await writeFile(temporary, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+  await rename(temporary, checkpointUrl);
+}
+await saveCheckpoint();
 
 for (const [index, url] of urls.entries()) {
+  if (checkpoint.events[url]) continue;
+  if (index % batchSize === 0) console.log(`Lote desde ${index + 1}`);
   console.log(`\n[${index + 1}/${urls.length}] ${url}`);
 
   try {
@@ -230,7 +279,8 @@ for (const [index, url] of urls.entries()) {
       event.issues.push("address_not_confirmed");
     }
 
-    events.push(event);
+    checkpoint.events[url] = event;
+    delete checkpoint.failures[url];
 
     console.log(`Título: ${event.name}`);
     console.log(
@@ -242,21 +292,28 @@ for (const [index, url] of urls.entries()) {
     console.log(`Precio: ${event.priceFrom ?? "No encontrado"}`);
     console.log(`Observaciones: ${event.issues.join(", ") || "Ninguna"}`);
   } catch (error) {
-    failures.push({
-      url,
-      reason: error.message,
-    });
+    checkpoint.failures[url] = { url, reason: error.message };
     console.log(`Error: ${error.message}`);
   }
 
-  // Reducir la frecuencia de solicitudes.
+  await saveCheckpoint();
+  // Una solicitud a la vez y pausa moderada entre fichas.
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
+
+const events = urls.flatMap((url) => checkpoint.events[url] ? [checkpoint.events[url]] : []);
+const failures = urls.flatMap((url) => checkpoint.failures[url] ? [checkpoint.failures[url]] : []);
 
 const output = {
   generatedAt: new Date().toISOString(),
   source: "Comedy Pass",
   total: events.length,
+  coverage: {
+    listingPagesVisited: listingVisited.size,
+    listingFailures,
+    paginationComplete: listingQueue.length === 0 && listingFailures.length === 0,
+    detailLinks: urls.length,
+  },
   events,
   failures,
 };

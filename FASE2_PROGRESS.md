@@ -1,0 +1,197 @@
+# Fase 2 P0 — avances locales
+
+Rama: `codex/fase2-p0`. Producción no modificada.
+
+## Comedy Pass
+
+La página regional expuso 15 fichas: una de Comedy Restobar y tres de Palermo.
+La tienda general contiene 128 productos únicos en 11 páginas de 12 (la última
+con 8). Los productos de Comedy Restobar aparecen también fuera de la categoría
+Santiago; filtrar solo por dicha categoría excluiría funciones. Se incorporó el
+recorrido de la tienda y la lista regional, con deduplicación por URL y límite
+de páginas; la clasificación geográfica posterior sigue siendo obligatoria.
+Los años que no aparecen en las fichas permanecen sin confirmar.
+
+La extracción anterior terminó por una interrupción manual de la sesión; no
+hay evidencia de timeout como causa. La nueva ejecución guarda cada ficha en
+`data/comedypass-checkpoint.json` (ignorado por Git), mediante reemplazo atómico.
+Se probó una interrupción tras 24 fichas y la reanudación con
+`COMEDYPASS_RESUME=true node scripts/discover-comedypass.mjs`.
+`COMEDYPASS_BATCH_SIZE` admite valores de 1 a 20; las solicitudes siguen siendo
+secuenciales, con pausa y reintentos acotados. Una ejecución sin RESUME inicia
+un checkpoint nuevo. Las fechas de publicación y modificación no son evidencia
+del año de la función.
+
+Pendiente: completar el recorrido completo, cuantificar funciones por recinto y
+comparar con la cartelera regional, pruebas específicas y evaluar metadatos de
+fecha verificables. Los resultados no se han aplicado a staging ni producción.
+
+## Resultado del recorrido completo
+
+Finalizó con 12 páginas (regional y 11 de tienda), 128 fichas únicas y cero
+errores de detalle. El feed clasificó 87 en RM, 18 fuera y 23 sin confirmar;
+128 fechas quedaron sin año. Recintos identificados: Comedy Restobar 67,
+Palermo 4, Distrito 04 4, Happy People 4, Gales 6030 3, Club Suizo 2,
+otros identificados 7 y sin identificar 37. La disponibilidad extraída fue 104
+`available`, 15 `sold_out` y 9 `unknown`; requiere revisión de evidencia antes
+de utilizarse comercialmente. Los 128 precios del checkpoint anterior son nulos.
+
+Se verificaron precios visibles de $12.000 y $15.000 en dos fichas. El selector
+anterior omitía el bloque Elementor; se agregó un selector y una prueba unitaria.
+No se ha reprocesado el catálogo para medir precios con el nuevo selector. Los
+metadatos de publicación/modificación no demuestran el año del espectáculo.
+El feed conserva 110 fichas para verificación, pero la auditoría posterior solo
+procesa candidatos completos y no las ingresa a la bandeja: es una brecha
+pendiente, no una integración terminada. La auditoría dry-run leyó 22 eventos
+publicados y no encontró candidatos completos nuevos; no escribió en Supabase.
+Pasaron 12 tests existentes/ampliados, ESLint, TypeScript y `git diff --check`.
+Faltan pruebas dedicadas a paginación, checkpoint, geografía e idempotencia,
+validación de precios sobre todas las fichas y revisión de disponibilidad.
+
+## Inferencia temporal — avance local sin integración
+
+Se agregó `scripts/lib/date-hypothesis.mjs` con pruebas para año explícito,
+cambio de año en Santiago, validez de calendario, día de semana y ausencia de
+evidencia de cartelera vigente. Devuelve `confirmed`, `inferred` o `ambiguous`;
+la hipótesis requiere revisión humana. Todavía no se conecta al feed ni se ha
+definido cómo demostrar que una ficha concreta pertenece a cartelera vigente.
+La RPC de ingesta actual exige artista, recinto, comuna, fecha y hora: incorporar
+incompletos requiere un cambio coordinado de RPC y panel, validado en staging.
+El checkpoint guarda datos extraídos pero no HTML, por lo que reprocesar precios
+requiere consultar las fichas de nuevo. No se ha ejecutado ese reprocesamiento.
+Tras este avance pasaron 15 tests, ESLint, TypeScript y `git diff --check`.
+
+## Conexión de fechas e inicio de actualización comercial
+
+El feed calcula una hipótesis únicamente para una cartelera completa obtenida
+en las últimas 24 horas; conserva `dateStatus=inferred`. El normalizador incluye
+una advertencia editorial y el plan comercial excluye las fechas inferidas para
+evitar asociar observaciones a eventos publicados equivocados. Un ensayo local
+de solo lectura produjo 128 fechas inferidas y 50 candidatos completos en
+dry-run; 32 registros auditados requieren completar otros datos. No se escribió
+en Supabase. La prevención de reaparición de eventos históricos aún requiere
+comprobación frente al archivo antes de considerar segura la ingesta automática.
+
+Para el reprocesamiento de precios, `COMEDYPASS_REFRESH=true` utiliza un
+checkpoint independiente e ignorado por Git. Reanudar con
+`COMEDYPASS_REFRESH=true COMEDYPASS_RESUME=true node scripts/discover-comedypass.mjs`.
+El checkpoint original permanece intacto. Pendiente: procesar las 128 fichas,
+verificar cobertura comercial y ensayar las nuevas rutas con fixtures.
+
+## Actualización comercial y protección de historial
+
+El checkpoint independiente terminó: 128 fichas, cero errores, 126 precios
+detectados; 104 observaciones `available`, 15 `sold_out` y 9 `unknown` (estados
+extraídos, pendientes de revisión de evidencia). El checkpoint original se
+conserva. Con el catálogo actualizado, el dry-run lee 22 eventos publicados y
+genera 50 candidatos completos con año inferido; los 50 quedan bloqueados como
+`inferred_date_history_unverified`, porque el lector público no puede contrastar
+el archivo ni las decisiones privadas. No se conocen aún los realmente nuevos.
+El plan no aplica observaciones comerciales usando fechas inferidas.
+
+La tabla de candidatos admite valores nulos y el panel existente ya permite
+editarlos; `publish_event_candidate` exige los campos obligatorios antes de
+publicar. Falta una RPC de ingesta segura para incompletos y un control de
+historial privado validado en staging. No se ejecutaron migraciones ni
+escrituras en producción. El commit sigue pendiente de pruebas de integración.
+La prueba PostgreSQL efímera pasó tras iniciar Docker: los rechazos anónimo y
+no autorizado se verificaron. También pasaron 16 pruebas unitarias, ESLint,
+TypeScript, `git diff --check` y el build Webpack. El bloqueo conservador no
+equivale a consultar el historial: la comprobación privada y staging siguen
+pendientes antes de habilitar la ingesta de fechas inferidas.
+
+## RPC de clasificación histórica — borrador en staging
+
+`202611260001_classify_candidate_history.sql` crea una RPC restringida que
+devuelve únicamente categorías conservadoras al comparar URLs de eventos,
+archivo y candidatos. Una URL anterior se deriva a revisión, incluso si cambia
+el año. `no_url_match` no demuestra que una función sea nueva: falta comparar
+identidades alternativas y conectar la clasificación al pipeline. La RPC no
+habilita la ingesta de los 50 candidatos, que siguen bloqueados.
+
+Prueba PostgreSQL local: una URL previamente rechazada permanece bloqueada con
+otro año; se rechazó la ejecución anónima. En staging
+`stckxqupsgcaifpwpshv` se aplicó el SQL directamente y se comprobó que anon no
+tiene EXECUTE, el rol técnico sí y ese rol no tiene SELECT en candidatos. Una
+transacción de solo lectura bajo el rol técnico devolvió `no_url_match` para
+una URL sintética. **La versión no está registrada en el historial de migraciones
+de staging**, pues se aplicó mediante `db query`; reconciliar antes de usar
+`db push`. No se ha probado todavía mediante JWT real ni en producción.
+
+Actualización: se comparó la definición instalada con la migración y se
+registró `202611260001` como aplicada en el historial de staging; `migration
+list` confirma concordancia. No se ejecutó `db push`. La nueva migración local
+`202611260002` añade coincidencia conservadora por artista, recinto y día/mes
+entre años; no declara nuevo un registro sin coincidencia. Pasó la prueba local
+PostgreSQL, pero aún no está aplicada en staging ni conectada al pipeline y no
+se ha probado con JWT real. Los 50 candidatos siguen bloqueados; no se ha
+realizado ingesta ni verificación del panel de staging para esta entrega.
+
+Pendiente: categorías precisas y comprobación por identificadores alternativos,
+pruebas completas, RPC para ingesta incompleta, panel e idempotencia en staging;
+no se ha clasificado el historial real de producción ni se debe habilitar la
+escritura de fechas inferidas sin completar esa validación.
+
+## Entrega A — resultado parcial de staging
+
+La migración `202611260002` se aplicó mediante `db push` al proyecto de staging
+`stckxqupsgcaifpwpshv` después de un dry-run que mostró solo esa versión;
+`migration list` confirmó su registro. La RPC v2 respondió usando un JWT real
+de `radarrisas_automation`. El pipeline clasifica antes de escribir y conserva
+una advertencia editorial; un fallo de clasificación impide esa ingesta.
+
+Con los 50 candidatos ya normalizados, la primera ejecución insertó 50 y la
+segunda devolvió 50 `existing_candidate`, sin errores. Consulta de staging:
+50 `pending`, 50 con aviso de año inferido, 13 con aviso de posible
+coincidencia, 0 con evento publicado. La cuenta administradora de prueba pudo
+leer las 50 filas con HTTP 200; no se ha comprobado aún el panel visualmente.
+No se consultó ni modificó el historial de producción. Pasaron las 16 pruebas
+unitarias actuales, prueba PostgreSQL local, ESLint, TypeScript, build Webpack
+y `git diff --check`. Faltan pruebas dedicadas del pipeline de clasificación,
+paginación y checkpoint, además de verificar la interfaz real del panel; no
+considerar todavía aprobada la entrega ni hacer push.
+
+## Revisión visual y comuna — pendiente de corrección
+
+El panel local conectado a staging mostró 50 pendientes, datos de fecha,
+recinto, precio, enlaces y el editor. Las advertencias se ven dentro de las
+notas editoriales al desplegar el editor. Se detectó una discrepancia: la
+dirección `Providencia, Santiago` se había normalizado como comuna Santiago.
+Una consulta de solo lectura encontró 38 candidatos pendientes de staging con
+`Providencia` en la dirección y `Santiago` en comuna. Se corrigió la regla
+local para preferir una comuna específica frente a la ciudad Santiago; no se
+han alterado los candidatos ya insertados ni verificado todos los casos.
+Faltan pruebas de la regla, paginación y checkpoint, capturas guardadas de
+escritorio/móvil y validación completa antes del commit de entrega A.
+
+Actualización: se verificaron individualmente las 38 direcciones (36 de Comedy
+Restobar y 2 de Palermo) y se corrigió solo `comuna` a Providencia en staging,
+en una transacción que comprobó los otros campos salvo `updated_at`. Una segunda
+ingesta devolvió 50 `existing_candidate`, sin errores; siguen 50 pendientes,
+50 notas de año inferido, 13 avisos de coincidencia y 0 publicaciones. El panel
+recargado muestra Providencia. Se confirmó que el catálogo contiene 52 comunas.
+Quedan pendientes las pruebas específicas de geografía, paginación y checkpoint
+y guardar las capturas de escritorio y móvil; no considerar la entrega cerrada.
+
+Actualización de cierre: añadidas pruebas locales con fixtures para geografía,
+paginación y recuperación atómica de checkpoint. Pasaron 21 tests, PostgreSQL
+local, ESLint, TypeScript, build Webpack y `git diff --check`. La consulta de
+staging confirmó 50 pendientes, 50 notas de año inferido, 13 avisos de posible
+coincidencia, 0 publicaciones y 0 direcciones Providencia con comuna Santiago.
+Se observó el panel móvil y sus avisos en el editor, pero aún no se han guardado
+las capturas de escritorio y móvil solicitadas; la entrega sigue abierta.
+
+## Cierre autorizado de entrega A
+
+El administrador autorizó cerrar la entrega A sin capturas guardadas; quedan
+como documentación pendiente. El commit local se identifica con
+`git log --grep='^feat: integrate Comedy Pass discovery and historical candidate validation$'`.
+Antes del despliegue definitivo permanece pendiente auditar la evidencia de
+disponibilidad comercial. Este cierre no autoriza cambios en producción.
+
+## Fuentes restantes
+
+- Palermo: implementar y contrastar su cartelera pública.
+- Ticketéalo y Club San Miguel: implementar y contrastar; el sitio de Club San
+  Miguel consulta un endpoint público `/api/shows` del proveedor de su web.
+- Pendientes integración, cobertura, regresión visual y validación en staging.

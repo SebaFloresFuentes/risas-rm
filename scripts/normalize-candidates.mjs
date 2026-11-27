@@ -94,23 +94,16 @@ function detectCommune(event) {
     .map(part => normalize(part))
     .filter(Boolean);
 
-  for (const part of addressParts.reverse()) {
-    const exactMatches = [
-      ...new Set(
-        geographicTerms
-          .filter(item => normalize(item.term) === part)
-          .map(item => item.commune)
-      )
-    ];
-
-    if (exactMatches.length === 1) {
-      return exactMatches[0];
-    }
-
-    if (exactMatches.length > 1) {
-      return null;
-    }
-  }
+  const exactMatches = [...new Set(addressParts.flatMap(part =>
+    geographicTerms.filter(item => normalize(item.term) === part).map(item => item.commune)
+  ))];
+  // "Providencia, Santiago" suele incluir la ciudad además de la comuna.
+  const specificMatches = exactMatches.filter(name => name !== "Santiago");
+  if (specificMatches.length === 1) return specificMatches[0];
+  if (specificMatches.length > 1) return null;
+  if (exactMatches.length === 1 && exactMatches[0] !== "Santiago") return exactMatches[0];
+  if (exactMatches.length === 1 && /\b(?:santiago centro|stgo centro|comuna de santiago)\b/i.test(clean(event.address))) return "Santiago";
+  if (exactMatches.length === 1) return null;
 
   // Buscar coincidencias en los campos restantes.
   for (const value of [
@@ -120,7 +113,7 @@ function detectCommune(event) {
   ]) {
     const matches = findMatches(value);
 
-    if (matches.length === 1) {
+    if (matches.length === 1 && matches[0] !== "Santiago") {
       return matches[0];
     }
 
@@ -236,7 +229,7 @@ for (const event of feed.events) {
     ticket_provider: normalizeProvider(event.source),
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
-    editorial_notes: `Título original: ${event.name}`
+    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}`
   };
 
   if (issues.length) {

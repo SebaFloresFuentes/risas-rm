@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { classifyBeforeIngest } from "./lib/history-gate.mjs";
 import {
   automationWritesEnabled,
   callAutomationRpc,
@@ -29,6 +30,19 @@ async function execute(kind, key, rpc, body) {
 }
 
 for (const action of plan.candidateActions ?? []) {
+  if (action.action === "history_check_required") {
+    if (!writeEnabled) {
+      results.push({ kind: "candidate", key: action.idempotencyKey, status: "dry_run_history_check" });
+      continue;
+    }
+    try {
+      const candidate = await classifyBeforeIngest(action.candidate, callAutomationRpc);
+      await execute("candidate", action.idempotencyKey, "radarrisas_ingest_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
+    } catch (error) {
+      errors.push({ kind: "candidate_history", key: action.idempotencyKey, message: error.message });
+    }
+    continue;
+  }
   if (action.action !== "candidate_pending") continue;
   await execute(
     "candidate",
@@ -38,7 +52,7 @@ for (const action of plan.candidateActions ?? []) {
   );
 }
 
-for (const observation of plan.historyObservations ?? []) {
+for (const observation of process.env.RADARRISAS_CANDIDATES_ONLY === "true" ? [] : plan.historyObservations ?? []) {
   await execute(
     "commercial_observation",
     observation.observationKey,

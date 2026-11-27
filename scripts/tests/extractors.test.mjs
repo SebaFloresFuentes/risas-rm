@@ -124,6 +124,12 @@ test("Comedy Pass solo acepta un precio CLP visible y verificable", async () => 
   assert.equal(result.priceMethod, "provider_html");
 });
 
+test("Comedy Pass lee el precio Elementor sin usar productos relacionados", () => {
+  const html = '<div class="elementor-widget-woocommerce-product-price"><p class="price">$12.000</p></div><section class="related"><p class="price">$2.000</p></section>';
+  const result = extractPrice(html, "https://comedypass.online/tienda/demo/", { provider: "Comedy Pass" });
+  assert.equal(result.priceFrom, 12000);
+});
+
 test("normalización conserva funciones distintas y elimina tracking", () => {
   assert.equal(normalizeProvider("TicketPlus"), "Ticketplus");
   assert.equal(

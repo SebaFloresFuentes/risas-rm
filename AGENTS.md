@@ -12,8 +12,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Preserve the existing public site and the manual approval flow for new event candidates.
 - Treat each dated performance as a distinct event. Never merge different dates or times merely because they share an artist, show, venue, or ticket URL.
-- Interpret event dates and times in `America/Santiago`. Do not infer a missing year unless the source provides verifiable evidence.
+- Interpret event dates and times in `America/Santiago`. If the year is missing, the administrator authorizes the next occurrence in the current or following year as a hypothesis, with traceability and manual review. Respect explicit years and do not reactivate historical or archived events based only on an inferred date.
 - Normalize ticket providers, event URLs, Chilean communes, CLP prices, dates, and times through shared helpers instead of source-specific ad hoc rules.
+- Distinguish city, commune, and region using the shared catalogue of the 52 RM communes. Prefer an explicit commune in the venue address; Santiago alone can mean the city and must remain unconfirmed unless evidence identifies the commune. Record contradictory geographic evidence for manual review; never invent a location.
 - Availability is one of `available`, `limited`, `sold_out`, or `unknown`. Only use `sold_out` when the complete performance is explicitly unavailable; a sold-out sector is insufficient evidence. Only use `limited` for an explicit last-tickets indication.
 - HTTP errors, blocks, timeouts, parsing failures, and missing availability evidence produce `unknown`; they must not overwrite the last confirmed commercial state.
 - Keep availability evidence, source, last attempt, and last successful verification. Commercial updates to published events must not overwrite manually maintained editorial fields.

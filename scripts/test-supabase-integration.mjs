@@ -65,7 +65,10 @@ try {
     "supabase/migrations/202611250003_harden_automation_privileges.sql",
     "supabase/migrations/202611250004_add_automation_auth_hook.sql",
     "supabase/migrations/202611250005_fix_legacy_archive_rpc.sql",
+    "supabase/migrations/202611260001_classify_candidate_history.sql",
+    "supabase/migrations/202611260002_candidate_history_alternatives.sql",
     "supabase/tests/database/automation.sql",
+    "supabase/tests/database/candidate-history.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
@@ -81,6 +84,11 @@ try {
 
   if (denied.status === 0 || !/permission denied/i.test(denied.stderr)) {
     throw new Error("Anonymous invocation was not rejected as expected");
+  }
+
+  const historyDenied = run("docker", ["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", "set role anon; select public.radarrisas_classify_candidate_history_v1('{}'::jsonb);"], { allowFailure: true });
+  if (historyDenied.status === 0 || !/permission denied/i.test(historyDenied.stderr)) {
+    throw new Error("Anonymous history lookup was not rejected");
   }
 
   console.log("Supabase integration: all local database assertions passed.");

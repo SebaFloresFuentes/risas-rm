@@ -217,9 +217,10 @@ export function extractPrice(html, pageUrl, options = {}) {
       : null;
 
   const provider = String(options.provider ?? "").toLowerCase();
-  const commerceText = $(
-    ".summary .price, .summary .woocommerce-Price-amount, [itemprop='price']"
-  )
+  const commerceSelector = provider.includes("comedy pass")
+    ? ".summary .price, .summary .woocommerce-Price-amount, .elementor-widget-woocommerce-product-price .price, [itemprop='price']"
+    : ".summary .price, .summary .woocommerce-Price-amount, [itemprop='price']";
+  const commerceText = $(commerceSelector)
     .map((_, element) =>
       $(element).attr("content") ?? $(element).text()
     )
