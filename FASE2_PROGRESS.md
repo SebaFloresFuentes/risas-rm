@@ -372,3 +372,4 @@ La integración queda preparada y validada en staging; sus migraciones todavía
 no están aplicadas a producción y requieren un proceso de despliegue autorizado.
 El commit de implementación se identifica con
 `git log -1 --format=%h --grep='^feat: integrate Club San Miguel event discovery$'`.
+Commit local de implementación: `bac19be`.
