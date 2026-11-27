@@ -373,3 +373,7 @@ no están aplicadas a producción y requieren un proceso de despliegue autorizad
 El commit de implementación se identifica con
 `git log -1 --format=%h --grep='^feat: integrate Club San Miguel event discovery$'`.
 Commit local de implementación: `bac19be`.
+Tras el build secuencial reaparecieron cuatro copias `page 2.ts`/`layout 2.ts`
+en `.next/types`. Se apartaron sin borrar código en
+`/tmp/radarrisas-next-final-EImRq2`; la causa continúa sin confirmar y los
+archivos generados no están versionados.
