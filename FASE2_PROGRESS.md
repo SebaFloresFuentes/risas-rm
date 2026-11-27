@@ -265,3 +265,110 @@ identificaron por `source_url` o `ticket_url` bajo `https://example.com/`:
 
 Este inventario refleja una consulta puntual, no una autorización para migrar
 datos de staging. Los registros sintéticos no se eliminan automáticamente.
+
+## Club San Miguel — integración en curso
+
+El endpoint público usado por la cartelera oficial devolvió 26 registros activos:
+25 `Stand Up` y un `Show en Vivo` excluido de la integración. La respuesta es
+un arreglo sin paginación expuesta. Las fichas de stand-up quedaron en el feed;
+se detectaron una discrepancia entre hora de cartelera y URL y dos precios `$0`
+que requieren verificación. La disponibilidad se conserva `unknown`.
+
+El dry-run de staging produjo 4 candidatos completos y 21 incompletos. Una
+primera ingesta aislada de Club San Miguel insertó 25 pendientes y la repetición
+devolvió 4 existentes y retuvo 21 como coincidencias históricas, sin errores.
+Los 87 candidatos pendientes de Comedy Pass se conservaron.
+
+**Bloqueo de calidad:** Mey Zamora aparece como candidata de ambas fuentes para
+el 11 de diciembre a las 22:30. En Comedy Pass el recinto quedó nulo, por lo
+que la clasificación histórica no detectó la posible duplicidad. Ambos registros
+permanecen pendientes; no se eliminó ni publicó ninguno. Debe mejorarse y
+probarse la coincidencia entre fuentes con recinto ausente antes de cerrar la
+integración o autorizar su despliegue. No se ha realizado commit de esta fase.
+
+Pasaron 26 pruebas unitarias y ESLint. TypeScript encontró duplicados generados
+en `.next/types` (`routes.d 2.ts` y `routes.d 3.ts`); se requiere resolverlos
+sin perder datos y repetir los controles completos. Faltan validación visual
+del panel y pruebas específicas de deduplicación e idempotencia entre fuentes.
+
+### Continuación: coincidencias entre fuentes
+
+La búsqueda de solo lectura por los dos primeros términos del título, fecha y
+hora detectó una pareja: Mey Zamora, 11 de diciembre, 22:30. No es una auditoría
+exhaustiva de alias. Ambas fichas siguen pendientes, conservan sus IDs y tienen
+una advertencia añadida a sus notas; la fecha de Comedy Pass es inferida. La
+ficha de Ticketéalo confirma fecha y hora, pero no permite asumir por sí sola
+que las dos entradas son idénticas. El panel local conectado a staging muestra
+ahora la advertencia junto a las acciones de aprobación.
+
+La migración `202611270001_cross_source_candidate_history.sql` se aplicó y
+registró únicamente en staging después de probarla en PostgreSQL local. La
+RPC con JWT técnico real devolvió `possible_match` para un caso con recinto
+ausente y año diferente. Se conserva el bloqueo ante errores de la consulta.
+El criterio de dos palabras es conservador y todavía no resuelve todos los
+alias ni garantiza la clasificación general entre fuentes.
+
+La cartelera conserva dos precios cero como desconocidos; Ticketéalo indica
+gratuidad para esos casos, pero no se modificaron los candidatos sin revisión.
+La hora de Beno continúa en conflicto entre el título de la URL y el detalle.
+No se han publicado ni eliminado esas fichas.
+
+Se apartaron 27 copias generadas de `.next/types` en
+`/tmp/radarrisas-next-types-o14gjV`; no se observó compilación concurrente y
+la causa de las copias no se confirmó. `.next` está ignorado por Git. Pasaron
+31 tests, integración PostgreSQL local, ESLint, TypeScript, build Webpack y
+`git diff --check`. La modificación visual fue comprobada en el panel de
+staging y el build Webpack se repitió después de aplicarla.
+
+En ese momento el cierre estaba pendiente de proteger la publicación, ampliar
+las pruebas y repetir las comprobaciones; los resultados posteriores constan a
+continuación. Las migraciones aún no se han aplicado a producción.
+
+### Protección de aprobación y validación en staging
+
+La migración `202611270002_guard_candidate_publication.sql` se aplicó solo a
+staging tras prueba local y dry-run. Conserva la RPC anterior sin posibilidad
+de saltar el control y agrega una confirmación editorial explícita. Una
+transacción serializa las aprobaciones, bloquea coincidencias confirmadas y
+mantiene como revisión las fechas inferidas y coincidencias inciertas. Los
+horarios distintos no se confirman como duplicados. El rol anónimo y la
+identidad técnica no pueden aprobar ni invocar la función interna.
+
+La migración incremental `202611270003_shared_ticket_url_is_not_identity.sql`
+evita considerar una URL compartida como identidad suficiente sin comprobar
+también artista y recinto. Se aplicó exclusivamente a staging.
+
+Las pruebas reales usaron tres lotes sintéticos de staging, con prefijo
+`https://example.com/staging-club-qa/`. Cada lote validó aprobación normal,
+confirmación explícita, dos solicitudes concurrentes (una publicación y un
+duplicado rechazado), otro horario, permisos e idempotencia. El segundo lote
+además comprobó que la reingesta conserva una corrección administrativa.
+La repetición del plan de Club examinó 25 acciones: 4 candidatos existentes,
+21 retenidos por historial, cero errores y ninguna ficha nueva. La huella de
+las 112 fichas reales permaneció `3735fd84113c0529d01300f746edf346`; siguen 87
+de Comedy Pass y 25 de Club, pendientes.
+
+Inventario sintético exclusivo de staging (nunca transferir a producción):
+
+- Candidatos: `2a3528e3-ba5a-4d0e-817f-e3b3f7af7f02`, `ca980210-6a2a-4784-93f3-96082c1a67be`, `5205daaf-c514-4962-82ba-03811d0709d0`, `9db8a1c8-61ee-46e0-8def-97cf4bba0a64`, `621bfcba-1f26-4981-8d71-900cd7c89bb9`, `029e2b46-ea11-4236-a706-13eb7f0b597a`, `337fb278-71be-4ae0-b858-ee1f176bd23e`, `d915065b-ee5f-43f7-a0d4-77f0e4fc6bce`.
+- Eventos: `233324ce-920b-4379-b733-2d77fe78809f`, `9b9cd796-9850-4c1b-b277-598e156d3ecc`, `29b7d623-5f2c-465e-98fa-a152481219f9`, `16033f3b-58eb-48c7-821f-86b987bfe31b`, `e5529442-9d19-4bc8-a5f9-4b6d1bf688a0`, `84b59786-11bb-4fa0-bb3f-c5425681e649`.
+
+Lote adicional tras la migración final: candidatos
+`60f0e301-4959-4b9a-9fde-8169ba9c070c`, `357b0366-257b-4a31-95d7-3af520fc6c21`,
+`9d2c99ed-3be9-4ba1-bf0a-24367fe75f7b`, `16bb7eeb-e807-4cb4-8d8a-bbad6dca547d`;
+eventos `a8276508-4b91-4f7b-93b4-c14ee39a3b86`,
+`4fba7278-bc88-4603-bf0a-1e825fffe706` y `a70e9fdc-64ef-4642-b3d6-503e12fc69a0`.
+
+La comparación por día, hora y título normalizado, incluyendo tildes y
+puntuación, encontró la pareja de Mey Zamora ya advertida. Una inspección de
+las 11 parejas de igual fecha y hora no encontró otra coincidencia evidente;
+no hubo URLs de compra iguales para fecha y hora. Los alias no verificados y
+las coincidencias de artistas no explícitos continúan siendo una limitación;
+ninguna ficha se fusionó ni se eliminó.
+
+La suite final incluye 33 pruebas unitarias, integración PostgreSQL con
+aprobaciones concurrentes, ESLint, TypeScript y build Webpack secuencial.
+La integración queda preparada y validada en staging; sus migraciones todavía
+no están aplicadas a producción y requieren un proceso de despliegue autorizado.
+El commit de implementación se identifica con
+`git log -1 --format=%h --grep='^feat: integrate Club San Miguel event discovery$'`.

@@ -180,6 +180,11 @@ export default function PublishButton({
               </span>
             </label>
 
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-zinc-300">
+              <input type="checkbox" name="duplicate_reviewed" value="yes" className="mt-1 h-4 w-4 accent-purple-400" />
+              <span>Si existe una posible coincidencia, confirmo que la revisé y que esta función no duplica una publicación existente.</span>
+            </label>
+
             <button
               type="submit"
               disabled={!verified || pending || state.success}

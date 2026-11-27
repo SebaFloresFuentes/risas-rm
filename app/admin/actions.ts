@@ -234,8 +234,8 @@ export async function saveCandidate(formData: FormData) {
     }
 
     const { error } = await supabase.rpc(
-      "publish_event_candidate",
-      { p_candidate_id: id }
+      "publish_event_candidate_reviewed_v1",
+      { p_candidate_id: id, p_duplicate_reviewed: formData.get("duplicate_reviewed") === "yes" }
     );
 
     if (error) {

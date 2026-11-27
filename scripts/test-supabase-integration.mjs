@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const root = new URL("../", import.meta.url);
 const container = `radarrisas-db-test-${randomUUID().slice(0, 8)}`;
@@ -69,9 +69,13 @@ try {
     "supabase/migrations/202611260002_candidate_history_alternatives.sql",
     "supabase/migrations/202611260003_ingest_incomplete_candidates.sql",
     "supabase/migrations/202611260004_harden_incomplete_history.sql",
+    "supabase/migrations/202611270001_cross_source_candidate_history.sql",
+    "supabase/migrations/202611270002_guard_candidate_publication.sql",
+    "supabase/migrations/202611270003_shared_ticket_url_is_not_identity.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
+    "supabase/tests/database/publication-guard.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
@@ -97,9 +101,27 @@ try {
     const name = role === "radarrisas_automation" ? "radarrisas_ingest_incomplete_candidate_internal_v1" : "radarrisas_ingest_incomplete_candidate_v1";
     const deniedIncomplete = run("docker", ["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", `set role ${role}; select public.${name}('{}'::jsonb);`], { allowFailure: true });
     if (deniedIncomplete.status === 0 || !/permission denied/i.test(deniedIncomplete.stderr)) throw new Error(`Unexpected access: ${role} ${name}`);
+    const deniedPublishInternal = run("docker", ["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", `set role ${role}; select public.radarrisas_publish_candidate_internal_v1('77777777-0000-4000-8000-000000000001');`], { allowFailure: true });
+    if (deniedPublishInternal.status === 0 || !/permission denied/i.test(deniedPublishInternal.stderr)) throw new Error(`Publicación interna accesible a ${role}`);
   }
 
+  applySql(`insert into public.admin_users(user_id) values ('77777777-7777-4777-8777-777777777777');
+    insert into public.event_candidates(id,comedian,show,event_date,event_time,venue,comuna,ticket_url,source_url) values
+    ('77777777-0000-4000-8000-000000000011','Carrera Guardia','Show','2028-12-11','20:00','Sala','San Miguel','https://example.com/race1','https://example.com/race1'),
+    ('77777777-0000-4000-8000-000000000012','Carrera Guardia','Show','2028-12-11','20:00','Sala','San Miguel','https://example.com/race2','https://example.com/race2');`);
+  const concurrentApproval = (id) => new Promise((resolve) => {
+    const child = spawn('docker', ['exec', '-i', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres']);
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', error => resolve({ code: -1, stderr: error.message }));
+    child.on('close', code => resolve({ code, stderr }));
+    child.stdin.end(`set request.jwt.claims = '{"sub":"77777777-7777-4777-8777-777777777777","role":"authenticated"}'; set role authenticated; select public.publish_event_candidate_reviewed_v1('${id}', true);`);
+  });
+  const race = await Promise.all(['77777777-0000-4000-8000-000000000011', '77777777-0000-4000-8000-000000000012'].map(concurrentApproval));
+  if (race.filter(result => result.code === 0).length !== 1 || !race.some(result => /ya existe/.test(result.stderr))) throw new Error('La aprobación simultánea no bloqueó el duplicado confirmado');
+
   console.log("Supabase integration: all local database assertions passed.");
+  console.log("Concurrent approvals: exactly one publication succeeded.");
   console.log("Anonymous and unauthorized RPC invocation: rejected.");
 } finally {
   run("docker", ["rm", "--force", container], { allowFailure: true });

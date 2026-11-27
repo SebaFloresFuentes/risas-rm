@@ -87,6 +87,7 @@ const multisource = await readOptional(
 const comedypass = await readOptional(
   "comedypass-discovered.json"
 );
+const club = await readOptional("club-san-miguel-discovered.json");
 
 const entries = [];
 
@@ -132,6 +133,11 @@ for (const event of multisource.events ?? []) {
     availabilityVerifiedAt: event.availabilityVerifiedAt ?? null,
     issues: [],
   });
+}
+
+for (const event of club.events ?? []) {
+  if (normalize(event.category) !== 'stand up') continue;
+  entries.push({ ...event, source: 'Club San Miguel', sourceUrl: event.sourceUrl, priceIssues: [], availabilitySource: null, availabilityCheckedAt: club.generatedAt, availabilityVerifiedAt: null });
 }
 
 for (const event of comedypass.events ?? []) {

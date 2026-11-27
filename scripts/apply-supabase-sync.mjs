@@ -30,6 +30,7 @@ async function execute(kind, key, rpc, body) {
 }
 
 for (const action of plan.candidateActions ?? []) {
+  if (process.env.RADARRISAS_SOURCE_ONLY && action.candidate?.ticket_provider !== process.env.RADARRISAS_SOURCE_ONLY) continue;
   if (process.env.RADARRISAS_INCOMPLETE_ONLY === "true" && (action.action !== "incomplete_history_check_required" || action.candidate.ticket_provider !== "Comedy Pass")) continue;
   if (action.action === "incomplete_history_check_required") {
     if (!writeEnabled) {
@@ -89,7 +90,7 @@ const report = {
   summary: {
     planned: results.length + errors.length,
     completed: results.filter((item) => item.status === "completed").length,
-    dryRun: results.filter((item) => item.status === "dry_run").length,
+    dryRun: results.filter((item) => item.status.startsWith("dry_run")).length,
     errors: errors.length,
   },
   results,

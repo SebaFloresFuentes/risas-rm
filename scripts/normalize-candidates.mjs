@@ -229,7 +229,7 @@ for (const event of feed.events) {
     ticket_provider: normalizeProvider(event.source),
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
-    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}`
+    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}`
   };
 
   if (issues.length) {

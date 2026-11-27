@@ -43,6 +43,11 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
+      {/posible (duplicado|coincidencia)|possible_match/i.test(candidate.editorial_notes ?? "") && (
+        <p className="w-full text-sm text-amber-300" role="alert">
+          Posible coincidencia: revisa las notas editoriales y la cartelera antes de aprobar.
+        </p>
+      )}
       <form action={reviewCandidate}>
         <input type="hidden" name="id" value={candidate.id} />
         <input type="hidden" name="status" value="rejected" />

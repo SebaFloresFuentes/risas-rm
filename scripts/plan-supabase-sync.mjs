@@ -63,7 +63,7 @@ for (const candidate of normalized.candidates ?? []) {
   const identity = eventIdentity(candidate);
 
   // La clasificación privada se ejecuta con identidad técnica antes de escribir.
-  if (candidateNeedsHistoryCheck(candidate)) {
+  if (candidateNeedsHistoryCheck(candidate) || candidate.ticket_provider === 'Club San Miguel') {
     candidateActions.push({ action: "history_check_required", idempotencyKey: identity, candidate });
     continue;
   }
@@ -91,6 +91,7 @@ const commercialUpdates = [];
 const historyObservations = [];
 
 for (const observation of feed.events ?? []) {
+  if (observation.source === 'Club San Miguel') continue; // Cartelera de recinto: precio sujeto a contraste en ticketera.
   // Una hipótesis de fecha no debe asociar datos comerciales a un evento publicado.
   if (observation.dateStatus === "inferred") continue;
   const identity = eventIdentity(observation);
