@@ -359,7 +359,7 @@ async function AdminDashboard({
 
   const { data: identityReviews, error: identityReviewError } = await supabase
     .from('candidate_identity_review')
-    .select('id,source_namespace,source_url,original_title,event_date,event_time,venue,reason')
+    .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
     .eq('review_status', 'pending')
     .order('created_at', { ascending: true })
     .limit(50);
@@ -451,6 +451,7 @@ return (
       {(identityReviews ?? []).map(item => <li key={item.id} className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">
         <p className="font-bold text-white">{item.original_title}</p>
         <p>{item.source_namespace} · {item.event_date ?? 'Fecha por confirmar'} · {item.event_time?.slice(0, 5) ?? 'Hora por confirmar'} · {item.venue ?? 'Recinto por confirmar'}</p>
+        {item.source_record_id && <p className="mt-1 text-zinc-400">ID de origen: {item.source_record_id}</p>}
         <p className="mt-2 text-amber-300">{item.reason}</p>
         <a className="mt-2 inline-block text-purple-300 underline" href={item.source_url} target="_blank" rel="noopener noreferrer">Revisar fuente ↗</a>
         <div className="mt-3 flex flex-wrap gap-3">

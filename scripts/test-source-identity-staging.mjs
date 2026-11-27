@@ -66,4 +66,17 @@ const retained = await ingest(winnerPayload); assert.equal(retained.data.id, win
 assert.ok([401,403,404].includes((await rpc('radarrisas_ingest_source_candidate_v1', { p_candidate: payload, p_incomplete: true }, admin)).status));
 const anon = await request('/rest/v1/rpc/radarrisas_ingest_source_candidate_v1', { body: { p_candidate: payload, p_incomplete: true } });
 assert.ok([401,403,404].includes(anon.status));
+const partialUrl = `${source}/partial`;
+const partial = { ...payload, source_id: `partial-${run}`, source_url: partialUrl, ticket_url: partialUrl, event_time: null };
+const partialInsert = await ingest(partial); assert.equal(partialInsert.data.status, 'inserted');
+console.log(`CANDIDATO SINTÉTICO CON HORA INCOMPLETA: ${partialInsert.data.id}`);
+const completedObservation = { ...partial, event_time: '22:00', idempotency_key: `partial-review-${run}` };
+const partialHistory = await rpc('radarrisas_classify_candidate_history_v3', { p_candidate: completedObservation });
+assert.equal(partialHistory.data.status, 'incomplete_source_record');
+assert.equal((await ingest(completedObservation)).data.status, 'history_review_required');
+const queue = () => rpc('radarrisas_queue_weak_identity_v1', { p_candidate: completedObservation, p_incomplete: true });
+assert.equal((await queue()).data.status, 'queued_review'); assert.equal((await queue()).data.status, 'existing_review');
+const reviews = await request(`/rest/v1/candidate_identity_review?source_url=eq.${encodeURIComponent(partialUrl)}&select=id,source_record_id`, { token: admin, method: 'GET' });
+assert.equal(reviews.data.length, 1); assert.equal(reviews.data[0].source_record_id, partial.source_id);
+console.log(`REVISIÓN SINTÉTICA DE HORA: ${reviews.data[0].id}`);
 console.log(`STAGING QA ${run}: concurrencia, URL compartida, corrección, archivo y permisos comprobados.`);

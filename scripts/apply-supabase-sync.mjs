@@ -57,6 +57,10 @@ for (const action of plan.candidateActions ?? []) {
         results.push({ kind: 'source_candidate', key: action.idempotencyKey, status: 'historical_confirmed' });
         continue;
       }
+      if (classification === 'incomplete_source_record') {
+        await queueWeakReview(action, action.action === 'source_incomplete_history_check_required');
+        continue;
+      }
       const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ''}; Historia: ${classification}` };
       await execute('source_candidate', action.idempotencyKey, 'radarrisas_ingest_source_candidate_v1', { p_candidate: candidate, p_incomplete: action.action === 'source_incomplete_history_check_required' });
     } catch (error) {

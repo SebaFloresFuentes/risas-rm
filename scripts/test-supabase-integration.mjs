@@ -85,6 +85,8 @@ try {
     "supabase/migrations/202611270014_ingest_original_performance.sql",
     "supabase/migrations/202611270015_manual_weak_identity_candidate.sql",
     "supabase/migrations/202611270016_preserve_inferred_history_uncertainty.sql",
+    "supabase/migrations/202611270017_review_incomplete_source_identity.sql",
+    "supabase/migrations/202611270018_queue_incomplete_source_identity.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
