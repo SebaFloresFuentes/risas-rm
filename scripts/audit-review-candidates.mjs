@@ -122,9 +122,8 @@ for (const event of candidates) {
 
   if (event.date && event.date < today) {
     auditStatus = "past";
-  } else if (exact) {
-    auditStatus = "already_published";
-  } else if (possible.length > 0) {
+  } else if (exact || possible.length > 0) {
+    // Una URL y horario compartidos no confirman por sí solos la identidad.
     auditStatus = "possible_duplicate";
   }
 

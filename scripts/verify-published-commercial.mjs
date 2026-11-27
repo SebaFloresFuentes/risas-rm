@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { fetchPage } from "./lib/http-client.mjs";
+import { extractTicketealoCommercial } from "./lib/ticketealo.mjs";
 import { extractPrice, protectComedyPassPublishedPrice } from "./lib/price-extractor.mjs";
 import {
   extractAvailability,
@@ -75,11 +76,13 @@ for (const [url, performances] of groups) {
     for (const event of performances) {
       const provider = normalizeProvider(event.ticket_provider);
       const startDate = `${event.event_date}T${String(event.event_time).slice(0, 5)}`;
-      let price = extractPrice(page.html, page.finalUrl, {
+      const ticketealo = new URL(page.finalUrl).hostname.replace(/^www\./, '') === 'ticketealo.cl';
+      const ticketData = ticketealo ? extractTicketealoCommercial(page.html, page.finalUrl, { date: event.event_date, time: String(event.event_time).slice(0, 5) }, page.verifiedAt) : null;
+      let price = ticketData ?? extractPrice(page.html, page.finalUrl, {
         provider,
         startDate,
       });
-      const availability = extractAvailability(page.html, {
+      const availability = ticketData ?? extractAvailability(page.html, {
         provider,
         startDate,
         checkedAt: page.verifiedAt,

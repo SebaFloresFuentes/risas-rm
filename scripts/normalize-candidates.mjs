@@ -1,7 +1,6 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import {
-  eventIdentity,
   normalizeEventUrl,
   normalizePrice,
   normalizeProvider,
@@ -173,20 +172,18 @@ function detectShow(event) {
 }
 
 const today = todayChile();
-const seenIdentities = new Set();
-const seenPerformances = new Set();
-
 const candidates = [];
 const needsVerification = [];
 const duplicates = [];
 const excluded = [];
 
 for (const event of feed.events) {
-  if (event.auditStatus !== "needs_manual_review") {
+  if (!['needs_manual_review', 'possible_duplicate'].includes(event.auditStatus)) {
     continue;
   }
 
   const issues = [...(event.issues ?? [])];
+  if (event.auditStatus === 'possible_duplicate') issues.push('possible_duplicate');
 
   const comedian = detectComedian(event.name);
   const comuna = detectCommune(event);
@@ -227,9 +224,14 @@ for (const event of feed.events) {
       event.priceFrom ?? event.price_from
     ),
     ticket_provider: normalizeProvider(event.source),
+    // Solo fuentes cuyo campo sourceId es un identificador de ficha, no un
+    // nombre fijo del proveedor (como ocurre en descubridores anteriores).
+    source_id: ['Ticketealo', 'Club San Miguel'].includes(event.source) ? clean(event.sourceId) || null : null,
+    source_namespace: ['Ticketealo', 'Club San Miguel'].includes(event.source) && clean(event.sourceId) ? normalize(event.source) : null,
+    source_id_verified: ['Ticketealo', 'Club San Miguel'].includes(event.source) && Boolean(clean(event.sourceId)),
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
-    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}`
+    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}`
   };
 
   if (issues.length) {
@@ -242,29 +244,6 @@ for (const event of feed.events) {
     });
     continue;
   }
-
-  const identity = eventIdentity(candidate);
-
-  const performanceKey = [
-    normalize(comedian),
-    normalize(venue),
-    date,
-    time
-  ].join("|");
-
-  if (
-    (identity && seenIdentities.has(identity)) ||
-    seenPerformances.has(performanceKey)
-  ) {
-    duplicates.push({
-      ...candidate,
-      reason: "possible_duplicate_in_batch"
-    });
-    continue;
-  }
-
-  if (identity) seenIdentities.add(identity);
-  seenPerformances.add(performanceKey);
 
   candidates.push(candidate);
 }

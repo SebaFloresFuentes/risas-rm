@@ -59,6 +59,9 @@ jobs:
       - name: Descubrir Club San Miguel
         run: node scripts/discover-club-san-miguel.mjs
 
+      - name: Descubrir Ticketéalo
+        run: node scripts/discover-ticketealo.mjs
+
       - name: Unificar cartelera
         run: node scripts/build-review-feed.mjs
 
@@ -116,6 +119,7 @@ jobs:
             data/multisource-discovered.json
             data/comedypass-discovered.json
             data/club-san-miguel-discovered.json
+            data/ticketealo-discovered.json
             data/unified-review-feed.json
             data/audited-review-feed.json
             data/normalized-candidates.json

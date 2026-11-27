@@ -55,6 +55,9 @@ next-env.d.ts
 /data/comedypass-audit-checkpoint.json.tmp
 /data/comedypass-audit.json
 /data/club-san-miguel-discovered.json
+/data/ticketealo-discovered.json
+/data/ticketealo-checkpoint.json
+/data/ticketealo-checkpoint.json.tmp
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json

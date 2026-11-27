@@ -2,6 +2,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { normalizeProvider } from "./lib/event-normalization.mjs";
 import { hypothesizeDate } from "./lib/date-hypothesis.mjs";
+import { discoveryObservationKey } from './lib/discovery-observation-key.mjs';
 
 const base = new URL("../data/", import.meta.url);
 
@@ -88,6 +89,7 @@ const comedypass = await readOptional(
   "comedypass-discovered.json"
 );
 const club = await readOptional("club-san-miguel-discovered.json");
+const ticketealo = await readOptional("ticketealo-discovered.json");
 
 const entries = [];
 
@@ -140,6 +142,11 @@ for (const event of club.events ?? []) {
   entries.push({ ...event, source: 'Club San Miguel', sourceUrl: event.sourceUrl, priceIssues: [], availabilitySource: null, availabilityCheckedAt: club.generatedAt, availabilityVerifiedAt: null });
 }
 
+for (const event of ticketealo.events ?? []) {
+  if (!event.comedy) continue;
+  entries.push({ ...event, source: 'Ticketealo', priceIssues: [], availabilitySource: null, availabilityCheckedAt: ticketealo.generatedAt, availabilityVerifiedAt: null });
+}
+
 for (const event of comedypass.events ?? []) {
   const inferred = event.date?.date ? { date: event.date.date, status: "confirmed" } : hypothesizeDate({
     day: event.date?.day,
@@ -174,19 +181,14 @@ for (const event of comedypass.events ?? []) {
 const unique = [
   ...new Map(
     entries.map((event) => [
-      [
-        normalize(event.source),
-        event.url,
-        event.date ?? `${event.day}-${event.month}`,
-        event.time,
-      ].join("|"),
+      discoveryObservationKey(event),
       event,
     ])
   ).values(),
 ];
 
 const results = unique.map((event) => {
-  const region = regionStatus(event.address);
+  const region = regionStatus(event.source === 'Ticketealo' ? `${event.address ?? ''} ${event.name ?? ''}` : event.address);
   const issues = [...event.issues];
 
   if (!event.date && !issues.includes("year_not_confirmed")) {

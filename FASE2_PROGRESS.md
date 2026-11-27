@@ -377,3 +377,195 @@ Tras el build secuencial reaparecieron cuatro copias `page 2.ts`/`layout 2.ts`
 en `.next/types`. Se apartaron sin borrar código en
 `/tmp/radarrisas-next-final-EImRq2`; la causa continúa sin confirmar y los
 archivos generados no están versionados.
+
+## Ticketéalo — integración y validación en staging
+
+El calendario público entrega un único conjunto React Flight con 38 fichas de
+noviembre a enero; la portada muestra las mismas 38 URL. Se procesaron 38 de 38
+sin errores. El parser no ejecuta JavaScript remoto ni guarda HTML crudo;
+conserva resultados sanitizados en un checkpoint ignorado por Git. La búsqueda
+requiere evidencia explícita de comedia en el título o descripción de la
+propia función: 10 fichas la proporcionaron, 28 quedaron sin categoría
+confirmada, no se consideran descartes definitivos. De las 10, nueve tienen
+evidencia de RM y una corresponde a La Serena. Ocho de las diez identifican
+Club San Miguel, una Bar Inkubiertos y una tiene recinto sin confirmar.
+
+Funciones con evidencia de comedia por fecha: 27/11: 2 (una fuera de RM),
+28/11: 2; 01/12: 1; 02/12: 1; 03/12: 1; 11/12: 1; 19/12: 1; 09/01/2027: 1.
+Los nueve casos RM identifican San Miguel mediante dirección o título de la
+función; uno no identifica su recinto en los datos estructurados. El primer plan
+incluyó ocho acciones y detectó una repetición local. Se ajustó la normalización
+para no descartar por URL compartida; el plan final incluye nueve acciones para
+clasificación histórica. Cuatro ingresaron a revisión pendiente en staging; la
+repetición final retuvo ocho y reconoció una candidata existente, sin crear
+duplicados.
+No se publicaron candidatos reales. Los 87 de Comedy Pass y 25 de Club siguen
+pendientes, con huella íntegra `3735fd84113c0529d01300f746edf346`.
+
+La fuente declara `InStock` en JSON-LD incluso cuando Felipe Avello muestra la
+función completamente agotada. La extracción comercial ignora ese estado
+genérico y exige la ficha visible de la función, fecha y hora coincidentes y
+un formulario y opciones de entrada habilitados, o el texto explícito de
+agotamiento de toda la función. Entre las diez fichas de comedia se observaron
+nueve disponibles y una agotada. Se observaron siete precios mínimos, dos de
+ellos con gratuidad explícita, y diez cargos visibles; la cifra incluye la
+ficha de La Serena. Las opciones sin importe impiden confirmar el mínimo.
+Pato Baeza ofrece entrada individual de $4.000 y una opción para parejas sin
+precio visible: su candidata nueva en staging quedó con precio nulo y nota de
+revisión. Beno Espinosa conserva el conflicto entre 22:00 y 22:30 y estado
+desconocido. Fallos o evidencia insuficiente conservan el último estado
+confirmado; `limited` requiere texto explícito de últimas entradas.
+
+La prueba comercial usó únicamente el evento sintético de staging
+`a8276508-4b91-4f7b-93b4-c14ee39a3b86`, ya inventariado arriba, con
+observaciones de prefijo `staging-ticketealo-qa-` y fuente
+`https://example.com/staging-ticketealo-qa`: agotado, timeout desconocido y
+reposición confirmada. Ninguno de esos datos debe transferirse a producción.
+La RPC reportó `restocked` y la lectura final confirmó `available`.
+
+Se verificó visualmente el panel local conectado a staging: cuatro candidatas
+de Ticketéalo aparecen pendientes con advertencias y edición disponible. Pasaron
+43 pruebas unitarias, integración PostgreSQL con concurrencia, ESLint,
+TypeScript, build Webpack secuencial y `git diff --check`. No aparecieron nuevas
+copias en `.next/types` tras ese build. Limitaciones: el payload Flight y los
+selectores de compra pueden cambiar; no se inventan categorías, recintos,
+precios de opciones opacas ni disponibilidad ante errores. Las migraciones de
+Club y esta integración no se han desplegado en producción.
+
+### Bloqueo de cierre: URL compartida
+
+La integración Ticketéalo **no está cerrada ni tiene commit**. La inspección
+final de staging confirmó que `event_candidates_unique_ticket_datetime_idx`
+impide guardar dos candidatos con la misma URL, fecha y hora, aunque sus
+identificadores de origen u otros datos indiquen funciones distintas. Además,
+la clasificación histórica `v1` devuelve `existing_or_review` por URL y la
+RPC de candidatos incompletos retiene ese resultado antes de la revisión
+editorial. Las pruebas del extractor y la normalización local conservan tales
+fichas, pero esto no demuestra que puedan ingresar ambas al panel.
+
+Resolverlo requiere coordinar identidad de origen, índice, RPC de ingesta y
+protección histórica/idempotencia con pruebas nuevas en PostgreSQL y staging;
+no basta quitar el índice, pues podría debilitar la deduplicación y reactivar
+eventos históricos. No se alteró este índice ni se ejecutó una migración para
+sortearlo. Los cuatro candidatos nuevos de Ticketéalo continúan pendientes en
+staging y las demás validaciones realizadas se mantienen como avance parcial.
+
+### Identidad de origen: preparación transversal, aún sin cierre
+
+Se verificaron las dependencias antes de modificar staging: el normalizador
+perdía los identificadores de ficha; el plan utilizaba URL y horario como
+clave; la RPC completa también rechazaba una URL y horario ya publicados; la
+RPC incompleta aplicaba clasificación histórica por URL; y el índice heredado
+impedía dos candidatos con la misma URL y horario. La aprobación tiene su
+propia protección serializada, que debe conservarse. La deduplicación de una
+función y la identidad del registro de origen no son equivalentes.
+
+En la auditoría de staging había 138 candidatos, todos con `discovery_key`,
+ninguna colisión de esa clave y 16 relaciones de publicación. El feed local
+contenía 34 fichas de Club y Ticketéalo con identificadores de origen, sin
+colisiones por identificador y función. Las 29 fichas pendientes de esas dos
+fuentes encontraron una coincidencia única en el feed por proveedor, URL,
+fecha y hora; esto es evidencia para revisión, no prueba suficiente por sí
+sola para asignar retrospectivamente un ID a un registro heredado.
+
+La librería local `scripts/lib/source-record-identity.mjs` separa la clave de
+origen de la fecha y hora de función; URL sin ID es alternativa débil y exige
+revisión. Se probó que precio, disponibilidad y título no cambian la clave, y
+que dos IDs con una URL y horario comunes siguen siendo distintos. El
+normalizador ahora propaga `source_id` solo para Club y Ticketéalo: en Comedy
+Pass el campo homónimo anterior identifica al proveedor, no a la ficha.
+La clave nueva todavía no se utiliza para autorizar ninguna escritura.
+
+La migración aditiva `202611270004_prepare_source_record_identity.sql` pasó
+PostgreSQL local y se aplicó únicamente a staging tras verificar el dry-run.
+Añade columnas de origen y un índice único de origen/función, conservando
+intacto el índice heredado de URL, las RPC y todos los datos. Una transacción
+de prueba revertida en staging comprobó ambos índices, sin registros de prueba
+persistentes. La huella de los 112 candidatos previos, calculada excluyendo
+las dos columnas nuevas todavía nulas, sigue siendo
+`3735fd84113c0529d01300f746edf346`. La estrategia de recuperación está en
+`supabase/IDENTITY_MIGRATION_ROLLBACK.md`.
+
+Al contrastar las nueve acciones de Ticketéalo contra staging por URL y fecha
+se observan cuatro registros pendientes de la propia fuente y cinco de Club
+San Miguel, todos ya accesibles en revisión; esta correlación no demuestra por
+sí sola identidad en futuros casos de URL compartida. Las 28 fichas sin
+categoría confirmada permanecen sin clasificar.
+
+**Bloqueo abierto:** el índice aditivo solo protege registros a los que se
+asigne un ID; no sustituye aún la protección de URL para candidatos heredados
+sin ID. Eliminar el índice anterior sin resolver esa transición, las RPC y la
+reconciliación de identidades podría crear duplicados o reactivar históricos.
+No se han cambiado las RPC ni retirado el índice heredado; no se considera
+cerrado Ticketéalo y no se han creado los commits solicitados. Si una URL se
+reutiliza con datos indistinguibles y sin ID de origen verificable, no existe
+una clave determinista que pueda demostrar cuál es la función: ese caso debe
+conservarse explícitamente para revisión, no fusionarse ni inventar identidad.
+
+### Continuación: identidad transversal validada en staging
+
+El bloqueo descrito arriba quedó resuelto localmente y en staging. Se aplicaron
+las migraciones `202611270004` a `202611270016` exclusivamente al proyecto
+`stckxqupsgcaifpwpshv`. Antes de sustituir el índice de URL se validaron en
+PostgreSQL local y staging el índice único de origen/función, la guarda
+serializada para registros heredados y la revisión administrativa de
+identidades débiles. La migración `010` se aplicó con `db query` y se registró
+después en el historial; las restantes se aplicaron mediante dry-run y push
+dirigidos explícitamente a staging. Nunca se ejecutó `db push` en producción.
+
+La ingesta con ID verificado usa una RPC restringida e idempotente y la
+clasificación distingue registro conocido, URL compartida, URL reutilizada,
+función confirmada, posible coincidencia e histórico confirmado. La fecha y
+hora originales de la fuente se guardan separadas de los campos editoriales;
+corregirlos manualmente no crea otra candidata en la reingesta. Se conserva
+la aprobación manual y su bloqueo de duplicados. Las observaciones sin ID
+verificable y con historial ambiguo pasan a una bandeja con RLS; solo un
+administrador puede resolverlas o convertirlas en una candidata incompleta.
+El identificador `revision manual` es interno y no se presenta como ID de una
+ticketera. La conversión es idempotente y no publica el espectáculo.
+
+Se vincularon en una única transacción 29 IDs verificables de origen a las
+25 candidatas de Club y cuatro de Ticketéalo, tras contrastar proveedor,
+URL, fecha, hora y título con el feed local; no se modificaron los campos
+editoriales. Su huella anterior, excluyendo las cuatro columnas de identidad,
+permaneció `3735fd84113c0529d01300f746edf346` para las 112 candidatas
+originales de Comedy Pass y Club. Las cuatro de Ticketéalo originales siguen
+pendientes. Las otras cinco observaciones retenidas por URL compartida llegaron
+como candidatas pendientes con advertencia editorial; hay nueve de Ticketéalo
+pendientes en total y ninguna publicada. Repetir la ingesta devolvió nueve
+`existing_candidate` y cero inserciones.
+
+Staging: la prueba con JWT reales creó parejas sintéticas con la misma URL,
+fecha y hora e IDs distintos; la reingesta concurrente del mismo registro fue
+idempotente, se conservó una fecha y hora corregidas, solo una aprobación
+simultánea se completó, la otra se rechazó, y el archivo lógico no se reactivó.
+Los ensayos de identidad débil verificaron RLS, rechazo de anónimo/automatización
+en operaciones administrativas, dos observaciones ambiguas, resolución y
+conversión manual idempotente sin publicación incompleta. El panel local de
+staging mostró la bandeja de revisión. Las 28 fichas sin categoría confirmada
+no se clasificaron automáticamente ni se volvieron a descargar.
+
+Inventario adicional sintético, exclusivo de staging y excluido de producción:
+
+- Candidatos sin ID de ticketera: `2bc1229b-d7fc-4aad-80be-5e1d01f4fd87`, `9c5e9a6a-51df-4c4f-a7a0-32231113f616`.
+- Revisiones adicionales: `ee647517-e707-490b-b540-940faad4b937`, `cedccabb-9f97-4b01-be5f-ecfe11b36c65`, `99d734c6-8b38-4ecf-a69c-eb73ecadd88d`.
+- Candidatos `d3258460-67c9-4f5f-b46a-1342bd386e88`, `2d8e2f61-0072-4b42-979b-cc1d46e6947a`, `3e108518-3b9b-495e-ad76-1f994893eb50`, `79326231-3d30-4eea-a621-1030f3cec57a`, `3cd164ea-cb3c-40dc-966b-83e8f9f0c429`, `3e916373-679e-4e62-8043-4ef517ac25e7`, `3f1dfa5c-bf11-4b65-8f78-80f5f880bacd`.
+- Eventos archivados lógicamente `d10fe40c-dd6a-42c2-a26b-768b9a0ba546`, `1c61f39d-2746-49d0-9ddb-2407405de067`, `c0071f35-487b-4030-a8fc-1560f194e1a7`.
+- Revisiones débiles `61639fcb-b210-4404-b460-3b2a18be3564`, `0ef36b0b-fedc-47b1-aab0-78727e717724`, `22e548c7-cdc7-4c02-8474-f181a82502ca`, `6b822862-951b-498d-abc4-bfd18c10451e`.
+
+Los respaldos privados de staging están en
+`/tmp/radarrisas-staging-identity-K3QYBL` (directorio `0700`, archivos `0600`),
+incluido un volcado de datos posterior a la reconciliación. La recuperación
+debe seguir `supabase/IDENTITY_MIGRATION_ROLLBACK.md`: si hay URL compartidas,
+no se recrea el índice antiguo borrando ni alterando candidatas. La limitación
+irremediable de datos idénticos sin ID original se maneja como observación
+editorial, no como identidad confirmada ni como descarte definitivo.
+
+La mejora transversal quedó en el commit local `1c3dc1e`
+(`fix: strengthen event identity and shared URL handling`). La integración de
+Ticketéalo se identifica con
+`git log -1 --format=%h --grep='^feat: integrate Ticketealo event discovery and commercial verification$'`.
+La validación final secuencial superó 50 pruebas unitarias, integración
+PostgreSQL con ingestas y aprobaciones concurrentes, ESLint, TypeScript,
+build Webpack y `git diff --check`. Los cambios siguen exclusivamente en la
+rama local; producción no se modificó y no se realizó push.
