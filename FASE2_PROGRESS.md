@@ -233,6 +233,7 @@ TypeScript, build Webpack e integración PostgreSQL y staging. La evidencia de
 disponibilidad comercial continúa pendiente antes de cualquier despliegue.
 El identificador del commit de esta entrega se consulta con
 `git log -1 --format=%h --grep='^feat: support incomplete event candidates and editorial review$'`.
+Commit local de implementación de entrega B: `56de8f8`.
 
 ## Fuentes restantes
 
