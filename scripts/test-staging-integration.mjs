@@ -73,6 +73,23 @@ const adminToken = await signIn(
   "authenticated"
 );
 
+// Caso sintético exclusivo de staging: guardado parcial y publicación manual.
+const partialRunId = randomUUID();
+const partialPayload = { idempotency_key: `staging-partial-${partialRunId}`, source_url: `https://example.com/staging/${partialRunId}`, original_title: `STAGING CONTROLADO ${partialRunId}`, region_status: "rm" };
+const partialInsert = await rpc("radarrisas_ingest_incomplete_candidate_v1", { p_candidate: partialPayload }, automationToken);
+assert.equal(partialInsert.response.status, 200);
+const partialId = partialInsert.payload.id;
+const partialRetry = await rpc("radarrisas_ingest_incomplete_candidate_v1", { p_candidate: partialPayload }, automationToken);
+assert.equal(partialRetry.payload.id, partialId);
+const partialSave = await request(`/rest/v1/event_candidates?id=eq.${partialId}`, { method: "PATCH", token: adminToken, body: { comedian: `Control staging ${partialRunId}` } });
+assert.ok(partialSave.response.ok);
+const prematurePublish = await rpc("publish_event_candidate", { p_candidate_id: partialId }, adminToken);
+assert.ok(!prematurePublish.response.ok, "Se publicó una ficha incompleta");
+const partialComplete = await request(`/rest/v1/event_candidates?id=eq.${partialId}`, { method: "PATCH", token: adminToken, body: { show: "Validación controlada", event_date: "2027-12-31", event_time: "20:00", venue: "Sala de staging", comuna: "Providencia", ticket_url: partialPayload.source_url } });
+assert.ok(partialComplete.response.ok);
+const partialPublish = await rpc("publish_event_candidate", { p_candidate_id: partialId }, adminToken);
+assert.equal(partialPublish.response.status, 200);
+
 const unauthorized = await rpc("radarrisas_archive_expired_events_v1", {}, adminToken);
 assert.ok([401, 403, 404].includes(unauthorized.response.status));
 const anonymous = await rpc("radarrisas_archive_expired_events_v1", {});

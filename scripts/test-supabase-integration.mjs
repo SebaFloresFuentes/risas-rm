@@ -67,8 +67,11 @@ try {
     "supabase/migrations/202611250005_fix_legacy_archive_rpc.sql",
     "supabase/migrations/202611260001_classify_candidate_history.sql",
     "supabase/migrations/202611260002_candidate_history_alternatives.sql",
+    "supabase/migrations/202611260003_ingest_incomplete_candidates.sql",
+    "supabase/migrations/202611260004_harden_incomplete_history.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
+    "supabase/tests/database/incomplete-candidate.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
@@ -89,6 +92,11 @@ try {
   const historyDenied = run("docker", ["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", "set role anon; select public.radarrisas_classify_candidate_history_v1('{}'::jsonb);"], { allowFailure: true });
   if (historyDenied.status === 0 || !/permission denied/i.test(historyDenied.stderr)) {
     throw new Error("Anonymous history lookup was not rejected");
+  }
+  for (const role of ["anon", "authenticated", "radarrisas_automation"]) {
+    const name = role === "radarrisas_automation" ? "radarrisas_ingest_incomplete_candidate_internal_v1" : "radarrisas_ingest_incomplete_candidate_v1";
+    const deniedIncomplete = run("docker", ["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", `set role ${role}; select public.${name}('{}'::jsonb);`], { allowFailure: true });
+    if (deniedIncomplete.status === 0 || !/permission denied/i.test(deniedIncomplete.stderr)) throw new Error(`Unexpected access: ${role} ${name}`);
   }
 
   console.log("Supabase integration: all local database assertions passed.");

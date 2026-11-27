@@ -235,6 +235,9 @@ for (const event of feed.events) {
   if (issues.length) {
     needsVerification.push({
       ...candidate,
+      show: clean(event.show) || null,
+      original_title: clean(event.name),
+      region_status: event.region,
       issues: [...new Set(issues)]
     });
     continue;

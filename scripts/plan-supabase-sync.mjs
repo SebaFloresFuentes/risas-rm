@@ -52,6 +52,12 @@ const publishedByIdentity = new Map(
 
 const candidateActions = [];
 
+for (const candidate of normalized.needsVerification ?? []) {
+  if (candidate.region_status !== "rm" || !candidate.source_url || !candidate.original_title) continue;
+  const identity = eventIdentity(candidate) ?? `incomplete|${createHash("sha256").update([candidate.source_url, candidate.event_date ?? "", candidate.event_time ?? ""].join("|")).digest("hex")}`;
+  candidateActions.push({ action: "incomplete_history_check_required", idempotencyKey: identity, candidate });
+}
+
 for (const candidate of normalized.candidates ?? []) {
   const identity = eventIdentity(candidate);
 

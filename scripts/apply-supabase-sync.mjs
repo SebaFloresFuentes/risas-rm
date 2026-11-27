@@ -30,6 +30,27 @@ async function execute(kind, key, rpc, body) {
 }
 
 for (const action of plan.candidateActions ?? []) {
+  if (process.env.RADARRISAS_INCOMPLETE_ONLY === "true" && (action.action !== "incomplete_history_check_required" || action.candidate.ticket_provider !== "Comedy Pass")) continue;
+  if (action.action === "incomplete_history_check_required") {
+    if (!writeEnabled) {
+      results.push({ kind: "incomplete_candidate", key: action.idempotencyKey, status: "dry_run_history_check" });
+      continue;
+    }
+    try {
+      const classification = await callAutomationRpc("radarrisas_classify_candidate_history_v2", { p_candidate: action.candidate });
+      const status = classification?.status;
+      if (["archived_or_review", "approved_or_review", "rejected_or_review", "existing_or_review"].includes(status)) {
+        results.push({ kind: "incomplete_candidate", key: action.idempotencyKey, status: "history_review_required" });
+        continue;
+      }
+      if (!["review_required", "possible_match"].includes(status)) throw new Error("Clasificación histórica no reconocida");
+      const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ""}; Pendiente: ${(action.candidate.issues ?? []).join(", ")}; Historia: ${status}` };
+      await execute("incomplete_candidate", action.idempotencyKey, "radarrisas_ingest_incomplete_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
+    } catch (error) {
+      errors.push({ kind: "candidate_history", key: action.idempotencyKey, message: error.message });
+    }
+    continue;
+  }
   if (action.action === "history_check_required") {
     if (!writeEnabled) {
       results.push({ kind: "candidate", key: action.idempotencyKey, status: "dry_run_history_check" });

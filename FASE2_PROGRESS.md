@@ -188,6 +188,51 @@ como documentación pendiente. El commit local se identifica con
 `git log --grep='^feat: integrate Comedy Pass discovery and historical candidate validation$'`.
 Antes del despliegue definitivo permanece pendiente auditar la evidencia de
 disponibilidad comercial. Este cierre no autoriza cambios en producción.
+Commit local de entrega A: `5215a94`.
+
+## Entrega B — en curso
+
+La migración `202611260003` se aplicó exclusivamente en staging tras comprobar
+que el dry-run contenía solo esa versión. Añade una RPC restringida para crear
+candidatos incompletos pendientes. PostgreSQL local pasó la prueba de inserción,
+rechazo de región desconocida e idempotencia. Con JWT técnico real en staging,
+una ficha sintética se insertó y la segunda ejecución devolvió el mismo ID;
+el administrador la leyó y la RPC de publicación rechazó la ficha incompleta
+con HTTP 400. La ficha sintética permanece en staging como pendiente, identificada
+como `PRUEBA STAGING NO PUBLICAR`; no se publicó ni eliminó.
+
+Pendiente antes de finalizar: incorporar una verificación histórica y de
+deduplicación integral, conectar auditoría/normalización/plan a la RPC, admitir
+el guardado parcial desde el panel, comprobar datos geográficos y advertencias,
+probar permisos, edición e idempotencia en staging y ejecutar todos los tests y
+build. La RPC es un avance, no se considera lista para producción.
+
+### Validación de entrega B
+
+La auditoría incorpora fichas incompletas con evidencia de RM; el normalizador
+conserva nulos y título original, y el plan usa clasificación histórica antes
+de la RPC restringida. La migración `202611260004` agrega la comprobación en la
+frontera SQL; `003` y `004` están registradas en staging, no en producción.
+El panel permite guardar parcialmente e indica los campos pendientes de publicar.
+
+Del feed existente, 40 acciones incompletas de Comedy Pass fueron evaluadas:
+37 insertadas como pendientes y 3 retenidas para revisión histórica o de URL.
+En una segunda ejecución las 40 se retuvieron por historial existente, sin
+duplicados ni errores. Siguen 50 candidatos completos anteriores, 37 incompletos
+del catálogo, 18 fichas fuera de RM y 23 de región no confirmada en el feed.
+Tres coincidencias no se presentan como duplicados confirmados. Las pruebas
+sintéticas de staging añadieron candidatos y eventos de ensayo; el registro
+`PRUEBA STAGING NO PUBLICAR` permanece pendiente y no publicado.
+
+La prueba con JWT real verificó edición parcial, rechazo de publicación
+incompleta y aprobación controlada de una ficha sintética independiente. El
+panel local de staging confirmó el guardado parcial tras recargar. PostgreSQL
+local probó idempotencia y conservación de correcciones editoriales; la cuenta
+anónima y roles no autorizados fueron rechazados. Pasaron 21 tests, ESLint,
+TypeScript, build Webpack e integración PostgreSQL y staging. La evidencia de
+disponibilidad comercial continúa pendiente antes de cualquier despliegue.
+El identificador del commit de esta entrega se consulta con
+`git log -1 --format=%h --grep='^feat: support incomplete event candidates and editorial review$'`.
 
 ## Fuentes restantes
 

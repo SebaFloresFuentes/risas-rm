@@ -87,6 +87,13 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 function CandidateEditor({ candidate }: { candidate: Candidate }) {
   if (candidate.review_status !== "pending") return null;
 
+  const missing = [
+    ["comediante", candidate.comedian], ["espectáculo", candidate.show],
+    ["fecha", candidate.event_date], ["hora", candidate.event_time],
+    ["recinto", candidate.venue], ["comuna", candidate.comuna],
+    ["fuente", candidate.source_url], ["entradas", candidate.ticket_url],
+  ].filter(([, value]) => !value).map(([label]) => label);
+
   const inputClass =
     "mt-2 w-full rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white outline-none focus:border-purple-400";
 
@@ -100,13 +107,14 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
         action={saveCandidate}
         className="mt-5 grid gap-4 md:grid-cols-2"
       >
+        <p className="text-sm text-zinc-400 md:col-span-2">Puedes guardar datos parciales. Para publicar es obligatorio completar artista, espectáculo, fecha, hora, recinto, comuna y enlaces.</p>
+        {missing.length > 0 && <p className="text-sm text-amber-300 md:col-span-2">Pendiente para publicar: {missing.join(", ")}.</p>}
         <input type="hidden" name="id" value={candidate.id} />
 
         <label className="text-sm text-zinc-300">
           Comediante *
           <input
             name="comedian"
-            required
             maxLength={200}
             defaultValue={candidate.comedian ?? ""}
             className={inputClass}
@@ -117,7 +125,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Espectáculo *
           <input
             name="show"
-            required
             maxLength={200}
             defaultValue={candidate.show ?? ""}
             className={inputClass}
@@ -148,7 +155,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Recinto *
           <input
             name="venue"
-            required
             maxLength={200}
             defaultValue={candidate.venue ?? ""}
             className={inputClass}
@@ -159,7 +165,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Comuna *
           <input
             name="comuna"
-            required
             maxLength={120}
             defaultValue={candidate.comuna ?? ""}
             className={inputClass}

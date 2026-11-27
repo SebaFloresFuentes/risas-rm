@@ -80,10 +80,6 @@ export async function saveCandidate(formData: FormData) {
     const comuna = field("comuna");
     const priceInput = field("price_from");
 
-    if (!comedian || !show || !venue || !comuna) {
-      throw new Error("Completa los campos obligatorios.");
-    }
-
     if (
       comedian.length > 200 ||
       show.length > 200 ||
@@ -155,13 +151,13 @@ export async function saveCandidate(formData: FormData) {
     const { data, error } = await supabase
       .from("event_candidates")
       .update({
-        comedian,
-        show,
+        comedian: comedian || null,
+        show: show || null,
         event_date: eventDate || null,
         event_time: eventTime || null,
-        venue,
+        venue: venue || null,
         venue_address: field("venue_address") || null,
-        comuna,
+        comuna: comuna || null,
         price_from: price,
         ticket_provider: field("ticket_provider") || null,
         ticket_url: optionalUrl("ticket_url"),
