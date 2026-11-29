@@ -59,6 +59,15 @@ jobs:
       - name: Ejecutar pruebas de extractores
         run: npm test
 
+      - name: Validar renovación del usuario técnico de staging
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/test-staging-token-renewal.mjs
+
       - name: Verificar configuración de Supabase
         id: supabase
         env:

@@ -5,9 +5,10 @@ import { callAutomationRpc } from '../lib/supabase-automation.mjs';
 test('renueva el JWT técnico antes de su vencimiento sin usar service_role', async () => {
   const oldFetch = globalThis.fetch;
   const oldNow = Date.now;
-  const names = ['RADARRISAS_WRITE_ENABLED','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_AUTOMATION_EMAIL','SUPABASE_AUTOMATION_PASSWORD'];
+  const names = ['RADARRISAS_WRITE_ENABLED','RADARRISAS_EXPECTED_SUPABASE_PROJECT','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_AUTOMATION_EMAIL','SUPABASE_AUTOMATION_PASSWORD'];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   Object.assign(process.env, { RADARRISAS_WRITE_ENABLED: 'true', NEXT_PUBLIC_SUPABASE_URL: 'https://example.test', SUPABASE_PUBLISHABLE_KEY: 'public-test', SUPABASE_AUTOMATION_EMAIL: 'synthetic@example.test', SUPABASE_AUTOMATION_PASSWORD: 'test-only' });
+  delete process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT;
   let now = 1800000000000, authCalls = 0, rpcCalls = 0;
   Date.now = () => now;
   globalThis.fetch = async url => {

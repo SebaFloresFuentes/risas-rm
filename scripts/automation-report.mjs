@@ -10,7 +10,12 @@ if (kind === 'discovery') {
   const normalized = await read('normalized-candidates.json');
   const plan = await read('supabase-sync-plan.json');
   const sync = await read('supabase-sync-result.json');
-  if (!manifest) throw new Error('Falta manifiesto de fuentes');
+  if (!manifest) {
+    const incomplete = { kind, generatedAt: new Date().toISOString(), mode: 'not_executed', sources: [], error: 'discovery_manifest_missing' };
+    await writeFile(new URL('automation-report.json', base), JSON.stringify(incomplete, null, 2) + '\n');
+    console.log(JSON.stringify(incomplete));
+    process.exit(0);
+  }
   const actionByKey = new Map((plan?.candidateActions ?? []).map(a => [a.idempotencyKey, a.candidate?.ticket_provider]));
   const entries = manifest.sources.map(source => {
     const observed = (feed?.events ?? []).filter(e => e.source === source.name);

@@ -764,6 +764,17 @@ un despliegue solo podrá observarse tras el primer push. Pasaron 59 pruebas
 unitarias, integración PostgreSQL, ESLint, TypeScript, build Webpack,
 `actionlint` y validaciones de destino incorrecto y credenciales ausentes.
 
+El primer push aislado publicó `11397d3` solo en `codex/fase2-p0`; el historial
+de Vercel no mostró un nuevo deployment. Los dos primeros dry-run remotos
+([descubrimiento](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46322072093),
+[comercial](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46322075258))
+validaron el entorno de staging pero fallaron antes de la ingesta: una prueba
+simulada heredaba la nueva variable de proyecto esperado. Se corrigió el
+aislamiento del entorno de esa prueba y se añadieron informes explícitos para
+fallos previos al descubrimiento. La nueva prueba de renovación obtiene dos
+JWT técnicos reales y ejecuta dos RPC de solo lectura; la proximidad al
+vencimiento se simula adelantando el reloj del cliente, no esperando una hora.
+
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después

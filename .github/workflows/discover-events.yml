@@ -144,4 +144,4 @@ jobs:
       - name: Señalar cobertura incompleta
         if: always()
         run: |
-          node -e 'const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; }'
+          node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
