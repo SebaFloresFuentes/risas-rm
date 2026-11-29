@@ -690,6 +690,11 @@ manualmente primero en dry-run; no se ha instalado un servicio externo ni
 modificado la configuración activa. Se requiere autorización para publicar
 la rama y probar los workflows y versiones de Actions en GitHub.
 
+Commit local: `90d8fa2` (`feat: integrate and harden scheduled event automation`).
+Las validaciones finales superaron 56 pruebas unitarias, integración PostgreSQL
+con concurrencia, ESLint, TypeScript, build Webpack, sintaxis YAML y
+`git diff --check`. No se ejecutó actionlint ni un workflow remoto de la rama.
+
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
