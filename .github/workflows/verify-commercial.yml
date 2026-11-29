@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: risas-rm-commercial-verification
+  group: risas-rm-commercial-verification-staging
   cancel-in-progress: false
 
 jobs:

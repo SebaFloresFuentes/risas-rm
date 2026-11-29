@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: risas-rm-discovery
+  group: risas-rm-discovery-staging
   cancel-in-progress: false
 
 jobs:
