@@ -624,3 +624,6 @@ build Webpack satisfactorios. Docker estaba detenido y se inició localmente
 antes de repetir con éxito la integración. La salida de descubrimiento se
 excluye de Git; el workflow y el comando de descubrimiento incluyen Palermo.
 No se cambió producción ni se hizo push.
+
+Commit local de la integración: `bf7b262` (`feat: integrate Palermo Teatro Bar
+event discovery`).
