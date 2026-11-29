@@ -18,6 +18,11 @@ function automationConfiguration() {
     );
   }
 
+  const expectedProject = process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT;
+  if (expectedProject && url !== `https://${expectedProject}.supabase.co`) {
+    throw new Error('El destino Supabase no coincide con el proyecto autorizado.');
+  }
+
   return { url, apiKey, email, password };
 }
 

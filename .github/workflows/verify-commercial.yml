@@ -25,10 +25,23 @@ concurrency:
 jobs:
   verify:
     name: Verificar precios y disponibilidad
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    environment: staging
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
+      - name: Validar destino y credenciales de staging
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          STAGING_SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          [ "$STAGING_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || { echo 'Destino staging inválido'; exit 1; }
+          [ -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_EMAIL" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_PASSWORD" ] || { echo 'Faltan credenciales de staging'; exit 1; }
       - name: Descargar repositorio
         uses: actions/checkout@v6
         with:
@@ -49,8 +62,8 @@ jobs:
       - name: Verificar configuración de Supabase
         id: supabase
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
@@ -62,19 +75,19 @@ jobs:
       - name: Comprobar eventos publicados en modo dry-run
         if: steps.supabase.outputs.available == 'true'
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           RADARRISAS_UPCOMING_HOURS: ${{ github.event.schedule == '13 * * * *' && '36' || '0' }}
         run: npm run automation:verify-commercial
 
       - name: Aplicar actualización comercial mediante RPC protegida
         if: steps.supabase.outputs.available == 'true'
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
-          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.SUPABASE_AUTOMATION_PASSWORD }}
+          RADARRISAS_WRITE_ENABLED: 'false'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
         run: npm run automation:apply-commercial
 
       - name: Generar informe estructurado

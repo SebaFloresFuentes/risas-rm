@@ -30,3 +30,17 @@ test('renueva el JWT técnico antes de su vencimiento sin usar service_role', as
     for (const name of names) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }
   }
 });
+
+test('bloquea escrituras con destino distinto o credenciales incompletas', async () => {
+  const names = ['RADARRISAS_WRITE_ENABLED','RADARRISAS_EXPECTED_SUPABASE_PROJECT','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_AUTOMATION_EMAIL','SUPABASE_AUTOMATION_PASSWORD'];
+  const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  Object.assign(process.env, { RADARRISAS_WRITE_ENABLED: 'true', RADARRISAS_EXPECTED_SUPABASE_PROJECT: 'stckxqupsgcaifpwpshv', NEXT_PUBLIC_SUPABASE_URL: 'https://jfvvawackvodlvhrcndl.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test', SUPABASE_AUTOMATION_EMAIL: 'test@example.test', SUPABASE_AUTOMATION_PASSWORD: 'test' });
+  try {
+    await assert.rejects(callAutomationRpc('test'), /destino Supabase/);
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://stckxqupsgcaifpwpshv.supabase.co';
+    delete process.env.SUPABASE_AUTOMATION_PASSWORD;
+    await assert.rejects(callAutomationRpc('test'), /requieren/);
+  } finally {
+    for (const name of names) { if (saved[name] === undefined) delete process.env[name]; else process.env[name] = saved[name]; }
+  }
+});

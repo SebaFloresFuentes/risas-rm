@@ -743,6 +743,27 @@ usar la configuración de producción y el push sigue bloqueado hasta establecer
 una protección específica de la rama y credenciales independientes de staging.
 No se modificó la configuración de Vercel.
 
+### Preparación de aislamiento de staging
+
+Con autorización expresa se creó en GitHub el entorno `staging`, restringido
+mediante política de ramas a `codex/fase2-p0`. Sus cuatro secretos tienen
+nombres `STAGING_SUPABASE_*`, distintos de los secretos de producción, y se
+provisionaron desde el llavero de staging sin registrar sus valores. Los
+workflows de esta rama solo se ejecutan manualmente desde esa rama, requieren
+el entorno y comprueban la URL exacta `stckxqupsgcaifpwpshv` y la presencia de
+todas las credenciales antes de procesar datos. Las RPC verifican además el
+proyecto esperado antes de cualquier escritura. La verificación comercial se
+mantiene en dry-run para no ejecutar el archivado global sobre staging.
+
+`vercel.json` desactiva despliegues Git exclusivamente para `codex/fase2-p0`,
+mediante `git.deploymentEnabled`, sin alterar la configuración de `main` ni
+otras ramas. Antes de considerar un merge futuro hay que separar nuevamente
+los jobs de staging y producción y revisar esta excepción. La configuración
+de rama procede de la documentación oficial de Vercel; la ausencia efectiva de
+un despliegue solo podrá observarse tras el primer push. Pasaron 59 pruebas
+unitarias, integración PostgreSQL, ESLint, TypeScript, build Webpack,
+`actionlint` y validaciones de destino incorrecto y credenciales ausentes.
+
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
