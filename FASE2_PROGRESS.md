@@ -695,6 +695,42 @@ Las validaciones finales superaron 56 pruebas unitarias, integración PostgreSQL
 con concurrencia, ESLint, TypeScript, build Webpack, sintaxis YAML y
 `git diff --check`. No se ejecutó actionlint ni un workflow remoto de la rama.
 
+## Comprobación previa al push — aislamiento pendiente
+
+La rama `codex/fase2-p0` está dirigida al repositorio correcto y se verificaron
+los commits pendientes con búsqueda de patrones de secretos y nombres de
+checkpoints, respaldos y volcados; no se detectaron coincidencias. Esta
+búsqueda no demuestra por sí sola ausencia absoluta de secretos. `actionlint`
+1.7.12, descargado de su release oficial y contrastado con SHA-256, terminó sin
+errores. Pasaron 58 pruebas unitarias, integración PostgreSQL local (incluida
+la RPC global de archivado sobre fixtures aislados y conservación del historial),
+ESLint, TypeScript, build Webpack y `git diff --check`.
+
+La repetición comercial de staging identificó los 16 fallos como HTTP 404 de
+`example.com`: son URLs sintéticas; no indican agotamiento ni un fallo general
+de conexión. Un contraste de solo lectura de Chiqui Aguayo el 3 de diciembre
+en Palermo contra Comedy Pass obtuvo `unknown` y precio no aplicable porque
+la ticketera no confirma inequívocamente el año de la función. No se escribió
+en Supabase ni se ejecutó el archivado global remoto.
+
+El monitor distingue ejecución fallida de éxito con cobertura desconocida y,
+cuando se proporcionan informes JSON nombrados con el ID de ejecución mediante
+`RADARRISAS_HEALTH_REPORT_DIR`, reconoce cobertura incompleta o fallo total.
+Sin artefactos no atribuye cobertura a un workflow verde. En la consulta real
+del historial se observaron 27 ejecuciones programadas terminadas en éxito,
+sin artefactos inspeccionados; se marcaron 25 ventanas sospechosas, nueve con
+una ejecución posterior compatible con retraso y 16 sin ejecución observada
+en la ventana estudiada. Los cron solapados impiden atribuir esas ejecuciones
+posteriores con certeza.
+
+**Push detenido:** los workflows de la rama siguen utilizando nombres de
+secretos de repositorio también empleados por producción y no existe un
+entorno GitHub de staging. No hay sesión de Vercel accesible ni configuración
+local enlazada para comprobar si una rama nueva genera preview y qué variables
+utilizaría. No se puede garantizar aislamiento ni crear secretos/entorno sin
+autorización adicional. Las pruebas remotas y sus enlaces quedan pendientes;
+no se ejecutó push, despliegue ni escritura en producción.
+
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
