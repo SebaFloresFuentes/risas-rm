@@ -59,6 +59,9 @@ jobs:
       - name: Ejecutar pruebas de extractores
         run: npm test
 
+      - name: Validar PostgreSQL aislado y concurrencia
+        run: npm run test:supabase
+
       - name: Validar renovación del usuario técnico de staging
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
