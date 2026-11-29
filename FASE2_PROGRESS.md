@@ -731,6 +731,18 @@ utilizaría. No se puede garantizar aislamiento ni crear secretos/entorno sin
 autorización adicional. Las pruebas remotas y sus enlaces quedan pendientes;
 no se ejecutó push, despliegue ni escritura en producción.
 
+### Comprobación de Vercel tras autenticación
+
+La consola del proyecto `risas-rm` confirma que `main` es la rama de
+producción. En el entorno Preview está activo Branch Tracking para todas las
+ramas no asignadas, y `NEXT_PUBLIC_SUPABASE_URL` y
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` figuran compartidas entre Production y Preview.
+No se revelaron sus valores. La autenticación estándar de Vercel está activada,
+pero no separa por sí sola la base de datos. Por tanto, un preview nuevo podría
+usar la configuración de producción y el push sigue bloqueado hasta establecer
+una protección específica de la rama y credenciales independientes de staging.
+No se modificó la configuración de Vercel.
+
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
