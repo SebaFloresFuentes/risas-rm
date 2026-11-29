@@ -573,3 +573,12 @@ La validación final secuencial superó 50 pruebas unitarias, integración
 PostgreSQL con ingestas y aprobaciones concurrentes, ESLint, TypeScript,
 build Webpack y `git diff --check`. Los cambios siguen exclusivamente en la
 rama local; producción no se modificó y no se realizó push.
+
+La protección adicional para registros de origen cuya fecha u hora original
+estaba incompleta quedó en el commit local `ffac2b4` (`fix: review incomplete
+source performance identity`). Tras aplicar las migraciones `017` y `018`
+únicamente en staging, la reingesta de Ticketéalo procesó nueve acciones sin
+errores ni inserciones duplicadas. La consulta final confirmó 87 candidatas
+pendientes de Comedy Pass, 25 de Club San Miguel y nueve de Ticketéalo, sin
+publicaciones automáticas entre ellas. Las pruebas con registros sintéticos
+incluyeron la derivación de una identidad incompleta a revisión editorial.
