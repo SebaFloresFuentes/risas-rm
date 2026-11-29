@@ -552,7 +552,7 @@ Inventario adicional sintético, exclusivo de staging y excluido de producción:
 
 - Candidatos sin ID de ticketera: `2bc1229b-d7fc-4aad-80be-5e1d01f4fd87`, `9c5e9a6a-51df-4c4f-a7a0-32231113f616`.
 - Revisiones adicionales: `ee647517-e707-490b-b540-940faad4b937`, `cedccabb-9f97-4b01-be5f-ecfe11b36c65`, `99d734c6-8b38-4ecf-a69c-eb73ecadd88d`.
-- Ensayo de origen incompleto: candidatas `7b545186-adca-4f9c-87cd-e05ec1c51835`, `06816f3c-0744-4320-895c-c3314be1fab1`, `7117b687-cc8d-4c0d-87cb-7d10c6cb5b0f`; evento archivado `d1c1cadd-b0b8-44b0-820b-11f795e20b81`; revisión `7ed8b246-52df-4732-89d9-c18d6cd1253c`.
+- Ensayo de origen incompleto: candidatas `7b545186-adca-4f9c-87cd-e05ec1c51835`, `06816f3c-0744-4320-8959-c3314be1fab1`, `7117b687-cc8d-4c0d-87cb-7d10c6cb5b0f`; evento archivado `d1c1cadd-b0b8-44b0-820b-11f795e20b81`; revisión `7ed8b246-52df-4732-89d9-c18d6cd1253c`.
 - Candidatos `d3258460-67c9-4f5f-b46a-1342bd386e88`, `2d8e2f61-0072-4b42-979b-cc1d46e6947a`, `3e108518-3b9b-495e-ad76-1f994893eb50`, `79326231-3d30-4eea-a621-1030f3cec57a`, `3cd164ea-cb3c-40dc-966b-83e8f9f0c429`, `3e916373-679e-4e62-8043-4ef517ac25e7`, `3f1dfa5c-bf11-4b65-8f78-80f5f880bacd`.
 - Eventos archivados lógicamente `d10fe40c-dd6a-42c2-a26b-768b9a0ba546`, `1c61f39d-2746-49d0-9ddb-2407405de067`, `c0071f35-487b-4030-a8fc-1560f194e1a7`.
 - Revisiones débiles `61639fcb-b210-4404-b460-3b2a18be3564`, `0ef36b0b-fedc-47b1-aab0-78727e717724`, `22e548c7-cdc7-4c02-8474-f181a82502ca`, `6b822862-951b-498d-abc4-bfd18c10451e`.
@@ -771,9 +771,40 @@ de Vercel no mostró un nuevo deployment. Los dos primeros dry-run remotos
 validaron el entorno de staging pero fallaron antes de la ingesta: una prueba
 simulada heredaba la nueva variable de proyecto esperado. Se corrigió el
 aislamiento del entorno de esa prueba y se añadieron informes explícitos para
-fallos previos al descubrimiento. La nueva prueba de renovación obtiene dos
-JWT técnicos reales y ejecuta dos RPC de solo lectura; la proximidad al
+fallos previos al descubrimiento. La nueva prueba de renovación realiza dos
+autenticaciones técnicas reales y ejecuta dos RPC de solo lectura; la proximidad al
 vencimiento se simula adelantando el reloj del cliente, no esperando una hora.
+
+Validación remota: el [dry-run de descubrimiento](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46322308370)
+finalizó correctamente en 3 min 43 s, procesó las seis fuentes y planificó 161
+acciones sin escritura. El artefacto `risas-rm-discovery-14` se descargó y
+comprobó. La fuente adicional Passline devolvió dos HTTP 403 y una ficha sin
+JSON-LD; las seis fuentes solicitadas continuaron y se completaron.
+La [primera ingesta remota de staging](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46322700266)
+terminó en 4 min 9 s: 161 acciones, cero errores, cero candidatas nuevas y una
+revisión existente; el artefacto `risas-rm-discovery-15` quedó conservado.
+Las huellas de las 178 candidatas pendientes de las seis fuentes anteriores a
+la corrida permanecieron idénticas. El [workflow comercial de staging](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46322438780)
+validó PostgreSQL aislado, concurrencia, dos autenticaciones JWT reales con vencimiento
+simulado y su artefacto, pero concluyó en alerta por 16 URL sintéticas 404;
+no ejecutó escrituras comerciales ni archivado global. El historial de Vercel
+consultado tras el primer push no mostró un nuevo deployment de la rama.
+
+La rama usa grupos de concurrencia exclusivos de staging desde `0507cf6`, para
+no bloquear las ejecuciones programadas de producción. El workflow comercial
+de esta rama permanece deliberadamente en dry-run. Los workflows de staging de
+esta rama no deben fusionarse a `main` sin recuperar y revisar por separado los
+jobs de producción y sus cron. No se alteraron variables o secretos de
+producción ni se realizó merge.
+
+La [reingesta remota](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46323122204)
+finalizó correctamente en 3 min 39 s con 161 acciones, cero errores y cero
+inserciones. Se descargó y comprobó el artefacto `risas-rm-discovery-16`.
+Después de ambas ejecuciones las 178 candidatas de referencia permanecían
+pendientes y con las mismas huellas completas; no se publicaron candidatas
+reales automáticamente. Se corrigió en el inventario un dígito del ID de la
+candidata sintética `06816f3c-0744-4320-8959-c3314be1fab1`, contrastado con
+staging, sin modificar ese registro.
 
 La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
 servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       write_enabled:
-        description: "Actualizar campos comerciales mediante RPC protegida"
+        description: "Staging: solo dry-run; esta entrada no habilita escrituras"
         required: false
         type: boolean
         default: false
