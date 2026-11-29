@@ -226,12 +226,12 @@ for (const event of feed.events) {
     ticket_provider: normalizeProvider(event.source),
     // Solo fuentes cuyo campo sourceId es un identificador de ficha, no un
     // nombre fijo del proveedor (como ocurre en descubridores anteriores).
-    source_id: ['Ticketealo', 'Club San Miguel'].includes(event.source) ? clean(event.sourceId) || null : null,
-    source_namespace: ['Ticketealo', 'Club San Miguel'].includes(event.source) && clean(event.sourceId) ? normalize(event.source) : null,
-    source_id_verified: ['Ticketealo', 'Club San Miguel'].includes(event.source) && Boolean(clean(event.sourceId)),
+    source_id: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) ? clean(event.sourceId) || null : null,
+    source_namespace: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) && clean(event.sourceId) ? normalize(event.source) : null,
+    source_id_verified: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) && Boolean(clean(event.sourceId)),
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
-    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}`
+    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}`
   };
 
   if (issues.length) {

@@ -91,7 +91,7 @@ const commercialUpdates = [];
 const historyObservations = [];
 
 for (const observation of feed.events ?? []) {
-  if (['Club San Miguel', 'Ticketealo'].includes(observation.source)) continue; // Verificación comercial independiente requerida.
+  if (['Club San Miguel', 'Ticketealo', 'Palermo Teatro Bar'].includes(observation.source)) continue; // Verificación comercial independiente requerida.
   // Una hipótesis de fecha no debe asociar datos comerciales a un evento publicado.
   if (observation.dateStatus === "inferred") continue;
   const identity = eventIdentity(observation);

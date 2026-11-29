@@ -62,6 +62,9 @@ jobs:
       - name: Descubrir Ticketéalo
         run: node scripts/discover-ticketealo.mjs
 
+      - name: Descubrir Palermo Teatro Bar
+        run: node scripts/discover-palermo.mjs
+
       - name: Unificar cartelera
         run: node scripts/build-review-feed.mjs
 
@@ -120,6 +123,7 @@ jobs:
             data/comedypass-discovered.json
             data/club-san-miguel-discovered.json
             data/ticketealo-discovered.json
+            data/palermo-discovered.json
             data/unified-review-feed.json
             data/audited-review-feed.json
             data/normalized-candidates.json

@@ -78,6 +78,7 @@ const part = (type) =>
   parts.find((p) => p.type === type)?.value;
 
 const today = `${part("year")}-${part("month")}-${part("day")}`;
+const currentTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 
 const ticketplus = await readOptional(
   "ticketplus-discovered.json"
@@ -90,6 +91,7 @@ const comedypass = await readOptional(
 );
 const club = await readOptional("club-san-miguel-discovered.json");
 const ticketealo = await readOptional("ticketealo-discovered.json");
+const palermo = await readOptional("palermo-discovered.json");
 
 const entries = [];
 
@@ -145,6 +147,11 @@ for (const event of club.events ?? []) {
 for (const event of ticketealo.events ?? []) {
   if (!event.comedy) continue;
   entries.push({ ...event, source: 'Ticketealo', priceIssues: [], availabilitySource: null, availabilityCheckedAt: ticketealo.generatedAt, availabilityVerifiedAt: null });
+}
+
+for (const event of palermo.events ?? []) {
+  if (!event.comedy) continue;
+  entries.push({ ...event, source: 'Palermo Teatro Bar', availabilitySource: null, availabilityCheckedAt: palermo.generatedAt, availabilityVerifiedAt: null });
 }
 
 for (const event of comedypass.events ?? []) {
@@ -206,7 +213,7 @@ const results = unique.map((event) => {
   const status =
     region === "outside_rm"
       ? "excluded"
-      : event.date && event.date < today
+      : event.date && (event.date < today || (event.source === 'Palermo Teatro Bar' && event.date === today && event.time && event.time <= currentTime))
         ? "past"
         : issues.length > 0
           ? "needs_verification"

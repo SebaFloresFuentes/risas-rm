@@ -582,3 +582,45 @@ errores ni inserciones duplicadas. La consulta final confirmó 87 candidatas
 pendientes de Comedy Pass, 25 de Club San Miguel y nueve de Ticketéalo, sin
 publicaciones automáticas entre ellas. Las pruebas con registros sintéticos
 incluyeron la derivación de una identidad incompleta a revisión editorial.
+
+## Palermo Teatro Bar — 29 de noviembre de 2026
+
+La cartelera oficial se sirve en `/` como datos públicos React Flight y expone
+`/?page=2`; se reconstruyen sus fragmentos JSON sin ejecutar código remoto.
+Ambas páginas se consultaron: 42 fichas, de las cuales 33 eran de categoría
+`standup`, tres de teatro y seis de otra categoría. Estas últimas nueve quedan
+fuera del feed de comedia, sin afirmar que no puedan ser cómicas. Las 42 fichas
+tenían fecha y hora; 40 anunciaban un precio positivo en la cartelera. Los
+indicadores de stock y precios de la cartelera no verifican por sí solos precio
+mínimo ni disponibilidad en la ticketera: se conservan como evidencia, con
+precio y disponibilidad comercial normalizados desconocidos. No se hacen
+actualizaciones comerciales de eventos publicados desde esta fuente.
+
+De las 33 funciones stand-up, una ya había comenzado al ejecutar el dry-run y
+32 eran futuras: seis candidatas completas y 26 incompletas por comediante no
+reconocido. La ficha de Juan Pablo López enumera dos horarios pero proporciona
+una sola función identificada: se conservó esa función con advertencia para
+revisar el segundo horario, sin inventar otra. La identidad proviene de
+`documentId`, separada de URL y función. Los artistas indicados por el recinto
+se conservan en notas para revisión, no se convierten automáticamente en un
+artista aprobado. La clasificación histórica de staging, antes de la ingesta,
+devolvió 28 posibles coincidencias y cuatro revisiones, sin históricos
+confirmados. No representa una clasificación del historial de producción.
+
+La ingesta limitada a staging creó 32 candidatas pendientes, sin publicar;
+una segunda ejecución devolvió 32 `existing_candidate`, cero inserciones y
+cero errores. Se añadió únicamente a la ficha `d31a2b60-f023-4066-876a-f51880ba8af8`
+la advertencia del título con dos horarios, preservando las notas originales.
+Las huellas completas de las 87 candidatas de Comedy Pass, 25 de Club San
+Miguel y nueve de Ticketéalo permanecieron idénticas. En el panel de staging
+se verificaron candidatas completas e incompletas, Providencia, enlaces,
+advertencias y edición parcial. No se crearon registros sintéticos adicionales.
+
+Se añadieron pruebas del Flight fragmentado, paginación inválida, identidad,
+funciones con URL compartida, ubicación, categoría, precio cero, stock no
+verificado y horarios múltiples. Resultado: 53 pruebas unitarias; PostgreSQL
+local con concurrencia e invocaciones no autorizadas, ESLint, TypeScript y
+build Webpack satisfactorios. Docker estaba detenido y se inició localmente
+antes de repetir con éxito la integración. La salida de descubrimiento se
+excluye de Git; el workflow y el comando de descubrimiento incluyen Palermo.
+No se cambió producción ni se hizo push.

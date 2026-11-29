@@ -58,6 +58,7 @@ next-env.d.ts
 /data/ticketealo-discovered.json
 /data/ticketealo-checkpoint.json
 /data/ticketealo-checkpoint.json.tmp
+/data/palermo-discovered.json
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json
