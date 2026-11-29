@@ -47,6 +47,7 @@ next-env.d.ts
 /data/multisource-discovered.json
 /data/comedypass-discovered.json
 /data/comedypass-checkpoint.json
+/data/comedypass-checkpoint *.json
 /data/comedypass-checkpoint.tmp
 /data/comedypass-checkpoint.json.tmp
 /data/comedypass-refresh-checkpoint.json
@@ -59,6 +60,8 @@ next-env.d.ts
 /data/ticketealo-checkpoint.json
 /data/ticketealo-checkpoint.json.tmp
 /data/palermo-discovered.json
+/data/discovery-source-manifest.json
+/data/automation-report.json
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json

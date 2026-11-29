@@ -27,14 +27,16 @@ jobs:
   discover:
     name: Buscar funciones de comedia
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
@@ -45,27 +47,14 @@ jobs:
       - name: Ejecutar pruebas de extractores
         run: npm test
 
-      - name: Descubrir Ticketplus
-        run: node scripts/discover-ticketplus.mjs
-
-      - name: Descubrir PuntoTicket y otras fuentes
+      - name: Descubrir fuentes de manera independiente
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-        run: node scripts/discover-multisource.mjs
-
-      - name: Descubrir Comedy Pass
-        run: node scripts/discover-comedypass.mjs
-
-      - name: Descubrir Club San Miguel
-        run: node scripts/discover-club-san-miguel.mjs
-
-      - name: Descubrir Ticketéalo
-        run: node scripts/discover-ticketealo.mjs
-
-      - name: Descubrir Palermo Teatro Bar
-        run: node scripts/discover-palermo.mjs
+        run: node scripts/run-discovery-sources.mjs
 
       - name: Unificar cartelera
+        env:
+          RADARRISAS_REQUIRE_SOURCE_MANIFEST: 'true'
         run: node scripts/build-review-feed.mjs
 
       - name: Comprobar acceso público de Supabase
@@ -99,6 +88,7 @@ jobs:
         if: steps.supabase.outputs.available == 'true'
         env:
           RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_CANDIDATES_ONLY: 'true'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
@@ -112,9 +102,13 @@ jobs:
           console.log("Resumen de RadarRisas:", d.summary);
           '
 
+      - name: Generar informe estructurado
+        if: always()
+        run: node scripts/automation-report.mjs discovery
+
       - name: Guardar resultados
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: risas-rm-discovery-${{ github.run_number }}
           path: |
@@ -129,5 +123,12 @@ jobs:
             data/normalized-candidates.json
             data/supabase-sync-plan.json
             data/supabase-sync-result.json
+            data/discovery-source-manifest.json
+            data/automation-report.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Señalar cobertura incompleta
+        if: always()
+        run: |
+          node -e 'const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; }'

@@ -64,6 +64,8 @@ for (const action of plan.candidateActions ?? []) {
       const issues = action.candidate.issues ?? [];
       const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ''}${issues.length ? `; Pendiente: ${issues.join(', ')}` : ''}; Historia: ${classification}` };
       await execute('source_candidate', action.idempotencyKey, 'radarrisas_ingest_source_candidate_v1', { p_candidate: candidate, p_incomplete: action.action === 'source_incomplete_history_check_required' });
+      const recorded = results.at(-1);
+      if (recorded?.key === action.idempotencyKey) recorded.historyClassification = classification;
     } catch (error) {
       errors.push({ kind: 'candidate_history', key: action.idempotencyKey, message: error.message });
     }
@@ -79,11 +81,13 @@ for (const action of plan.candidateActions ?? []) {
       const status = classification?.status;
       if (historicalStatuses.includes(status)) {
         await queueWeakReview(action, true);
+        if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = status;
         continue;
       }
       if (!["review_required", "possible_match"].includes(status)) throw new Error("Clasificación histórica no reconocida");
       const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ""}; Pendiente: ${(action.candidate.issues ?? []).join(", ")}; Historia: ${status}` };
       await execute("incomplete_candidate", action.idempotencyKey, "radarrisas_ingest_incomplete_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
+      if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = status;
     } catch (error) {
       errors.push({ kind: "candidate_history", key: action.idempotencyKey, message: error.message });
     }
@@ -98,10 +102,12 @@ for (const action of plan.candidateActions ?? []) {
       const history = await callAutomationRpc('radarrisas_classify_candidate_history_v2', { p_candidate: action.candidate });
       if (historicalStatuses.includes(history?.status)) {
         await queueWeakReview(action, false);
+        if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = history.status;
         continue;
       }
       const candidate = await classifyBeforeIngest(action.candidate, async () => history);
       await execute("candidate", action.idempotencyKey, "radarrisas_ingest_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
+      if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = history.status;
     } catch (error) {
       errors.push({ kind: "candidate_history", key: action.idempotencyKey, message: error.message });
     }

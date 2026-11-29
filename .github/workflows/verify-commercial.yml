@@ -30,10 +30,12 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
@@ -75,13 +77,23 @@ jobs:
           SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.SUPABASE_AUTOMATION_PASSWORD }}
         run: npm run automation:apply-commercial
 
+      - name: Generar informe estructurado
+        if: always()
+        run: node scripts/automation-report.mjs commercial
+
       - name: Guardar diagnóstico comercial
         if: always() && steps.supabase.outputs.available == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: radarrisas-commercial-${{ github.run_number }}
           path: |
             data/commercial-verification.json
             data/commercial-sync-result.json
+            data/automation-report.json
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Señalar verificaciones fallidas
+        if: always() && steps.supabase.outputs.available == 'true'
+        run: |
+          node -e 'const v=require("./data/commercial-verification.json"); if(v.summary.failures > 0) { console.error("Una o más fuentes comerciales no respondieron; sus estados siguen desconocidos."); process.exitCode=1; }'

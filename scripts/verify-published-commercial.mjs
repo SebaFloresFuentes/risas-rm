@@ -13,6 +13,7 @@ import {
   santiagoEventInstant,
 } from "./lib/event-normalization.mjs";
 
+const verificationStartedAt = new Date();
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -66,6 +67,7 @@ const observations = [];
 const failures = [];
 
 for (const [url, performances] of groups) {
+  const requestStarted = Date.now();
   try {
     const page = await fetchPage(url, {
       timeoutMs: 20000,
@@ -105,6 +107,7 @@ for (const [url, performances] of groups) {
         eventDate: event.event_date,
         eventTime: String(event.event_time).slice(0, 5),
         sourceUrl: url,
+        requestDurationMs: Date.now() - requestStarted,
         observed: { ...price, ...availability },
         effective,
       });
@@ -133,6 +136,7 @@ for (const [url, performances] of groups) {
         eventDate: event.event_date,
         eventTime: String(event.event_time).slice(0, 5),
         sourceUrl: url,
+        requestDurationMs: Date.now() - requestStarted,
         observed: {
           priceFrom: null,
           availabilityStatus: "unknown",
@@ -155,6 +159,8 @@ for (const [url, performances] of groups) {
 
 const output = {
   generatedAt: new Date().toISOString(),
+  startedAt: verificationStartedAt.toISOString(),
+  durationMs: Date.now() - verificationStartedAt.getTime(),
   todayChile,
   upcomingHours: upcomingHours > 0 ? upcomingHours : null,
   mode: "dry-run",

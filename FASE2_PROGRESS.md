@@ -627,3 +627,71 @@ No se cambió producción ni se hizo push.
 
 Commit local de la integración: `bf7b262` (`feat: integrate Palermo Teatro Bar
 event discovery`).
+
+## Automatización de fuentes y verificación — 29 de noviembre de 2026
+
+La rama local ejecuta las seis fuentes por separado, con límite de cuatro
+minutos por fuente. El manifiesto distingue error, extracción incompleta,
+resultado vacío no verificado y éxito; el feed no reutiliza archivos de una
+ejecución previa si una fuente falla. Se procesan las fuentes sanas incluso
+cuando falla otra y el workflow finalmente señala cobertura no verificada.
+El descubrimiento solo ingiere candidatas; la actualización comercial y el
+archivado siguen en su workflow independiente. Ambos producen informes JSON
+agregados sin credenciales, adjuntados como artefactos. Se mantienen cron y
+concurrencia existentes; el tiempo máximo de descubrimiento subió a 30 min.
+Las Actions oficiales checkout/setup-node/upload-artifact v6 declaran Node 24;
+su compatibilidad real en GitHub aún requiere prueba remota autorizada.
+
+Las dos ejecuciones locales de descubrimiento observaron 12 fichas Ticketplus,
+18 PuntoTicket, 118 Comedy Pass, 24 Club San Miguel, 27 Ticketéalo y 41
+Palermo. Ticketealo identificó cinco de comedia y Palermo 32 de stand-up; el
+resto requiere clasificación, no se descarta automáticamente. La primera
+ejecución tardó aproximadamente 202 segundos solo en Comedy Pass; la segunda
+se reanudó parcialmente. En el Mac apareció una copia de conflicto del
+checkpoint generada por sincronización; se conserva y excluye de Git. En
+GitHub los checkpoints no persisten entre runners: tras interrupción se vuelve
+a descubrir y la ingesta idempotente evita duplicados. No se usan resultados
+antiguos de una fuente fallida para archivar eventos.
+
+Staging `stckxqupsgcaifpwpshv`: dry-run de 161 acciones sin escrituras;
+primera ingesta con 161 acciones, cero errores, 25 candidatas nuevas pendientes
+(nueve Ticketplus, 11 PuntoTicket y cinco Comedy Pass) y una observación en
+revisión. La reingesta registró 61 candidatas existentes, 99 observaciones
+existentes y una revisión existente, sin inserciones. Las huellas completas de
+las 153 candidatas de referencia permanecieron idénticas; las 25 nuevas no se
+publicaron. La verificación comercial de 36 h no encontró funciones en ventana.
+La verificación general consultó 16 URLs y las 16 fallaron; quedaron `unknown`,
+sin cambios comerciales ni agotamientos inferidos. La mayoría de registros
+publicados en staging son sintéticos, por lo que no representa producción.
+
+Se probó con JWT real restringido de corta duración la ingesta idempotente,
+autorización, errores temporales, agotamiento, reposición, concurrencia y
+protección editorial sobre registros sintéticos; la renovación antes del
+vencimiento se probó con reloj y respuestas simuladas. El antiguo test de
+staging se adaptó a la confirmación editorial explícita de coincidencias.
+Inventario adicional sintético, exclusivo de staging, no transferir: candidata
+pendiente `787a4134-f58a-4c29-b8c9-1e8db821f8d6`; candidatas aprobadas
+`50c5101f-ca85-4832-8e8b-11af4e860ab1` y
+`9fa3d165-b76b-4c84-a029-a586042c3943`; eventos sintéticos archivados
+lógicamente `1002d3de-ce68-4d1b-b134-6f4ec502ef6f` y
+`fef6f44d-88ac-4a7d-8ac5-1f967371e4b9`. El archivado de estos dos se hizo con
+un `UPDATE` limitado por ID y URL sintética, no mediante la RPC global que
+podría modificar otros eventos de staging.
+
+Auditoría de GitHub: los cron activos en `main` coinciden con los de esta rama,
+pero el historial mostró huecos y ejecuciones fuera de las ventanas esperadas.
+No se ha determinado la causa. GitHub documenta posibles retrasos o descartes
+por carga, que no demuestran lo ocurrido aquí. El comando de solo lectura
+`node scripts/check-automation-health.mjs` señala ventanas sospechosas con
+tolerancia, sin atribuirles certeza: no puede alertar si nadie lo ejecuta y no
+distingue inequívocamente cron solapados de ejecuciones retrasadas. Como
+mitigación gratuita, revisarlo desde un equipo independiente y relanzar
+manualmente primero en dry-run; no se ha instalado un servicio externo ni
+modificado la configuración activa. Se requiere autorización para publicar
+la rama y probar los workflows y versiones de Actions en GitHub.
+
+La primera pasada TypeScript encontró copias duplicadas bajo `.next/dev` con un
+servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
+solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
+se repitieron las validaciones. No se modificaron producción ni sus variables,
+no se hizo push y no se cambió la política editorial.

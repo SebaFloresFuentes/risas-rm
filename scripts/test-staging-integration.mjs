@@ -79,6 +79,7 @@ const partialPayload = { idempotency_key: `staging-partial-${partialRunId}`, sou
 const partialInsert = await rpc("radarrisas_ingest_incomplete_candidate_v1", { p_candidate: partialPayload }, automationToken);
 assert.equal(partialInsert.response.status, 200);
 const partialId = partialInsert.payload.id;
+console.log(`CANDIDATO SINTÉTICO PARCIAL STAGING: ${partialId}`);
 const partialRetry = await rpc("radarrisas_ingest_incomplete_candidate_v1", { p_candidate: partialPayload }, automationToken);
 assert.equal(partialRetry.payload.id, partialId);
 const partialSave = await request(`/rest/v1/event_candidates?id=eq.${partialId}`, { method: "PATCH", token: adminToken, body: { comedian: `Control staging ${partialRunId}` } });
@@ -87,7 +88,7 @@ const prematurePublish = await rpc("publish_event_candidate", { p_candidate_id: 
 assert.ok(!prematurePublish.response.ok, "Se publicó una ficha incompleta");
 const partialComplete = await request(`/rest/v1/event_candidates?id=eq.${partialId}`, { method: "PATCH", token: adminToken, body: { show: "Validación controlada", event_date: "2027-12-31", event_time: "20:00", venue: "Sala de staging", comuna: "Providencia", ticket_url: partialPayload.source_url } });
 assert.ok(partialComplete.response.ok);
-const partialPublish = await rpc("publish_event_candidate", { p_candidate_id: partialId }, adminToken);
+const partialPublish = await rpc("publish_event_candidate_reviewed_v1", { p_candidate_id: partialId, p_duplicate_reviewed: true }, adminToken);
 assert.equal(partialPublish.response.status, 200);
 
 const unauthorized = await rpc("radarrisas_archive_expired_events_v1", {}, adminToken);
@@ -124,6 +125,7 @@ assert.equal(
   1
 );
 const candidateId = concurrentIngest[0].payload.id;
+console.log(`CANDIDATO SINTÉTICO COMERCIAL STAGING: ${candidateId}`);
 assert.ok(concurrentIngest.every((item) => item.payload.id === candidateId));
 
 const automationCandidateRead = await request(
@@ -147,12 +149,13 @@ const automationPublish = await rpc(
 assert.ok([401, 403, 404].includes(automationPublish.response.status));
 
 const publication = await rpc(
-  "publish_event_candidate",
-  { p_candidate_id: candidateId },
+  "publish_event_candidate_reviewed_v1",
+  { p_candidate_id: candidateId, p_duplicate_reviewed: true },
   adminToken
 );
 assert.equal(publication.response.status, 200);
 const eventId = publication.payload;
+console.log(`EVENTO SINTÉTICO COMERCIAL STAGING: ${eventId}`);
 
 const candidateAfterPublish = await request(
   `/rest/v1/event_candidates?id=eq.${candidateId}&select=review_status,published_event_id`,

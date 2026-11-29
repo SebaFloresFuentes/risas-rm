@@ -1,0 +1,40 @@
+import { spawn } from 'node:child_process';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { assessDiscovery } from './lib/discovery-health.mjs';
+
+const sources = [
+  ['Ticketplus', 'discover-ticketplus.mjs', 'ticketplus-discovered.json'],
+  ['PuntoTicket', 'discover-multisource.mjs', 'multisource-discovered.json'],
+  ['Comedy Pass', 'discover-comedypass.mjs', 'comedypass-discovered.json'],
+  ['Club San Miguel', 'discover-club-san-miguel.mjs', 'club-san-miguel-discovered.json'],
+  ['Ticketealo', 'discover-ticketealo.mjs', 'ticketealo-discovered.json'],
+  ['Palermo Teatro Bar', 'discover-palermo.mjs', 'palermo-discovered.json'],
+];
+const base = new URL('../data/', import.meta.url);
+const startedAt = new Date().toISOString();
+const results = [];
+for (const [name, script, file] of sources) {
+  const start = Date.now();
+  let previous = null;
+  try { previous = (await stat(new URL(file, base))).mtimeMs; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  console.log(`\n=== ${name} ===`);
+  const result = await new Promise(resolve => {
+    const child = spawn(process.execPath, [new URL(script, import.meta.url).pathname], { stdio: 'inherit', env: process.env });
+    let timeout = false;
+    let killTimer;
+    const timer = setTimeout(() => { timeout = true; child.kill('SIGTERM'); killTimer = setTimeout(() => child.kill('SIGKILL'), 3000); }, 240000);
+    child.on('error', () => { clearTimeout(timer); clearTimeout(killTimer); resolve({ code: null, timeout }); });
+    child.on('close', code => { clearTimeout(timer); clearTimeout(killTimer); resolve({ code, timeout }); });
+  });
+  let report = null;
+  try {
+    const info = await stat(new URL(file, base));
+    if (info.mtimeMs !== previous && info.mtimeMs >= start - 1000) report = JSON.parse(await readFile(new URL(file, base), 'utf8'));
+  } catch { /* Error o salida ausente: nunca reutilizar un archivo anterior. */ }
+  const scoped = name === 'PuntoTicket' && report ? { ...report, events: report.events?.filter(event => event.sourceId === 'puntoticket'), failures: (report.failures ?? []).filter(error => error.source === 'puntoticket') } : report;
+  const assessment = assessDiscovery({ exitCode: result.code, timedOut: result.timeout, fresh: report !== null, report: scoped });
+  results.push({ name, file, ...assessment, durationMs: Date.now() - start, exitCode: result.code, timeout: result.timeout, found: scoped?.events?.length ?? null });
+}
+const manifest = { startedAt, finishedAt: new Date().toISOString(), sources: results };
+await writeFile(new URL('discovery-source-manifest.json', base), JSON.stringify(manifest, null, 2) + '\n');
+console.table(results.map(({ name, status, found, errors, durationMs }) => ({ name, status, found, errors, durationMs })));

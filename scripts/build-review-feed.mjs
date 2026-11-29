@@ -5,8 +5,17 @@ import { hypothesizeDate } from "./lib/date-hypothesis.mjs";
 import { discoveryObservationKey } from './lib/discovery-observation-key.mjs';
 
 const base = new URL("../data/", import.meta.url);
+let manifest = null;
+if (process.env.RADARRISAS_REQUIRE_SOURCE_MANIFEST === 'true') {
+  manifest = JSON.parse(await readFile(new URL('discovery-source-manifest.json', base), 'utf8'));
+  if (!Array.isArray(manifest.sources)) throw new Error('Manifiesto de fuentes inválido');
+}
 
 async function readOptional(filename) {
+  if (manifest && !manifest.sources.some(source => source.file === filename && source.usable === true)) {
+    console.warn(`Fuente no disponible en esta ejecución: ${filename}`);
+    return { events: [] };
+  }
   try {
     return JSON.parse(
       await readFile(new URL(filename, base), "utf8")
@@ -29,7 +38,7 @@ function normalize(value) {
     .trim();
 }
 
-const geography = await readOptional("rm-communes.json");
+const geography = JSON.parse(await readFile(new URL('rm-communes.json', base), 'utf8'));
 
 const rmComunas = [
   ...Object.values(geography.provinces).flat(),
