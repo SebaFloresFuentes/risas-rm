@@ -29,7 +29,7 @@ for (const entry of entries) {
   await pause(300);
 }
 const results = entries.map(entry => items[ticketealoCheckpointKey(entry)]).filter(Boolean);
-const events = results.filter(x => x.result).map(x => normalizeTicketealoLocation(x.result));
+const events = results.filter(x => x.result).map(x => ({ ...normalizeTicketealoLocation(x.result), observedAt: x.verifiedAt }));
 const failures = results.filter(x => x.error).length;
 const report = { generatedAt: listing.verifiedAt, source: 'https://ticketealo.cl/calendario', coverage: { catalogProducts: entries.length, processed: events.length, errors: failures, pagination: 'one public calendar payload across months; no pagination exposed', complete: failures === 0 }, events };
 await writeFile(output, JSON.stringify(report, null, 2) + '\n');

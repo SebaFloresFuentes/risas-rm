@@ -87,6 +87,8 @@ try {
     "supabase/migrations/202611270016_preserve_inferred_history_uncertainty.sql",
     "supabase/migrations/202611270017_review_incomplete_source_identity.sql",
     "supabase/migrations/202611270018_queue_incomplete_source_identity.sql",
+    "supabase/migrations/202611300001_structured_event_evidence.sql",
+    "supabase/migrations/202611300002_evidence_date_consistency.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
@@ -95,6 +97,7 @@ try {
     "supabase/tests/database/source-history.sql",
     "supabase/tests/database/source-ingest.sql",
     "supabase/tests/database/weak-identity-review.sql",
+    "supabase/tests/database/structured-evidence.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
@@ -135,6 +138,19 @@ try {
     const deniedQueue = run('docker', ['exec', container, 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-c', `set role ${role}; select * from public.candidate_identity_review;`], { allowFailure: true });
     if (deniedQueue.status === 0 || !/permission denied/i.test(deniedQueue.stderr)) throw new Error(`Lectura directa de revisión accesible a ${role}`);
   }
+
+  const evidenceObservedAt = new Date().toISOString();
+  const evidencePayload = { run_id: '77777777-0000-4000-8000-000000000002', observed_at: evidenceObservedAt, extractor_version: 'v1', source: 'Ticketplus', origin_key: `origin:v1:${'a'.repeat(64)}`, source_url: 'https://example.com/concurrent-evidence', date_status: 'unknown', evidence: { fields: {}, conflicts: [] } };
+  const evidenceRace = () => new Promise(resolve => {
+    const child = spawn('docker', ['exec', '-i', container, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres']);
+    let stdout = '', stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk; }); child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', error => resolve({ code: -1, stderr: error.message }));
+    child.on('close', code => resolve({ code, stdout, stderr }));
+    child.stdin.end(`set request.jwt.claims = '{"role":"radarrisas_automation"}'; set role radarrisas_automation; select public.radarrisas_record_event_evidence_v1('${JSON.stringify(evidencePayload)}'::jsonb);`);
+  });
+  const evidenceResults = await Promise.all([evidenceRace(), evidenceRace()]);
+  if (evidenceResults.some(result => result.code !== 0) || evidenceResults.filter(result => /"status": "inserted"/.test(result.stdout)).length !== 1 || evidenceResults.filter(result => /"status": "existing_observation"/.test(result.stdout)).length !== 1) throw new Error('La concurrencia de observaciones no fue idempotente');
 
   applySql(`insert into public.admin_users(user_id) values ('77777777-7777-4777-8777-777777777777');
     insert into public.event_candidates(id,comedian,show,event_date,event_time,venue,comuna,ticket_url,source_url) values

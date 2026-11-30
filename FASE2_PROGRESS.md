@@ -838,3 +838,67 @@ visual. El rol técnico puede enviar atributos y notas a las RPC de ingesta
 actuales; confiar ciegamente en esas afirmaciones para publicar vulneraría el
 requisito de que el cliente no pueda omitir comprobaciones. No se ha aplicado
 migración ni publicado candidata alguna, ni se ha habilitado un modo automático.
+
+## Evidencia estructurada — avance del 30 de noviembre
+
+El simulador anterior se preservó en el commit local `9cd3594`. Las migraciones
+`202611300001` y `202611300002` se aplicaron únicamente en staging
+`stckxqupsgcaifpwpshv`; agregan observaciones append-only, relaciones preparadas
+para revisión y una RPC restringida, sin tocar candidatas ni publicar eventos.
+La base comprueba estructura, fecha de observación, identidad temporal,
+permisos e idempotencia. La procedencia y la veracidad de los atributos son
+afirmaciones del extractor: la base no consulta ni autentica la página externa.
+El hash de versión identifica el archivo principal del extractor, no sus
+dependencias. Las asociaciones entre fuentes no se establecen automáticamente.
+
+Una ejecución nueva de las seis fuentes produjo 209 observaciones trazables y
+se persistieron 209, sin errores, en staging. Las observaciones no se deben
+confundir con candidatas y no son una evaluación de publicación. El cruce
+provisional exige misma fuente, URL, fecha y hora, y sigue siendo una posible
+asociación, no una identidad confirmada. No hay vínculos revisados aún.
+
+| Fuente | Candidatas pendientes | Vigentes por fecha | Observaciones nuevas | Posibles asociaciones | Sin asociación | Fechas explícitas / inferidas | Comunas explícitas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Comedy Pass | 92 | 79 | 119 | 79 | 13 | 0 / 119 | 74 |
+| Club San Miguel | 25 | 24 | 24 | 24 | 1 | 24 / 0 | 0 |
+| Ticketéalo | 9 | 6 | 6 | 5 | 4 | 6 / 0 | 0 |
+| Palermo Teatro Bar | 32 | 31 | 31 | 30 | 2 | 31 / 0 | 31 |
+| Ticketplus | 9 | 9 | 12 | 9 | 0 | 12 / 0 | 8 |
+| PuntoTicket | 11 | 11 | 17 | 10 | 1 | 17 / 0 | 10 |
+
+La vigencia aquí compara fechas, sin afirmar que la hora de hoy siga vigente.
+Las cifras de fechas y comunas son afirmaciones del extractor sobre las
+observaciones, no cantidades de candidatas corroboradas. Los 119 años
+inferidos requieren revisión: aún no existe una clasificación implementada de
+respaldo suficiente por día de semana. Ninguna observación declara el recinto
+confirmado; no se ha calculado elegibilidad ni existen identidades corroboradas
+mediante vínculos revisados. Las ausencias de asociación no demuestran que una
+ficha haya desaparecido. Se identificaron conflictos en 53 observaciones; no
+equivalen todos a duplicados. El cruce exacto no halló asociaciones múltiples,
+pero no sustituye la clasificación histórica ni descarta coincidencias difusas.
+
+Inventario sintético exclusivo de staging, no transferir: observaciones
+`1508ba54-bc66-4d8e-bbd5-e5419d692956` y
+`b20000a3-ac9b-46cc-9270-06c7a9042839`, con URL `example.com/staging-evidence`.
+La prueba real con JWT técnico confirmó inserción concurrente única, rechazo de
+payload contradictorio y rechazo anónimo. Las 178 candidatas de la cohorte
+siguen pendientes y ninguna tiene `published_event_id`. No hubo modificaciones
+de producción, publicación automática ni push.
+
+La segunda ejecución del mismo lote devolvió 209 existentes, cero inserciones
+y cero errores. Con el criterio conservador de comedia, fecha, recinto y
+comuna expresamente confirmados, las 209 observaciones carecen de al menos un
+requisito; esto no significa que los espectáculos sean inválidos. Los registros
+del lote anterior a la incorporación de `year_inference_support` se conservan
+tal como fueron observados; no se les añade retrospectivamente ese atributo.
+En las nuevas observaciones la inferencia sin corroboración suficiente se
+etiqueta `review_required`. La asociación revisada entre fuentes y una
+evaluación de elegibilidad quedan para trabajo posterior; no se implementó el
+motor de publicación ni se modificaron workflows.
+
+Validaciones locales: 67 pruebas unitarias; PostgreSQL con concurrencia,
+idempotencia y permisos; ESLint; TypeScript; build Webpack; actionlint y
+`git diff --check`, satisfactorios. El acceso anónimo fue rechazado también
+mediante la API real de staging. La limitación de corroboración de años y de
+identidades impide considerar el informe como una simulación definitiva de
+publicación.

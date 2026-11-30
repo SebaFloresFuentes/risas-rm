@@ -107,6 +107,9 @@ const entries = [];
 for (const event of ticketplus.events ?? []) {
   entries.push({
     source: normalizeProvider("Ticketplus"),
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: 'json_ld', categoryContext: 'stand-up-y-shows' },
     name: event.name,
     date: event.startDate?.slice(0, 10) ?? null,
     time: event.startDate?.slice(11, 16) ?? null,
@@ -129,6 +132,9 @@ for (const event of ticketplus.events ?? []) {
 for (const event of multisource.events ?? []) {
   entries.push({
     source: normalizeProvider(event.source ?? event.sourceId),
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: event.extractionMethod ?? null, categoryContext: null },
     name: event.name,
     date: event.startDate?.slice(0, 10) ?? null,
     time: event.startDate?.slice(11, 16) ?? null,
@@ -150,17 +156,17 @@ for (const event of multisource.events ?? []) {
 
 for (const event of club.events ?? []) {
   if (normalize(event.category) !== 'stand up') continue;
-  entries.push({ ...event, source: 'Club San Miguel', sourceUrl: event.sourceUrl, priceIssues: [], availabilitySource: null, availabilityCheckedAt: club.generatedAt, availabilityVerifiedAt: null });
+  entries.push({ ...event, source: 'Club San Miguel', sourceUrl: event.sourceUrl, observedAt: club.generatedAt, sourceEvidence: { originalDate: event.evidence?.fechaHoraISO ?? null, originalTime: event.evidence?.hora ?? null, categoryContext: event.category ?? null }, priceIssues: [], availabilitySource: null, availabilityCheckedAt: club.generatedAt, availabilityVerifiedAt: null });
 }
 
 for (const event of ticketealo.events ?? []) {
   if (!event.comedy) continue;
-  entries.push({ ...event, source: 'Ticketealo', priceIssues: [], availabilitySource: null, availabilityCheckedAt: ticketealo.generatedAt, availabilityVerifiedAt: null });
+  entries.push({ ...event, source: 'Ticketealo', sourceEvidence: { originalDate: event.evidence?.listingDate ?? null, categoryContext: event.evidence?.category ?? null }, priceIssues: [], availabilitySource: null, availabilityCheckedAt: ticketealo.generatedAt, availabilityVerifiedAt: null });
 }
 
 for (const event of palermo.events ?? []) {
   if (!event.comedy) continue;
-  entries.push({ ...event, source: 'Palermo Teatro Bar', availabilitySource: null, availabilityCheckedAt: palermo.generatedAt, availabilityVerifiedAt: null });
+  entries.push({ ...event, source: 'Palermo Teatro Bar', sourceEvidence: { originalDate: event.evidence?.sourceDate ?? null, originalTime: event.evidence?.sourceTime ?? null, categoryContext: event.category ?? null, artists: event.evidence?.artists ?? [] }, availabilitySource: null, availabilityCheckedAt: palermo.generatedAt, availabilityVerifiedAt: null });
 }
 
 for (const event of comedypass.events ?? []) {
@@ -171,6 +177,9 @@ for (const event of comedypass.events ?? []) {
   });
   entries.push({
     source: normalizeProvider("Comedy Pass"),
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.date ?? null, originalTime: event.eventTime ?? null, extractionMethod: event.extractionMethod ?? null },
     name: event.name,
     date: inferred.date,
     dateStatus: inferred.status,

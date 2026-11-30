@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { assessDiscovery } from './lib/discovery-health.mjs';
 
@@ -15,6 +16,7 @@ const startedAt = new Date().toISOString();
 const results = [];
 for (const [name, script, file] of sources) {
   const start = Date.now();
+  const extractorVersion = `sha256-${createHash('sha256').update(await readFile(new URL(script, import.meta.url))).digest('hex')}`;
   let previous = null;
   try { previous = (await stat(new URL(file, base))).mtimeMs; } catch (error) { if (error.code !== 'ENOENT') throw error; }
   console.log(`\n=== ${name} ===`);
@@ -33,7 +35,8 @@ for (const [name, script, file] of sources) {
   } catch { /* Error o salida ausente: nunca reutilizar un archivo anterior. */ }
   const scoped = name === 'PuntoTicket' && report ? { ...report, events: report.events?.filter(event => event.sourceId === 'puntoticket'), failures: (report.failures ?? []).filter(error => error.source === 'puntoticket') } : report;
   const assessment = assessDiscovery({ exitCode: result.code, timedOut: result.timeout, fresh: report !== null, report: scoped });
-  results.push({ name, file, ...assessment, durationMs: Date.now() - start, exitCode: result.code, timeout: result.timeout, found: scoped?.events?.length ?? null });
+  const resumed = (name === 'Comedy Pass' && process.env.COMEDYPASS_RESUME === 'true') || (name === 'Ticketealo' && process.env.TICKETEALO_RESUME === 'true');
+  results.push({ name, file, ...assessment, resumed, extractorVersion, durationMs: Date.now() - start, exitCode: result.code, timeout: result.timeout, found: scoped?.events?.length ?? null });
 }
 const manifest = { startedAt, finishedAt: new Date().toISOString(), sources: results };
 await writeFile(new URL('discovery-source-manifest.json', base), JSON.stringify(manifest, null, 2) + '\n');

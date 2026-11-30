@@ -62,6 +62,8 @@ next-env.d.ts
 /data/palermo-discovered.json
 /data/discovery-source-manifest.json
 /data/automation-report.json
+/data/event-evidence-observations.json
+/data/event-evidence-observations.json.tmp
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json
