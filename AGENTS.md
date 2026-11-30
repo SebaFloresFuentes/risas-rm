@@ -25,6 +25,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep availability evidence, source, last attempt, and last successful verification. Commercial updates to published events must not overwrite manually maintained editorial fields.
 - Reuse HTML or JSON already downloaded during discovery. Use bounded retries with moderate backoff and respect source request limits.
 - New events must enter the existing candidate review flow. Automated ingestion and updates must be idempotent and support a dry-run mode.
+- A future automatic-publication policy must default to manual and fail closed. Never treat this repository's simulation, an inferred year, a source URL, or client-provided assertions as sufficient authorization to publish; enforce eligibility and historical protections in the database before enabling any automatic publication.
 - Never expose secrets. Do not commit environment files, service-role keys, API tokens, scraped raw credentials, or authenticated responses.
 - Do not run Supabase migrations or production writes, deploy, commit, or push without explicit authorization. Database migrations must be incremental and non-destructive, and must preserve compatibility with the existing `sold_out` field.
 - Generated discovery feeds and diagnostics must not invent prices, availability, locations, dates, or shows. Retain uncertainty explicitly for manual review.

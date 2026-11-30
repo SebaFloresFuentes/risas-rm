@@ -811,3 +811,30 @@ servidor de desarrollo previo activo. Se detuvo ese servidor y se apartaron
 solo artefactos generados a `/tmp/radarrisas-next-generated-99YGqV`; después
 se repitieron las validaciones. No se modificaron producción ni sus variables,
 no se hizo push y no se cambió la política editorial.
+
+## Política de publicación automática — avance no habilitado
+
+El 30 de noviembre de 2026 se contrastó el esquema y se añadió una simulación
+de solo lectura, `scripts/simulate-publishing-staging.mjs`, limitada al proyecto
+de staging y a la cohorte fija de 178 candidatas. Al momento de consulta, 20
+funciones ya habían comenzado o vencido y 158 requieren revisión: Comedy Pass
+78/14, Club San Miguel 24/1, Ticketéalo 6/3, Palermo 30/2, Ticketplus 9/0 y
+PuntoTicket 11/0 (revisión/bloqueadas). En los tres modos simulados se marcan
+cero elegibles, porque todavía no existe configuración de fuentes autorizadas
+ni procedencia estructurada verificada apta para una decisión de publicación.
+No es una estimación del potencial de los modos una vez implementados.
+
+Hay 92 notas de año inferido y 115 advertencias de posible coincidencia; esas
+advertencias pueden solaparse. La simulación detalla campos faltantes por fuente
+y señala que el historial no se ha evaluado en la RPC de publicación; no
+interpreta una nota de historial como un conflicto confirmado. Es un diagnóstico
+conservador, no una RPC, una decisión editorial ni una autorización de escritura.
+
+La integración real aún está pendiente: crear la procedencia inmutable y
+verificable que permita al servidor comprobar comedia, fecha, geografía y
+conflictos, la configuración administrativa auditada, una RPC restringida y
+serializada, pruebas sintéticas locales y staging, panel, workflow y validación
+visual. El rol técnico puede enviar atributos y notas a las RPC de ingesta
+actuales; confiar ciegamente en esas afirmaciones para publicar vulneraría el
+requisito de que el cliente no pueda omitir comprobaciones. No se ha aplicado
+migración ni publicado candidata alguna, ni se ha habilitado un modo automático.
