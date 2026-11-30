@@ -902,3 +902,5 @@ idempotencia y permisos; ESLint; TypeScript; build Webpack; actionlint y
 mediante la API real de staging. La limitación de corroboración de años y de
 identidades impide considerar el informe como una simulación definitiva de
 publicación.
+
+Commit local de implementación de evidencia: `fdb5d06`. No se ha hecho push.
