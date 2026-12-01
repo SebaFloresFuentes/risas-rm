@@ -28,6 +28,11 @@ test('JSON-LD debe identificar la función primaria y una categoría explícita'
   assert.equal(compareStructuredDetail(o,html).result,'verified');
   assert.equal(compareStructuredDetail(o,html+html).result,'unavailable');
   assert.equal(compareStructuredDetail({...o,source_record_id:'missing'},html).result,'unavailable');
+  const other={...event,location:{name:'Sala ajena al catálogo',address:{addressLocality:'Ñuñoa',addressRegion:'Región Metropolitana',addressCountry:'CL'}}};
+  const otherObservation={...o,evidence:{fields:{...o.evidence.fields,venue:{value:'Sala ajena al catálogo'}}}};
+  const page=value=>`<script type="application/ld+json">${JSON.stringify(value)}</script>`;
+  assert.equal(compareStructuredDetail(otherObservation,page(other)).result,'verified');
+  assert.equal(compareStructuredDetail(otherObservation,page({...other,location:{...other.location,address:{...other.location.address,addressLocality:'Santiago'}}})).result,'unavailable');
 });
 test('Palermo exige identidad, fecha y hora de la ficha',()=>{
   const item={documentId:'abc',slug:'show-1',name:'Show de comedia',date:'2029-12-11',time:'20:00',category:'StandUp',local:{name:'Palermo Teatro Bar'}};

@@ -13,7 +13,7 @@ if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 async function post(path,body,token) {
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
   try {
-    const response=await fetch(`${url}${path}`,{method:'POST',headers:{apikey:apiKey,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal:controller.signal});
+    const response=await fetch(`${url}${path}`,{method:'POST',redirect:'error',headers:{apikey:apiKey,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal:controller.signal});
     if (!response.ok) throw new Error(`Solicitud rechazada: HTTP ${response.status}`);
     return await response.json();
   } finally {clearTimeout(timer);}
@@ -25,9 +25,16 @@ const claims=JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toSt
 if (claims.role!=='radarrisas_verifier' || claims.sub!==expectedSubject || !Number.isFinite(Number(claims.exp)) || Number(claims.exp)<=Math.floor(Date.now()/1000)+30) throw new Error('El token no corresponde a un verificador activo');
 const observation=await post('/rest/v1/rpc/radarrisas_get_verification_observation_v1',{p_observation_id:observationId},token);
 const versionHash=createHash('sha256');
-for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
+for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
 const response=await verifySourceObservation(observation);
 const payload={observation_id:observation.id,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:response.fetchedUrl,verifier_version:`sha256-${versionHash.digest('hex')}`,result:response.result,attributes:response.attributes,conflicts:response.conflicts};
 const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
-if (!dryRun) await post('/rest/v1/rpc/radarrisas_record_source_verification_v1',{p:payload},token);
-console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id}));
+let ticketLink='not_attempted';
+if (!dryRun) {
+  const recorded=await post('/rest/v1/rpc/radarrisas_record_source_verification_v1',{p:payload},token);
+  if(process.env.RADARRISAS_VERIFIER_ATTEST_TICKET_LINK==='true' && payload.result==='verified' && response.ticketUrl) {
+    const linked=await post('/rest/v1/rpc/radarrisas_record_verified_ticket_link_v1',{p_verification_id:recorded.id,p_ticket_url:response.ticketUrl},token);
+    ticketLink=linked.status;
+  }
+}
+console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink}));

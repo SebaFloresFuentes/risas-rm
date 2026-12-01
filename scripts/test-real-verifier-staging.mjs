@@ -6,17 +6,22 @@ if(base!=='https://stckxqupsgcaifpwpshv.supabase.co' || process.env.RADARRISAS_E
 const rows=JSON.parse(execFileSync('supabase',['db','query','--remote=stckxqupsgcaifpwpshv','--read-only',`select observation_id,run_id,checked_at,requested_url,fetched_url,verifier_version,result,attributes,conflicts from public.event_source_verifications where run_id='058a8be4-4a3b-4d79-a986-a3e14e897b3c'`],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:30000})).rows;
 if(rows.length!==1) throw new Error('Verificación de referencia ausente');
 async function request(path,body,token) {
-  const r=await fetch(`${base}${path}`,{method:'POST',headers:{apikey:apiKey,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(`${base}${path}`,{method:'POST',redirect:'error',headers:{apikey:apiKey,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   return {status:r.status,data:await r.json()};
 }
 async function login(){
   const x=await request('/auth/v1/token?grant_type=password',{email,password});
-  if(x.status!==200 || !x.data.access_token) throw new Error('Autenticación rechazada');
-  const token=x.data.access_token,claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
-  if(claims.role!=='radarrisas_verifier' || !Number.isFinite(Number(claims.exp)) || claims.exp<=Math.floor(Date.now()/1000)+30) throw new Error('Rol o vigencia incorrectos');
-  return token;
+  if(x.status!==200 || !x.data.access_token || !x.data.refresh_token) throw new Error('Autenticación rechazada');
+  return x.data;
 }
-const token=await login(), renewed=await login();
+function validate(token){
+  const claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8'));
+  if(claims.role!=='radarrisas_verifier' || !Number.isFinite(Number(claims.exp)) || claims.exp<=Math.floor(Date.now()/1000)+30) throw new Error('Rol o vigencia incorrectos');
+}
+const session=await login(); validate(session.access_token);
+const refresh=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token});
+if(refresh.status!==200 || !refresh.data.access_token) throw new Error('Renovación rechazada');
+const token=session.access_token,renewed=refresh.data.access_token; validate(renewed);
 const rpc='/rest/v1/rpc/radarrisas_record_source_verification_v1', p=rows[0];
 const again=await request(rpc,{p},renewed); assert.equal(again.status,200); assert.equal(again.data.status,'existing');
 const modified=await request(rpc,{p:{...p,attributes:{...p.attributes,title:'Título manipulado'}}},token); assert.ok(modified.status>=400 && modified.status<500);

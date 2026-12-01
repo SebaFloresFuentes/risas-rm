@@ -4,6 +4,9 @@ import { normalizeEventUrl, normalizeText, normalizeTime, chileDateTime } from '
 import * as cheerio from 'cheerio';
 import { allowedSourceUrl, fetchOfficialSource } from './independent-source-fetch.mjs';
 import { resolveVenue } from './evidence-assessment.mjs';
+import { readFileSync } from 'node:fs';
+
+const communes=Object.values(JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8')).provinces).flat();
 
 // The verifier reads independently; no observed candidate text is used as
 // source evidence. Missing geography or identity never becomes confirmation.
@@ -27,7 +30,7 @@ export function compareClubListing(observation, payload) {
   const venue=resolveVenue(event.venue,commune || null);
   if (venue.conflicts.length || (region && !/metropolitana/i.test(region))) return {result:'mismatch',attributes:attrs,conflicts:['geography_conflict']};
   if (!venue.inherited) return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
-  return { result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:venue.inherited.region,evidence_excerpt:commune && region ? 'Geografía: fuente y catálogo de recintos verificado' : 'Geografía: catálogo de recintos verificado'},conflicts:[] };
+  return { result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:venue.inherited.region,evidence_excerpt:commune && region ? 'Geografía: fuente y catálogo de recintos verificado' : 'Geografía: catálogo de recintos verificado'},ticketUrl:event.url,conflicts:[] };
 }
 
 export function compareStructuredDetail(observation,html) {
@@ -55,9 +58,18 @@ export function compareStructuredDetail(observation,html) {
   const inherited=resolveVenue(venue,address?.addressLocality ?? null);
   if(inherited.conflicts.length)conflicts.push('geography_conflict');
   if(conflicts.length)return {result:'mismatch',attributes:attrs,conflicts};
-  if(inherited.inherited)return {result:'verified',attributes:{...attrs,commune:inherited.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},conflicts:[]};
+  const offers=Array.isArray(x.offers)?x.offers:[x.offers];
+  const ticketUrls=[...new Set(offers.map(offer=>normalizeEventUrl(offer?.url)).filter(Boolean))];
+  if(inherited.inherited)return {result:'verified',attributes:{...attrs,commune:inherited.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},ticketUrl:ticketUrls.length===1?ticketUrls[0]:null,conflicts:[]};
   // Without the catalog, locality must explicitly name a non-ambiguous RM
   // commune and the region must be explicit; Santiago alone is a city.
+  const locality=normalizeText(address?.addressLocality), region=normalizeText(address?.addressRegion), country=normalizeText(typeof address?.addressCountry==='object'?address.addressCountry?.name:address?.addressCountry);
+  const known=locality && locality!=='santiago' ? communes.find(name=>normalizeText(name)===locality) : null;
+  if(known && ['rm','region metropolitana','metropolitana','region metropolitana de santiago'].includes(region) && (!country || ['chile','cl'].includes(country))) {
+    const originalCommune=observation.evidence?.fields?.commune;
+    if(originalCommune?.status==='confirmed' && normalizeText(originalCommune.value)!==locality)return {result:'mismatch',attributes:attrs,conflicts:['geography_conflict']};
+    return {result:'verified',attributes:{...attrs,commune:known,region:'rm',evidence_excerpt:'Geografía explícita en dirección estructurada'},ticketUrl:ticketUrls.length===1?ticketUrls[0]:null,conflicts:[]};
+  }
   return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
 }
 
@@ -74,7 +86,8 @@ export function comparePalermoItem(observation,item) {
   const venue=resolveVenue(event.venue);
   if(conflicts.length)return {result:'mismatch',attributes:attrs,conflicts};
   if(!venue.inherited)return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
-  return {result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},conflicts:[]};
+  const urls=[...new Set((Array.isArray(item.ticketing)?item.ticketing:[]).map(x=>normalizeEventUrl(x.url)).filter(Boolean))];
+  return {result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},ticketUrl:urls.length===1?urls[0]:null,conflicts:[]};
 }
 
 export async function verifySourceObservation(observation, options={}) {
