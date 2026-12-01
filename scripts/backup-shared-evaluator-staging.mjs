@@ -10,6 +10,8 @@ const sql=`select jsonb_build_object(
  'rpc',pg_get_functiondef('public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure),
  'context_builder',case when to_regprocedure('private.radarrisas_evaluation_context_v1(uuid,timestamptz)') is not null then pg_get_functiondef(to_regprocedure('private.radarrisas_evaluation_context_v1(uuid,timestamptz)')) else null end,
  'context_acl',(select coalesce(jsonb_agg(row_to_json(a)),'[]'::jsonb) from aclexplode((select proacl from pg_proc where oid=to_regprocedure('private.radarrisas_evaluation_context_v1(uuid,timestamptz)'))) a),
+ 'informational_evaluator',case when to_regprocedure('private.radarrisas_informational_v1(jsonb,text,timestamptz)') is not null then pg_get_functiondef(to_regprocedure('private.radarrisas_informational_v1(jsonb,text,timestamptz)')) else null end,
+ 'evaluator_acl',(select coalesce(jsonb_agg(row_to_json(a)),'[]'::jsonb) from aclexplode((select proacl from pg_proc where oid=to_regprocedure('private.radarrisas_informational_v1(jsonb,text,timestamptz)'))) a),
  'rpc_acl',(select coalesce(jsonb_agg(row_to_json(a)),'[]'::jsonb) from aclexplode((select proacl from pg_proc where oid='public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure)) a),
  'roles',(select coalesce(jsonb_agg(jsonb_build_object('name',rolname,'login',rolcanlogin,'superuser',rolsuper)),'[]'::jsonb) from pg_roles where rolname in ('anon','authenticated','radarrisas_automation','radarrisas_verifier')),
  'config',(select to_jsonb(c) from public.automatic_publishing_config c where singleton),
@@ -30,8 +32,10 @@ const snapshotPath=join(directory,'snapshot.json'),rpcPath=join(directory,'rpc-b
 writeFileSync(snapshotPath,JSON.stringify(snap),{mode:0o600,flag:'wx'});
 writeFileSync(rpcPath,snap.rpc+'\n',{mode:0o600,flag:'wx'});
 if(snap.context_builder)writeFileSync(join(directory,'context-before.sql'),snap.context_builder+'\n',{mode:0o600,flag:'wx'});
+if(snap.informational_evaluator)writeFileSync(join(directory,'evaluator-before.sql'),snap.informational_evaluator+'\n',{mode:0o600,flag:'wx'});
 const saved=JSON.parse(readFileSync(snapshotPath,'utf8'));
 if(saved.rpc.trimEnd()!==readFileSync(rpcPath,'utf8').trimEnd() || saved.candidates.length!==snap.candidates.length)throw new Error('Respaldo no pudo verificarse');
 if(saved.context_builder && saved.context_builder.trimEnd()!==readFileSync(join(directory,'context-before.sql'),'utf8').trimEnd())throw new Error('Respaldo de constructor no coincide');
+if(saved.informational_evaluator && saved.informational_evaluator.trimEnd()!==readFileSync(join(directory,'evaluator-before.sql'),'utf8').trimEnd())throw new Error('Respaldo de evaluador no coincide');
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 console.log(JSON.stringify({directory,snapshotSha256:hash(snapshotPath),rpcSha256:hash(rpcPath),candidates:saved.candidates.length,observations:saved.observations.length,verifications:saved.verifications.length,migrations:saved.migration_history.length}));

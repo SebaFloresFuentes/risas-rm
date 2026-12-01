@@ -114,6 +114,7 @@ try {
   if (process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT === 'true') {
     applySql(await readFile(new URL('supabase/migrations/202612010002_shared_informational_evaluator.sql', root), 'utf8'));
     if(process.env.RADARRISAS_TEST_ORIGINAL_DATE_FIX==='true')applySql(await readFile(new URL('supabase/migrations/202612010003_require_confirmed_original_date.sql',root),'utf8'));
+    if(process.env.RADARRISAS_TEST_EXPLICIT_YEAR_FIX==='true')applySql(await readFile(new URL('supabase/migrations/202612010004_support_verified_explicit_year.sql',root),'utf8'));
     for (const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']) {
       const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','EXECUTE'),has_function_privilege('${role}','private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)','EXECUTE')`]);
       if(check.stdout.trim()!=='f|f')throw new Error(`Acceso inesperado a funciones internas: ${role}`);
@@ -282,13 +283,37 @@ try {
       applySql("update public.automatic_publishing_config set mode='HYBRID';");
     }
     const missingId='77777777-0000-4000-8000-000000000070';
-    setupAutomaticRace(missingId,'qa-missing-upcoming','QA Missing Upcoming','inferred','confirmed','Providencia',21,false);
+    setupAutomaticRace(missingId,'qa-missing-upcoming','QA Missing Upcoming','inferred','confirmed','Providencia',21,false,'20:00','confirmed',false);
     const missing=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${missingId}',gen_random_uuid());`);
     if(missing.code!==0 || !missing.stdout.includes('"status": "review"'))throw new Error('Sin evidencia de función próxima no se requiere revisión');
     const diagnostic=await executeAsync(`${autoClaims} select public.radarrisas_diagnose_informational_v1('${missingId}','HYBRID',clock_timestamp());`);
     if(diagnostic.code!==0 || !diagnostic.stdout.includes('"classification": "review"'))throw new Error('Diagnóstico no utiliza la misma evaluación');
     const forged=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${missingId}',gen_random_uuid(),'HYBRID',clock_timestamp());`);
     if(forged.code===0)throw new Error('RPC de publicación aceptó parámetros hipotéticos');
+    if(process.env.RADARRISAS_TEST_EXPLICIT_YEAR_FIX==='true'){
+      const supportedId='77777777-0000-4000-8000-000000000092';
+      setupAutomaticRace(supportedId,'qa-verified-explicit-year','QA Verified Explicit Year','inferred','confirmed','Providencia',27,false);
+      const supported=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${supportedId}',gen_random_uuid());`);
+      if(supported.code!==0 || !supported.stdout.includes('"status": "published"'))throw new Error(`Año explícito verificado no aceptado: ${supported.stderr || supported.stdout}`);
+      for(const [id,suffix,change] of [
+        ['77777777-0000-4000-8000-000000000095','qa-wrong-year-verification',"attributes=jsonb_set(attributes,'{event_date}',to_jsonb('1999-01-01'::text))"],
+        ['77777777-0000-4000-8000-000000000096','qa-expired-year-verification',"expires_at=checked_at-interval '1 second'"],
+        ['77777777-0000-4000-8000-000000000097','qa-invalid-year-verification',"result='mismatch',conflicts='[\"synthetic_conflict\"]'::jsonb"],
+      ]){
+        setupAutomaticRace(id,suffix,`QA ${suffix}`,'inferred','confirmed','Providencia',29,false);
+        applySql(`update public.event_source_verifications set ${change} where observation_id in (select observation_id from public.event_evidence_links where candidate_id='${id}');`);
+        const denied=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${id}',gen_random_uuid());`);
+        if(denied.code!==0 || !denied.stdout.includes('"status": "review"'))throw new Error(`Verificación inválida aceptada (${suffix}): ${denied.stderr || denied.stdout}`);
+      }
+      const dateParts=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select extract(dow from (now() at time zone 'America/Santiago')::date+28)::int,extract(day from (now() at time zone 'America/Santiago')::date+28)::int"]).stdout.trim().split('|').map(Number);
+      const weekday=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'][(dateParts[0]+1)%7];
+      const conflictId='77777777-0000-4000-8000-000000000093';
+      setupAutomaticRace(conflictId,`qa-${weekday}-${dateParts[1]}`,'QA Weekday Conflict','inferred','confirmed','Providencia',28,false);
+      const conflict=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${conflictId}',gen_random_uuid());`);
+      if(conflict.code!==0 || !conflict.stdout.includes('"status": "review"'))throw new Error(`Día de semana contradictorio aceptado: ${conflict.stderr || conflict.stdout}`);
+      applySql(`insert into public.event_candidates(id,comedian,show,event_date,event_time,venue,comuna,ticket_provider,source_url,ticket_url) values('77777777-0000-4000-8000-000000000094','QA No Evidence','QA No Evidence Show',(now() at time zone 'America/Santiago')::date+35,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/qa-no-evidence','https://ticketplus.cl/events/qa-no-evidence');
+       do $$ declare ctx jsonb; r jsonb; begin ctx:=private.radarrisas_evaluation_context_v1('77777777-0000-4000-8000-000000000094',now()); r:=private.radarrisas_informational_v1(ctx,'HYBRID',now()); if r->>'classification'<>'review' or r->'reasons' ? 'no_conflicts' then raise exception 'Ausencia de observación se confundió con contradicción: %',r; end if; end $$;`);
+    }
     const timeId='77777777-0000-4000-8000-000000000072';
     setupAutomaticRace(timeId,'qa-conflicting-time','QA Conflicting Time','inferred','confirmed','Providencia',22,true,'22:00');
     const timeConflict=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${timeId}',gen_random_uuid());`);
@@ -390,6 +415,20 @@ try {
     const result=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select position('original_date''->>''status''=''confirmed' in pg_get_functiondef('private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)'::regprocedure))>0,has_function_privilege('radarrisas_verifier','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','execute')"]);
     if(result.stdout.trim()!=='t|f')throw new Error('Reaplicación o permisos del constructor inválidos');
     console.log('Restauración local de constructor respaldado y reaplicación de corrección superadas.');
+  }
+  if(process.env.RADARRISAS_LOCAL_RECOVERY_PAIR){
+    const path=process.env.RADARRISAS_LOCAL_RECOVERY_PAIR;
+    if(process.env.RADARRISAS_TEST_EXPLICIT_YEAR_FIX!=='true' || !path.includes('/RadarRisas/Staging Backups/b2-before-') || path.endsWith('/'))throw new Error('Ruta de respaldo inválida');
+    const context=await readFile(`${path}/context-before.sql`,'utf8'), evaluator=await readFile(`${path}/evaluator-before.sql`,'utf8');
+    if(!context.includes('FUNCTION private.radarrisas_evaluation_context_v1') || !evaluator.includes('FUNCTION private.radarrisas_informational_v1'))throw new Error('Funciones respaldadas inválidas');
+    applySql(context);applySql(evaluator);
+    const restoredContext=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select pg_get_functiondef('private.radarrisas_evaluation_context_v1(uuid,timestamptz)'::regprocedure)"]).stdout.trimEnd();
+    const restoredEvaluator=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select pg_get_functiondef('private.radarrisas_informational_v1(jsonb,text,timestamptz)'::regprocedure)"]).stdout.trimEnd();
+    if(restoredContext!==context.trimEnd() || restoredEvaluator!==evaluator.trimEnd())throw new Error('Restauración local no coincide con respaldo');
+    applySql(await readFile(new URL('supabase/migrations/202612010004_support_verified_explicit_year.sql',root),'utf8'));
+    const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select position('verified_explicit_year' in pg_get_functiondef('private.radarrisas_informational_v1(jsonb,text,timestamptz)'::regprocedure))>0,has_function_privilege('radarrisas_verifier','private.radarrisas_informational_v1(jsonb,text,timestamptz)','execute')"]);
+    if(check.stdout.trim()!=='t|f')throw new Error('Reaplicación o permisos inválidos');
+    console.log('Restauración local de ambas funciones respaldadas y reaplicación de migración superadas.');
   }
 
   console.log("Supabase integration: all local database assertions passed.");

@@ -1643,3 +1643,114 @@ migración compensatoria versionada y autorización separada, tal como describe
 `STAGING_MOTOR_RECOVERY.md`; no se alteró el historial para simularla. B.2 sigue
 abierta hasta comparar los 178 candidatos en los tres modos; B.3 no se ejecutó
 en staging y no se habilitó publicación real.
+
+## B.2: comparación integral de solo lectura
+
+Desde `e702e53`, con staging `stckxqupsgcaifpwpshv` en MANUAL, apagado y sin
+fuentes, se ejecutaron 534 diagnósticos con el JWT real del verificador. La
+referencia A.2 recibió exactamente el contexto de identidad e historial y la
+observación seleccionados por el constructor instalado; el contexto se leyó
+mediante una transacción PostgreSQL `READ ONLY`, sin alterar permisos ni datos.
+La RPC efectiva se inspeccionó y utiliza el mismo evaluador del diagnóstico.
+Resultado: cero diferencias de **clasificación**, pero 531 diferencias de
+motivos: en 177 candidatas sin observación seleccionada, el SQL añade
+`no_conflicts` y A.2 no considera que la falta de información sea una
+contradicción; ambas revisan por otros campos faltantes. Los tres resultados de
+la candidata restante no presentan esa diferencia. Los códigos equivalentes en
+inglés/español y `funcion_futura` redundante para una función vencida se
+normalizaron explícitamente al comparar motivos.
+
+En los tres modos, las cifras por fuente (elegible/revisión/bloqueado) fueron:
+Comedy Pass 0/77/15; Palermo 0/30/2; Club San Miguel 0/24/1; Ticketéalo
+0/6/3; Ticketplus 0/9/0; PuntoTicket 0/11/0. Total 0/157/21. Se seleccionó
+fecha explícita para una candidata de Club y no se seleccionó observación para
+las otras 177; esto no prueba que la fuente original carezca de datos. Según
+el constructor había 118 identidades ambiguas y 60 desconocidas, y 115 tenían
+advertencia editorial de posible coincidencia. Los 21 bloqueos fueron funciones
+vencidas. Frente al 3/154/21 anterior, la simulación previa podía utilizar
+observaciones descubiertas sin verificación vinculada; la actual reproduce la
+selección del motor. No existe evidencia individual anterior suficiente para
+atribuir causalmente cada una de las tres diferencias.
+
+En seis comparaciones adicionales de dos registros sintéticos se detectaron
+dos divergencias de clasificación, HYBRID y EXTENDED para el mismo registro:
+A.2 acepta una verificación independiente vigente que acredita un año explícito,
+mientras el SQL instalado exige además la fecha original y revisa. La
+verificación es una alternativa, no un requisito para inferir el año. Se
+preparó la migración local incremental
+`202612010004_support_verified_explicit_year.sql`, sin aplicarla a staging:
+acepta la evidencia alternativa vinculada y vigente, conserva revisión ante
+un día de semana explícitamente contradictorio, y deja de presentar la mera
+ausencia de observación como contradicción. No altera las puertas de
+autorización o verificación de publicación. Las regresiones sintéticas y la
+integración PostgreSQL local pasaron, pero B.2 no está cerrada hasta aplicar
+la migración con autorización separada y repetir los 534 diagnósticos.
+
+Artefacto privado de 534 resultados:
+`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-I0s7Ab/parity.json`
+(0600, SHA-256 `f297f155ccf04ea990ab37cf06556c3983c2ebb5733eeffde2b5a9e1abed1136`).
+No contiene credenciales. `scripts/compare-informational-parity-staging.mjs`
+reproduce la comparación usando las credenciales de verificador de staging,
+`RADARRISAS_EXPECTED_SUPABASE_PROJECT=stckxqupsgcaifpwpshv` y la URL y clave
+pública de staging; `RADARRISAS_PARITY_SYNTHETIC=true` limita el proceso a los
+dos registros sintéticos. Los datos crudos se mantienen en memoria, no en el
+artefacto. Después de las consultas el snapshot completo seguía con SHA-256
+`ac7659931ceaa5baab364931afe96db2d3e3e1e510352ed8a1586557bd383aa5`, 218
+candidatas, 216 observaciones y 3 verificaciones; la huella editorial de las
+178 no cambió. MANUAL, apagado y fuentes vacías siguen vigentes.
+
+## B.2 cerrada: paridad con 202612010004
+
+Tras autorización expresa se aplicó únicamente
+`202612010004_support_verified_explicit_year.sql` en staging y se comprobó su
+registro. Antes se generó el respaldo privado `b2-before-Npih5q` (SHA-256
+`94f8aee8640a28328c5dc7f5584cacd2bd995ca29964deb9e5e67f505d8a2483`),
+incluyendo las dos funciones modificadas y sus permisos. Ambas definiciones se
+restauraron y la migración se reaplicó en PostgreSQL local aislado. La
+recuperación efectiva de staging continúa requiriendo una migración
+compensatoria y autorización separada.
+
+Se repitieron las 534 comparaciones con el mismo instante
+`2026-12-01T20:11:14.878Z`, cohorte y contexto que el artefacto anterior:
+cero divergencias de clasificación y cero de motivos tras normalizar únicamente
+los nombres equivalentes y el motivo redundante de función futura vencida.
+En una comparación separada, las seis evaluaciones de dos candidatas sintéticas
+también coincidieron en clasificación y motivos: HYBRID y EXTENDED aceptaron
+ambas; MANUAL dejó ambas en revisión. En A.2 se corrigió que MANUAL señalara
+indebidamente el año inferido respaldado como un motivo adicional; MANUAL sigue
+sin autorizar publicaciones. El evaluador A.2 usado tiene SHA-256
+`f01952322d84d85a75874407fbed87389ef87e3fe7a44c501897d21328596375`.
+
+El artefacto privado de la cohorte está en
+`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-B7nfot/parity.json`
+(SHA-256 `97341b7ac18894e665ef139ff6ff0f5a75678111a63ca91971c68df70f724e40`,
+modo 0600). El de los seis casos sintéticos está en
+`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-mm2HQ1/parity.json`
+(SHA-256 `59c22892f913ca7db8d30e47a0e24d65c9dc016f4113b8448e8b6818051efcb8`).
+Se conservó el artefacto anterior. Para reproducir, configurar las credenciales
+exclusivas del verificador y `RADARRISAS_EXPECTED_SUPABASE_PROJECT`, y ejecutar
+`scripts/compare-informational-parity-staging.mjs`; la variable
+`RADARRISAS_PARITY_EVALUATED_AT` fija el instante y
+`RADARRISAS_PARITY_SYNTHETIC=true` selecciona los dos fixtures.
+
+En cada modo las cifras por fuente son Comedy Pass 0/77/15, Palermo 0/30/2,
+Club San Miguel 0/24/1, Ticketéalo 0/6/3, Ticketplus 0/9/0 y PuntoTicket
+0/11/0, en orden elegible/revisión/bloqueado. El resultado depende del contexto
+seleccionado: hay 60 candidatas con observación vinculada de origen, pero solo
+una con verificación vinculada y vigente; por eso 59 observaciones vinculadas
+no se seleccionan para el diagnóstico actual aunque puedan informar revisión.
+Otras 98 candidatas tienen coincidencia exacta de URL sin asociación de origen;
+esa URL sola no prueba identidad ni permite fusionar. No se alteraron enlaces
+ni extractores para aumentar cobertura. Este límite de selección queda pendiente
+para una tarea posterior, no demuestra ausencia de datos en las fuentes y no
+autoriza publicación.
+
+Las instantáneas antes y después coincidieron en 218 candidatas, 216
+observaciones, 3 verificaciones, 63 asociaciones, 2 enlaces comerciales y 1
+evidencia anual; la huella de la cohorte de 178 sigue siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+Staging sigue en MANUAL, apagado y sin fuentes. Pasaron 93 pruebas unitarias,
+integración y permisos PostgreSQL local, ESLint, TypeScript, build Webpack,
+actionlint y `git diff --check`. Se cierra exclusivamente B.2 para la cohorte y
+contexto evaluados; B.3, cobertura adicional y recuperación efectiva en staging
+siguen pendientes y no se autoriza activación productiva.

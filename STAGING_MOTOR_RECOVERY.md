@@ -70,3 +70,11 @@ la versión corregida, usar otra migración incremental con número nuevo. No
 ejecutar el respaldo directamente sobre staging ni reparar o borrar el
 historial para fingir una reversión. No se ha aplicado esa compensación en
 staging y requerirá autorización separada.
+
+La migración `202612010004` está instalada únicamente en staging. Su respaldo
+previo `b2-before-Npih5q` contiene tanto `context-before.sql` como
+`evaluator-before.sql` y sus permisos en la instantánea. Ambas definiciones se
+restauraron y la migración se reaplicó en PostgreSQL local aislado. Para una
+reversión real, usar el procedimiento de migración compensatoria versionada
+descrito arriba, incluyendo ambas funciones; no borrar la entrada de historial.
+Esa compensación no se ha aplicado en staging y requiere autorización aparte.

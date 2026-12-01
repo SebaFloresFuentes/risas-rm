@@ -17,6 +17,9 @@ test('inferencia simple de función próxima se acepta en ambos modos',()=>{
   inferred.evidence.fields.active_upcoming_listing={...claim('specific_upcoming_performance'),method:'official_active_calendar',evidence:'Función anunciada el 3 de enero'};
   assert.equal(evaluate('EXTENDED',{observation:inferred}).classification,'eligible');
   assert.equal(evaluate('HYBRID',{observation:inferred}).classification,'eligible');
+  const manual=evaluate('MANUAL',{observation:inferred});
+  assert.equal(manual.classification,'review');
+  assert.ok(!manual.reasons.some(r=>r.requirement==='anio_admisible'));
   assert.equal(evaluate('EXTENDED',{observation:inferred,now:new Date('2026-12-05T21:00:00Z')}).classification,'eligible');
 });
 test('una comprobación independiente vigente puede respaldar el año sin cambiarlo a explícito',()=>{

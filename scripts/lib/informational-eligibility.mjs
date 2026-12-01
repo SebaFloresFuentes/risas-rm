@@ -36,10 +36,10 @@ export function evaluateInformational({ candidate: c, observation: o, corroborat
   const officialUrl = o ? normalizeEventUrl(o.ticket_url || o.source_url) : null;
   const contradiction = !!venue.conflicts.length || (o?.evidence?.conflicts ?? []).some(x => /conflict|contradic|mismatch|discrepan/i.test(x)) || temporal.state === 'weekday_conflict' || (field('original_time') && !!normalizeTime(f.original_time.value) && normalizeTime(f.original_time.value) !== time);
   let yearAcceptable = temporal.state === 'explicit';
-  if (['HYBRID','EXTENDED'].includes(mode) && temporal.state === 'inferred_supported') yearAcceptable = true;
+  if (temporal.state === 'inferred_supported') yearAcceptable = true;
   // No generic accessible product or purchase button establishes an active
   // upcoming listing. Explicit, recent, per-performance evidence is required.
-  if (['HYBRID','EXTENDED'].includes(mode) && ['inferred_unbacked','inferred_weekday_supported'].includes(temporal.state)) {
+  if (['inferred_unbacked','inferred_weekday_supported'].includes(temporal.state)) {
     const original = f.original_date?.value;
     let dayMonth = false;
     try { const x = JSON.parse(original); dayMonth = Number(x.day) === Number(date?.slice(8,10)) && Number(x.month) === Number(date?.slice(5,7)) && !x.year; } catch { /* no structured day/month */ }
