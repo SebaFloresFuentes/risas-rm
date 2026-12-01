@@ -1035,3 +1035,5 @@ El cierre pasó 78 pruebas unitarias, integración PostgreSQL, permisos y
 concurrencia, ESLint, TypeScript, build Webpack, actionlint y `git diff --check`.
 La evaluación es informativa: no se creó RPC de publicación, no se cambió la
 configuración productiva y no se alteraron las decisiones editoriales.
+
+Commit local de cierre de A.2: `8133ea1`. No se ha hecho push.
