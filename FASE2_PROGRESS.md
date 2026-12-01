@@ -1178,7 +1178,8 @@ separada de la ingesta. La creación se efectuó mediante una operación
 administrativa puntual de staging; el proceso verificador usa únicamente su
 propio JWT `radarrisas_verifier`, nunca una clave administrativa. La contraseña
 se custodia en el llavero local y en secretos específicos del entorno; no se
-incluyen valores en Git. Una segunda autenticación real confirmó renovación.
+incluyen valores en Git. La renovación real mediante `refresh_token` emitió un
+nuevo JWT con el rol restringido; no se guardó el token.
 
 Se creó el entorno GitHub `staging-verifier`, restringido a
 `codex/fase2-p0`, con aprobación requerida del propietario, sin bypass de
@@ -1214,3 +1215,60 @@ Continúan pendientes la RPC transaccional de publicación, la paridad efectiva
 con A.2, las pruebas de publicación sintética y desactivación concurrente, y
 la prueba remota con aprobación. La configuración efectiva debe permanecer en
 MANUAL, apagada y sin fuentes hasta que la entrega B esté validada.
+
+El avance del verificador se conservó en `3380b80` y se publicó únicamente en
+`codex/fase2-p0`. El remoto conservaba `vercel.json` con previews desactivados
+para esa rama; no se modificó `main`. El intento de lanzar el workflow nuevo
+mediante GitHub Actions devolvió HTTP 404: GitHub exige que su archivo exista
+en la rama predeterminada. No se ha modificado esa rama ni se ha hecho merge;
+se solicitó dirección antes de cualquier excepción, pues un cambio en `main`
+también podría activar Vercel. No existe todavía ejecución remota ni aprobación
+del entorno para este workflow.
+
+Se prepara localmente `supabase/drafts/202612010001_automatic_publication_engine.sql`,
+fuera de la carpeta de migraciones y no aplicada en staging, con un fixture
+PostgreSQL sintético. El primer test local
+demostró bloqueo en MANUAL, publicación sintética HYBRID sin precio ni estado
+comercial conocido, revisión de año inferido en HYBRID, publicación sintética
+EXTENDED con verificación de respaldo e idempotencia. Se añadió un vínculo de
+compra atestado por el verificador: el borrador no publica si falta o difiere
+del enlace de la candidata. Esas comprobaciones se ejecutaron solo en una
+transacción local que terminó en rollback. No demuestran todavía paridad
+completa, protección de todos los históricos ni condiciones de carrera; la
+RPC es un borrador y no debe desplegarse o considerarse apta para producción
+hasta que dichas pruebas y revisiones se completen.
+
+El borrador se amplió para exigir un enlace de compra atestado por separado,
+vinculado a la verificación y a la URL exacta de la observación. En PostgreSQL
+local aislado se probaron idempotencia del enlace, rechazo de un enlace
+manipulado, verificación ausente o vencida, contradicción simultánea,
+protección de eventos ocultos o archivados, candidatas rechazadas y funciones
+vencidas. Dos procesos automáticos simultáneos produjeron un solo evento; una
+carrera entre aprobación manual y automática produjo un solo evento; y una
+desactivación que tomó primero el cerrojo impidió la publicación posterior.
+La comparación directa con el evaluador informativo coincidió en dos fixtures
+no triviales: HYBRID con año inferido deriva a revisión y EXTENDED con
+verificación independiente vigente resulta elegible. Son pruebas sintéticas
+locales, no validación completa de paridad ni una ejecución en staging.
+
+La lectura independiente de un evento real con el código actual pudo obtener
+su enlace de compra, pero el registro de este vínculo y la RPC automática
+siguen únicamente en el borrador local. Staging mantiene el esquema hasta
+`202611300005`, configuración MANUAL apagada, ninguna fuente autorizada y
+178 candidatas reales pendientes. No se han publicado candidatas reales.
+
+El entorno `staging-verifier` y sus secretos permanecen separados del entorno
+de ingesta; el `sub` de la cuenta está fijado en el workflow. La comparación
+local confirmó que correo y contraseña de ambos principales son distintos. Las
+pruebas con JWT reales incluyeron renovación por `refresh_token`. GitHub no
+registró deployments para el SHA `3380b80`; no se realizó una comprobación
+directa adicional mediante la API de Vercel. El borrador sigue fuera de
+`supabase/migrations`, sin aplicar a staging, y no representa el cierre de B.
+La última batería local superó 91 pruebas unitarias, PostgreSQL con los casos
+sintéticos y las dos carreras indicadas, ESLint, TypeScript, build Webpack,
+actionlint y `git diff --check`. La prueba real de renovación se repitió usando
+el flujo de `refresh_token`; el lote local reutilizó su checkpoint sin volver
+a consultar la ficha. El código de paridad reconoce una verificación
+independiente vigente como respaldo de un año inferido, sin convertirlo en año
+explícito ni cambiar la política HYBRID. Aún faltan la validación integral de
+paridad, pruebas sintéticas de publicación en staging y el workflow remoto.

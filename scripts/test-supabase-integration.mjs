@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
+import { evaluateInformational } from './lib/informational-eligibility.mjs';
 
 const root = new URL("../", import.meta.url);
 const container = `radarrisas-db-test-${randomUUID().slice(0, 8)}`;
@@ -92,6 +93,7 @@ try {
     "supabase/migrations/202611300003_evidence_source_association.sql",
     "supabase/migrations/202611300004_automatic_publishing_controls.sql",
     "supabase/migrations/202611300005_independent_source_verification.sql",
+    "supabase/drafts/202612010001_automatic_publication_engine.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
@@ -104,6 +106,7 @@ try {
     "supabase/tests/database/evidence-association.sql",
     "supabase/tests/database/automatic-publishing-controls.sql",
     "supabase/tests/database/independent-source-verification.sql",
+    "supabase/tests/database/automatic-publication-engine.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
@@ -188,9 +191,79 @@ try {
   const shared = await Promise.all(['concurrent-a', 'concurrent-b'].map(id => concurrentSource(id, 'https://example.com/source-race-shared')));
   if (shared.some(x => x.code !== 0 || !x.stdout.includes('inserted'))) throw new Error('Dos identidades verificadas con URL compartida no llegaron a revisión');
 
+  // Isolated Docker-only fixtures: automatic vs manual approval, then a
+  // disable transaction holding the same advisory lock before an attempt.
+  applySql(`insert into auth.users(id,email) values('77777777-0000-4000-8000-000000000088','race-verifier@example.com');
+    insert into private.radarrisas_verifier_principals(user_id,label) values('77777777-0000-4000-8000-000000000088','race');
+    update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
+  const setupAutomaticRace = (candidateId, suffix, artist, dateStatus='confirmed') => applySql(`
+    insert into public.event_candidates(id,comedian,show,event_date,event_time,venue,comuna,ticket_provider,source_url,ticket_url,source_namespace,source_record_id,source_event_date,source_event_time)
+    values('${candidateId}','${artist}','QA Race Show',(now() at time zone 'America/Santiago')::date+20,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/${suffix}','https://ticketplus.cl/events/${suffix}','ticketplus','${suffix}',(now() at time zone 'America/Santiago')::date+20,'20:00');
+    set request.jwt.claims='{"role":"radarrisas_automation"}'; set role radarrisas_automation;
+    select set_config('test.race_obs',(public.radarrisas_record_event_evidence_v1(jsonb_build_object('run_id',gen_random_uuid(),'observed_at',now(),'extractor_version','test-v1','source','Ticketplus','source_record_id','${suffix}','origin_key','origin:v1:'||repeat('a',64),'source_url','https://ticketplus.cl/events/${suffix}','ticket_url','https://ticketplus.cl/events/${suffix}','normalized_date',((now() at time zone 'America/Santiago')::date+20)::text,'normalized_time','20:00','date_status','${dateStatus}','year_inference_method',case when '${dateStatus}'='inferred' then 'synthetic' else null end,'evidence',jsonb_build_object('fields',jsonb_build_object('title',jsonb_build_object('value','QA Race Show','status','confirmed','provenance','fixture'),'comedy',jsonb_build_object('value','Stand Up','status','confirmed','provenance','fixture'),'venue',jsonb_build_object('value','Palermo Teatro Bar','status','confirmed','provenance','fixture')),'conflicts','[]'::jsonb)))->>'id'),false);
+    select public.radarrisas_link_source_observation_v1(current_setting('test.race_obs')::uuid,'${candidateId}');
+    reset role; set request.jwt.claims='{"sub":"77777777-0000-4000-8000-000000000088","role":"radarrisas_verifier"}'; set role radarrisas_verifier;
+    select set_config('test.race_verification',(public.radarrisas_record_source_verification_v1(jsonb_build_object('observation_id',current_setting('test.race_obs'),'run_id',gen_random_uuid(),'checked_at',now(),'requested_url','https://ticketplus.cl/events/${suffix}','fetched_url','https://ticketplus.cl/events/${suffix}','verifier_version','test-v1','result','verified','attributes',jsonb_build_object('title','QA Race Show','venue','Palermo Teatro Bar','category','Stand Up','event_date',((now() at time zone 'America/Santiago')::date+20)::text,'event_time','20:00','source_record_id','${suffix}'),'conflicts','[]'::jsonb))->>'id'),false);
+    select public.radarrisas_record_verified_ticket_link_v1(current_setting('test.race_verification')::uuid,'https://ticketplus.cl/events/${suffix}'); reset role;`);
+  const executeAsync = sql => new Promise(resolve => {
+    const child=spawn('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres']);let stdout='',stderr='';
+    child.stdout.on('data',chunk=>{stdout+=chunk;});child.stderr.on('data',chunk=>{stderr+=chunk;});child.on('error',e=>resolve({code:-1,stderr:e.message}));child.on('close',code=>resolve({code,stdout,stderr}));child.stdin.end(sql);
+  });
+  const autoClaims=`set request.jwt.claims='{"sub":"77777777-0000-4000-8000-000000000088","role":"radarrisas_verifier"}'; set role radarrisas_verifier;`;
+  const adminClaims=`set request.jwt.claims='{"sub":"77777777-7777-4777-8777-777777777777","role":"authenticated"}'; set role authenticated;`;
+  const raceId='77777777-0000-4000-8000-000000000061';
+  setupAutomaticRace(raceId,'qa-race-manual','QA Race Artist');
+  const manualAuto=await Promise.all([
+    executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${raceId}','77777777-0000-4000-8000-000000000062');`),
+    executeAsync(`${adminClaims} select public.publish_event_candidate_reviewed_v1('${raceId}',false);`),
+  ]);
+  if(manualAuto.every(x=>x.code!==0))throw new Error('Ambas publicaciones concurrentes fallaron');
+  const countRace=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from public.events where comedian='QA Race Artist';"]);
+  if(countRace.stdout.trim()!=='1')throw new Error('La carrera manual/automática produjo duplicados o ninguna publicación');
+  const autoRaceId='77777777-0000-4000-8000-000000000065';
+  setupAutomaticRace(autoRaceId,'qa-race-auto','QA Auto Race Artist');
+  const automaticRace=await Promise.all([
+    executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${autoRaceId}','77777777-0000-4000-8000-000000000066');`),
+    executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${autoRaceId}','77777777-0000-4000-8000-000000000067');`),
+  ]);
+  if(automaticRace.some(x=>x.code!==0) || automaticRace.filter(x=>x.stdout.includes('"status": "published"')).length!==1)throw new Error('Carrera automática no serializada');
+  const countAutoRace=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from public.events where comedian='QA Auto Race Artist';"]);
+  if(countAutoRace.stdout.trim()!=='1')throw new Error('Carrera automática produjo duplicados');
+  const parityId='77777777-0000-4000-8000-000000000068';
+  setupAutomaticRace(parityId,'qa-parity-inferred','QA Parity Artist','inferred');
+  const dateSql=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select ((now() at time zone 'America/Santiago')::date+20)::text;"]);
+  const parityDate=dateSql.stdout.trim(), parityNow=new Date();
+  const claim=value=>({value,status:'confirmed',provenance:'fixture'});
+  const candidate={id:parityId,event_date:parityDate,event_time:'20:00',venue:'Palermo Teatro Bar',comuna:'Providencia'};
+  const observation={id:'fixture-observation',payload_hash:'fixture-hash',source:'Ticketplus',source_url:'https://ticketplus.cl/events/qa-parity-inferred',ticket_url:'https://ticketplus.cl/events/qa-parity-inferred',normalized_date:parityDate,normalized_time:'20:00',date_status:'inferred',observed_at:new Date(parityNow.getTime()-1000).toISOString(),evidence:{fields:{title:claim('QA Race Show'),comedy:claim('Stand Up'),venue:claim('Palermo Teatro Bar')},conflicts:[]}};
+  const verification={observation_id:observation.id,observation_hash:observation.payload_hash,result:'verified',checked_at:new Date(parityNow.getTime()-1000).toISOString(),expires_at:new Date(parityNow.getTime()+3600000).toISOString(),attributes:{event_date:parityDate,event_time:'20:00'},conflicts:[]};
+  const info=mode=>evaluateInformational({candidate,observation,verification,identity:'source_record',history:'clear',now:parityNow,mode}).classification;
+  const parityHybrid=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${parityId}','77777777-0000-4000-8000-000000000060');`);
+  if(info('HYBRID')!=='review' || parityHybrid.code!==0 || !parityHybrid.stdout.includes('"status": "review"'))throw new Error('Divergencia informativa HYBRID para inferencia');
+  applySql("update public.automatic_publishing_config set mode='EXTENDED';");
+  const parityExtended=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${parityId}','77777777-0000-4000-8000-000000000059');`);
+  if(info('EXTENDED')!=='eligible' || parityExtended.code!==0 || !parityExtended.stdout.includes('"status": "published"'))throw new Error('Divergencia informativa EXTENDED con verificación independiente');
+  applySql("update public.automatic_publishing_config set mode='HYBRID';");
+  const disableId='77777777-0000-4000-8000-000000000063';
+  setupAutomaticRace(disableId,'qa-race-disable','QA Disable Artist');
+  const disabling=executeAsync(`begin; ${adminClaims} select public.radarrisas_set_automatic_publishing_config_v1('MANUAL',false,'a2-v1','{}'::jsonb); select pg_sleep(1); commit;`);
+  let locked=false;
+  for(let attempt=0;attempt<40;attempt++){
+    const q=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select exists(select 1 from pg_locks where locktype='advisory' and classid=0 and objid=19771024 and granted);"]);
+    if(q.stdout.trim()==='t'){locked=true;break;} await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  if(!locked)throw new Error('No se pudo observar el cerrojo de desactivación');
+  const afterDisable=executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${disableId}','77777777-0000-4000-8000-000000000064');`);
+  const [disabled,attempted]=await Promise.all([disabling,afterDisable]);
+  if(disabled.code!==0 || attempted.code!==0 || !attempted.stdout.includes('disabled'))throw new Error('Una publicación usó configuración anterior a la desactivación');
+  const countDisabled=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from public.events where comedian='QA Disable Artist';"]);
+  if(countDisabled.stdout.trim()!=='0')throw new Error('Se publicó después de confirmar desactivación');
+
   console.log("Supabase integration: all local database assertions passed.");
   console.log("Concurrent approvals: exactly one publication succeeded.");
   console.log("Concurrent source ingestion: idempotency and shared URLs passed.");
+  console.log("Draft automatic publishing: manual race and concurrent disable passed in isolated PostgreSQL.");
+  console.log("Draft parity: inferred HYBRID review and verified EXTENDED eligibility agree on synthetic fixtures.");
   console.log("Anonymous and unauthorized RPC invocation: rejected.");
 } finally {
   run("docker", ["rm", "--force", container], { allowFailure: true });

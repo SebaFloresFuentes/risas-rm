@@ -18,6 +18,13 @@ test('inferencia simple requiere pruebas específicas de cartelera activa para E
   assert.equal(evaluate('EXTENDED',{observation:inferred}).classification,'eligible');
   assert.equal(evaluate('EXTENDED',{observation:inferred,now:new Date('2026-12-05T21:00:00Z')}).classification,'review');
 });
+test('una comprobación independiente vigente puede respaldar el año sin cambiarlo a explícito',()=>{
+  const inferred={...observation,payload_hash:'fixture-hash',date_status:'inferred'};
+  const verification={observation_id:'obs',observation_hash:'fixture-hash',result:'verified',checked_at:'2026-11-30T20:00:00Z',expires_at:'2026-12-01T20:00:00Z',attributes:{event_date:'2027-01-03',event_time:'20:00'},conflicts:[]};
+  assert.equal(evaluate('EXTENDED',{observation:inferred,verification}).classification,'eligible');
+  assert.equal(evaluate('EXTENDED',{observation:inferred,verification:{...verification,observation_hash:'other'}}).classification,'review');
+  assert.equal(evaluate('HYBRID',{observation:inferred,verification}).classification,'review');
+});
 test('ambiguos, históricos, duplicados y contradicciones nunca quedan elegibles',()=>{
   assert.equal(evaluate('HYBRID',{identity:'ambiguous'}).classification,'review');
   assert.equal(evaluate('HYBRID',{history:'ambiguous'}).classification,'review');

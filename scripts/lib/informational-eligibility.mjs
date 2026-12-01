@@ -5,7 +5,7 @@ import { santiagoNow } from './publishing-simulation.mjs';
 // Diagnostic only. This module has no database or publication capability.
 // `history` and `identity` are results of the caller's complete comparisons,
 // not user-supplied approval flags or a substitute for server-side protection.
-export function evaluateInformational({ candidate: c, observation: o, corroborations = [], identity = 'unknown', history = 'unknown', now = new Date(), mode }) {
+export function evaluateInformational({ candidate: c, observation: o, corroborations = [], verification = null, identity = 'unknown', history = 'unknown', now = new Date(), mode }) {
   if (!['MANUAL','HYBRID','EXTENDED'].includes(mode)) throw new Error('Modo inválido');
   const satisfied = [], missing = [], blocked = [], evidence = {};
   const requireFact = (name, condition, detail) => (condition ? satisfied : missing).push({ requirement: name, ...(detail ? { detail } : {}) });
@@ -25,7 +25,11 @@ export function evaluateInformational({ candidate: c, observation: o, corroborat
   const geo = venue.inherited || (field('commune') && normalizeText(f.commune.value) === normalizeText(c.comuna) && normalizeText(f.region?.value) === 'rm' ? { commune: c.comuna, region: 'rm', provenance: 'source_assertion' } : null);
   const category = field('comedy') && /stand.?up|comedia|comedy|humor/i.test(String(f.comedy.value));
   const name = field('title') && normalizeText(f.title.value).length >= 3;
-  const temporal = o ? assessTemporal(o, corroborations) : { level:'E4', state:'unknown' };
+  let temporal = o ? assessTemporal(o, corroborations) : { level:'E4', state:'unknown' };
+  // New independent source evidence may back an inferred year without
+  // changing the original observation to "confirmed". Informational only;
+  // the server must independently enforce principal, hash and expiry.
+  if (o?.date_status==='inferred' && temporal.state!=='weekday_conflict' && verification?.result==='verified' && o.id && verification.observation_id===o.id && typeof o.payload_hash==='string' && o.payload_hash.length>0 && verification.observation_hash===o.payload_hash && verification.attributes?.event_date===date && normalizeTime(verification.attributes?.event_time)===time && Date.parse(verification.checked_at)<=now.getTime() && Date.parse(verification.expires_at)>now.getTime() && Array.isArray(verification.conflicts) && verification.conflicts.length===0) temporal={level:'E3',state:'inferred_supported',provenance:'independent_verification'};
   const officialUrl = o ? normalizeEventUrl(o.ticket_url || o.source_url) : null;
   const contradiction = !!venue.conflicts.length || (o?.evidence?.conflicts ?? []).some(x => /conflict|contradic|mismatch|discrepan/i.test(x)) || temporal.state === 'weekday_conflict';
   const observedAt = o?.observed_at && new Date(o.observed_at);
