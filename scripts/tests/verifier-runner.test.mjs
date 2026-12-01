@@ -15,3 +15,8 @@ test('rechaza credenciales de ingesta o service-role en su entorno',()=>{
 test('sin identidad y credenciales exclusivas no hay fallback',()=>{
  const r=run({...base,SUPABASE_VERIFIER_PASSWORD:''});assert.notEqual(r.status,0);assert.match(r.stderr,/Faltan credenciales/);
 });
+test('prueba transaccional de staging exige habilitación explícita',()=>{
+ const target=new URL('../test-automatic-draft-transaction-staging.mjs',import.meta.url).pathname;
+ const r=spawnSync(process.execPath,[target],{env:{PATH:process.env.PATH},encoding:'utf8',timeout:3000});
+ assert.notEqual(r.status,0);assert.match(r.stderr,/habilitar explícitamente/);
+});

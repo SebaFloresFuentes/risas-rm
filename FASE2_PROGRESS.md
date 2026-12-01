@@ -1272,6 +1272,23 @@ a consultar la ficha. El código de paridad reconoce una verificación
 independiente vigente como respaldo de un año inferido, sin convertirlo en año
 explícito ni cambiar la política HYBRID. Aún faltan la validación integral de
 paridad, pruebas sintéticas de publicación en staging y el workflow remoto.
+Posteriormente se ejecutaron el borrador y su fixture sobre la base real de
+staging dentro de una sola transacción con `ROLLBACK`, con límites de espera y
+sin confirmar la configuración temporal. Pasaron los casos sintéticos del
+fixture, incluidos HYBRID, EXTENDED, idempotencia, verificación vencida y
+contradictoria, enlace de compra, histórico, rechazo y función vencida. Una
+lectura posterior confirmó que no quedaron la tabla del borrador, el usuario,
+las candidatas ni los eventos sintéticos de esa prueba; staging permaneció en
+MANUAL, apagado y sin fuentes. Esta prueba usó cambios de rol dentro de la
+transacción administrativa; la autenticación JWT real se probó por separado.
+Las carreras se verificaron en PostgreSQL local aislado, no mediante sesiones
+con configuración temporal confirmada en staging. Sigue pendiente la paridad
+integral y la ejecución remota del workflow protegido.
+El procedimiento quedó reproducible mediante
+`RADARRISAS_STAGING_DRAFT_TEST=true node scripts/test-automatic-draft-transaction-staging.mjs`:
+verifica el destino y el estado seguro antes y después, aplica borrador y
+fixture únicamente dentro de una transacción y exige rollback. Se volvió a
+ejecutar satisfactoriamente tras los últimos cambios del borrador.
 Commits posteriores al push: `dfdaa88` (endurecimiento del verificador),
 `75e0f78` (borrador local y pruebas sintéticas del motor) y `a08b5d6`
 (protección adicional de identidades ambiguas). Ninguno constituye un cierre
@@ -1281,3 +1298,11 @@ en `.next/types` y TypeScript detectó un identificador duplicado. Se apartaron
 únicamente esos archivos generados a `/tmp/radarrisas-next-duplicates-H4Wlyk`;
 TypeScript, actionlint y `git diff --check` pasaron después. No se modificó
 código fuente para resolver el incidente.
+Se ampliaron las pruebas directas de paridad en PostgreSQL aislado a seis
+escenarios: función válida, categoría inferida, contradicción de comuna,
+función pasada, año inferido en HYBRID y año inferido respaldado en EXTENDED.
+Los resultados informativos y del borrador coincidieron en esos fixtures. Esto
+no sustituye una auditoría exhaustiva de todos los criterios ni habilita la RPC.
+La batería posterior, incluyendo el runner de rollback de staging y los seis
+fixtures de paridad, pasó 92 pruebas unitarias, integración PostgreSQL,
+ESLint, TypeScript, build Webpack, actionlint y `git diff --check`.
