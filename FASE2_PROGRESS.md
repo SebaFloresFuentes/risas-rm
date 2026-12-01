@@ -1272,3 +1272,12 @@ a consultar la ficha. El código de paridad reconoce una verificación
 independiente vigente como respaldo de un año inferido, sin convertirlo en año
 explícito ni cambiar la política HYBRID. Aún faltan la validación integral de
 paridad, pruebas sintéticas de publicación en staging y el workflow remoto.
+Commits posteriores al push: `dfdaa88` (endurecimiento del verificador),
+`75e0f78` (borrador local y pruebas sintéticas del motor) y `a08b5d6`
+(protección adicional de identidades ambiguas). Ninguno constituye un cierre
+de la entrega B; el remoto permanece en `3380b80`.
+En una repetición posterior, la sincronización volvió a generar copias ` 2`
+en `.next/types` y TypeScript detectó un identificador duplicado. Se apartaron
+únicamente esos archivos generados a `/tmp/radarrisas-next-duplicates-H4Wlyk`;
+TypeScript, actionlint y `git diff --check` pasaron después. No se modificó
+código fuente para resolver el incidente.
