@@ -1,6 +1,11 @@
 name: RadarRisas - Verificación independiente staging
 
 on:
+  push:
+    branches:
+      - codex/fase2-p0
+    paths:
+      - .github/workflows/verify-source-staging.yml
   workflow_dispatch:
     inputs:
       observation_id:
@@ -22,7 +27,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/codex/fase2-p0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -58,5 +63,13 @@ jobs:
           SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
           SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
           RADARRISAS_VERIFIER_WRITE_ENABLED: ${{ inputs.write_enabled && 'true' || 'false' }}
-          OBSERVATION_ID: ${{ inputs.observation_id }}
-        run: node scripts/verify-independent-source-staging.mjs "$OBSERVATION_ID"
+          OBSERVATION_ID: ${{ inputs.observation_id || '333fbf77-6087-4f67-89e3-609e0fda6598' }}
+        run: |
+          set -o pipefail
+          node scripts/verify-independent-source-staging.mjs "$OBSERVATION_ID" | tee verifier-result.json
+      - name: Conservar resultado sin credenciales
+        uses: actions/upload-artifact@v7
+        with:
+          name: independent-verifier-${{ github.run_id }}
+          path: verifier-result.json
+          retention-days: 14
