@@ -904,3 +904,134 @@ identidades impide considerar el informe como una simulación definitiva de
 publicación.
 
 Commit local de implementación de evidencia: `fdb5d06`. No se ha hecho push.
+
+## Entrega A.2 — evaluación y asociaciones de origen
+
+La migración incremental `202611300003` se aplicó exclusivamente a staging
+`stckxqupsgcaifpwpshv` tras probarla en PostgreSQL local. Su RPC restringida
+asocia una observación solo si coinciden proveedor, identificador de origen,
+fecha y hora originales, y la candidata de esa identidad es única y pendiente.
+No edita candidatas. El identificador y los datos siguen siendo afirmaciones
+del extractor, no una verificación independiente de la web. Sesenta vínculos
+reales se insertaron y la repetición devolvió los mismos 60 sin duplicados.
+Una prueba real adicional con JWT técnico verificó dos llamadas concurrentes,
+identidad incorrecta y rechazo anónimo.
+
+Se añadió evaluación E1–E4 por atributo y un catálogo versionado mínimo de
+Club San Miguel y Palermo Teatro Bar con fuente oficial y comuna; los alias de
+Club San Miguel ya existían en la normalización. La URL y la etiqueta de una
+fuente no constituyen autenticación independiente. La resolución conserva
+conflictos y no cambia la ubicación editorial. La corroboración entre fuentes
+exige atributos compatibles de función y no acepta una bandera de identidad
+como prueba. El año inferido sigue siendo inferido incluso si una fuente
+independiente aporta respaldo. Una concordancia del día de semana es apoyo,
+no confirmación; una contradicción permanece ambigua.
+
+Informe reproducible de solo lectura: `node scripts/report-evidence-staging.mjs`.
+En la consulta del 30 de noviembre a las 21:38 de Santiago había 178
+candidatas pendientes, 157 futuras según fecha y hora, 60 vinculadas por
+identidad de origen y 98 asociaciones débiles por URL, fecha y hora que no se
+guardaron como confirmadas; 20 no tenían coincidencia con ese criterio. Hay
+67 candidatas cuyo recinto coincide con el catálogo y cuya comuna puede
+heredarse con procedencia, sin contradicciones con la comuna existente. Son
+60 fechas explícitas en vínculos fuertes. De 119 observaciones de Comedy Pass
+con año inferido, 79 se relacionan débilmente con candidatas; ninguna contiene
+día de semana en el título ni tuvo coincidencia exacta entre fuentes por
+título, fecha, hora y recinto. No se convierte esa ausencia en exclusión.
+Las 115 advertencias de posible duplicado son notas editoriales, no prueba de
+duplicidad; tampoco se interpretan como conflictos históricos confirmados.
+
+Con datos mínimos completos, función futura y vínculo fuerte hay 11 candidatas
+como cota informativa preliminar (6 Palermo, 4 Club San Miguel y 1 Ticketéalo).
+No se ha definido una política ejecutable de HYBRID ni EXTENDED, no se ha
+reevaluado el historial privado de la cohorte ni corroborado funciones reales
+entre fuentes: no se puede convertir esa cota en una estimación de elegibilidad
+de ninguno de los dos modos. Las otras 99 candidatas tienen al menos un campo
+editorial obligatorio ausente. La cobertura reducida también refleja los
+identificadores de origen ausentes en tres fuentes, no solo falta real de
+información. No se ha fusionado, eliminado ni publicado ninguna candidata.
+Una consulta adicional de solo lectura no encontró candidatas pendientes con
+el mismo identificador, fecha y hora de origen que otra candidata rechazada o
+marcada duplicada; no es una auditoría completa de eventos archivados ni de
+identidades sin identificador verificable.
+Tampoco aparecieron coincidencias exactas con archivados por artista, título,
+recinto, fecha y hora entre candidatas sin año inferido. Esta consulta no
+detecta alias ni aproxima tildes: el rol de consulta no tiene permiso para la
+función interna de normalización, y no se ampliaron permisos para el informe.
+
+Inventario sintético adicional, solo staging y prohibido transferir a
+producción: candidata `a1729df3-4322-4d81-b0b4-698aaf812e30`, observación
+`b87c9bdb-f72b-4b36-8f93-80eb4bc7a0ff`, ejecución
+`c85d3cbf-c390-42cc-b217-d64bc7dd5183`, URL `example.com/staging-association`.
+Corroboración sintética adicional de dos fuentes, sin transferencia a
+producción: ejecución `fa220c17-9048-42f0-b77b-8eb91d124739` y observaciones
+`bc997144-55f1-476a-85c2-da3509c6ad9e`,
+`56701b01-7ee5-4e2d-b0ef-bd10ee15e850`. Son datos fabricados para prueba,
+no representan eventos reales ni demuestran consultas a los sitios señalados.
+La lectura real de staging permitió comprobar E2 y respaldo E3 sin convertir
+el año inferido en explícito.
+
+Validaciones: 71 pruebas unitarias, integración PostgreSQL, permisos y
+concurrencia, ESLint, TypeScript, build Webpack, actionlint y `git diff --check`
+superados. Pendiente antes de declarar la entrega completamente cerrada:
+evaluar el historial de archivados y coincidencias entre fuentes de toda la
+cohorte sin tratar las coincidencias débiles como identidad confirmada, y
+definir con el administrador los requisitos informativos de HYBRID y EXTENDED.
+No se ha ejecutado ni implementado el motor de publicación.
+
+## Entrega A.2 — simulación informativa de cierre
+
+El administrador definió los requisitos de MANUAL, HYBRID y EXTENDED después
+del informe anterior. Están implementados en
+`scripts/lib/informational-eligibility.mjs`; el módulo no tiene acceso de
+escritura ni capacidad de publicación. La simulación explícitamente hipotética
+considera competentes las seis fuentes solo para sus atributos documentados.
+HYBRID exige año explícito; EXTENDED admite inferencias respaldadas o, con
+evidencia específica de cartelera oficial activa y reciente, la próxima
+ocurrencia dentro de 180 días. Una fecha inferida no pasa a confirmada, un
+botón genérico no prueba vigencia, y precio o disponibilidad desconocidos no
+son por sí solos impedimentos. Las fuentes no quedaron habilitadas para
+publicación real.
+
+El comando de solo lectura `node scripts/simulate-evidence-staging.mjs`
+consulta candidatas, observaciones, vínculos, eventos publicados, archivados y
+candidatas históricas exclusivamente en `stckxqupsgcaifpwpshv`. Con
+`RADARRISAS_EVALUATED_AT` se puede fijar el instante de la evaluación; la
+reproducción presupone que los datos de staging no hayan cambiado. Distingue
+vínculos de origen y coincidencias débiles, compara fecha, hora, artista,
+título, alias verificados y URL, y conserva como ambiguas las coincidencias
+no resueltas. No fusiona ni elimina registros. La comparación no demuestra
+ausencia de alias desconocidos ni equivale a una consulta a producción.
+
+Resultado del 30 de noviembre de 2026, 21:56:53 en Santiago; cada celda es
+elegibles / revisión / bloqueados:
+
+| Fuente | MANUAL | HYBRID | EXTENDED |
+| --- | --- | --- | --- |
+| Comedy Pass | 0 / 77 / 15 | 0 / 77 / 15 | 0 / 77 / 15 |
+| Ticketéalo | 0 / 6 / 3 | 0 / 6 / 3 | 0 / 6 / 3 |
+| Palermo Teatro Bar | 0 / 30 / 2 | 1 / 29 / 2 | 1 / 29 / 2 |
+| Club San Miguel | 0 / 24 / 1 | 3 / 21 / 1 | 3 / 21 / 1 |
+| Ticketplus | 0 / 9 / 0 | 0 / 9 / 0 | 0 / 9 / 0 |
+| PuntoTicket | 0 / 11 / 0 | 0 / 11 / 0 | 0 / 11 / 0 |
+| Total | 0 / 157 / 21 | 4 / 153 / 21 | 4 / 153 / 21 |
+
+Los 21 bloqueados habían iniciado o vencido; cero inferencias satisfacían los
+requisitos de EXTENDED. Entre los 178 candidatos, 174 conservaban identidad
+desconocida o ambigua, 123 carecían de evidencia explícita de comedia, 116 de
+recinto identificado mediante las reglas actuales y 99 de año admisible en
+HYBRID; los motivos se solapan. Parte de estas brechas es una limitación de
+asociación o de extracción, no prueba de que el espectáculo carezca de esos
+atributos. Los cuatro son candidatos informativamente elegibles en staging,
+no autorizaciones de publicación; no se declara una cifra de funciones únicas
+porque no puede descartarse toda identidad alternativa desconocida.
+
+La compilación generó nuevamente duplicados ignorados de `.next/types` en el
+entorno sincronizado. Se apartaron solo esos artefactos a
+`/tmp/radarrisas-next-duplicates-FI1hee` antes de repetir las comprobaciones;
+no se modificó código fuente por ese incidente.
+
+El cierre pasó 78 pruebas unitarias, integración PostgreSQL, permisos y
+concurrencia, ESLint, TypeScript, build Webpack, actionlint y `git diff --check`.
+La evaluación es informativa: no se creó RPC de publicación, no se cambió la
+configuración productiva y no se alteraron las decisiones editoriales.

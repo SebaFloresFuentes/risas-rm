@@ -89,6 +89,7 @@ try {
     "supabase/migrations/202611270018_queue_incomplete_source_identity.sql",
     "supabase/migrations/202611300001_structured_event_evidence.sql",
     "supabase/migrations/202611300002_evidence_date_consistency.sql",
+    "supabase/migrations/202611300003_evidence_source_association.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
@@ -98,6 +99,7 @@ try {
     "supabase/tests/database/source-ingest.sql",
     "supabase/tests/database/weak-identity-review.sql",
     "supabase/tests/database/structured-evidence.sql",
+    "supabase/tests/database/evidence-association.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }
