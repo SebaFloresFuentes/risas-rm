@@ -1,6 +1,7 @@
 import { assessField, assessTemporal, officialSource, resolveVenue } from './evidence-assessment.mjs';
 import { normalizeEventUrl, normalizeText, normalizeTime } from './event-normalization.mjs';
 import { santiagoNow } from './publishing-simulation.mjs';
+import { hypothesizeDate } from './date-hypothesis.mjs';
 
 // Diagnostic only. This module has no database or publication capability.
 // `history` and `identity` are results of the caller's complete comparisons,
@@ -25,30 +26,31 @@ export function evaluateInformational({ candidate: c, observation: o, corroborat
   const geo = venue.inherited || (field('commune') && normalizeText(f.commune.value) === normalizeText(c.comuna) && normalizeText(f.region?.value) === 'rm' ? { commune: c.comuna, region: 'rm', provenance: 'source_assertion' } : null);
   const category = field('comedy') && /stand.?up|comedia|comedy|humor/i.test(String(f.comedy.value));
   const name = field('title') && normalizeText(f.title.value).length >= 3;
+  const originalTitle=normalizeText(f.title?.value);
+  const editorialIdentity=[c.comedian,c.show].map(normalizeText).some(value=>value && originalTitle.includes(value));
   let temporal = o ? assessTemporal(o, corroborations) : { level:'E4', state:'unknown' };
   // New independent source evidence may back an inferred year without
   // changing the original observation to "confirmed". Informational only;
   // the server must independently enforce principal, hash and expiry.
-  if (o?.date_status==='inferred' && temporal.state!=='weekday_conflict' && verification?.result==='verified' && o.id && verification.observation_id===o.id && typeof o.payload_hash==='string' && o.payload_hash.length>0 && verification.observation_hash===o.payload_hash && verification.attributes?.event_date===date && normalizeTime(verification.attributes?.event_time)===time && Date.parse(verification.checked_at)<=now.getTime() && Date.parse(verification.expires_at)>now.getTime() && Array.isArray(verification.conflicts) && verification.conflicts.length===0) temporal={level:'E3',state:'inferred_supported',provenance:'independent_verification'};
+  if (o?.date_status==='inferred' && temporal.state!=='weekday_conflict' && verification?.result==='verified' && verification.yearEvidence==='explicit_year_from_source' && o.id && verification.observation_id===o.id && typeof o.payload_hash==='string' && o.payload_hash.length>0 && verification.observation_hash===o.payload_hash && verification.attributes?.event_date===date && normalizeTime(verification.attributes?.event_time)===time && Date.parse(verification.checked_at)<=now.getTime() && Date.parse(verification.expires_at)>now.getTime() && Array.isArray(verification.conflicts) && verification.conflicts.length===0) temporal={level:'E3',state:'inferred_supported',provenance:'independent_verification'};
   const officialUrl = o ? normalizeEventUrl(o.ticket_url || o.source_url) : null;
-  const contradiction = !!venue.conflicts.length || (o?.evidence?.conflicts ?? []).some(x => /conflict|contradic|mismatch|discrepan/i.test(x)) || temporal.state === 'weekday_conflict';
-  const observedAt = o?.observed_at && new Date(o.observed_at);
-  const observedDate = observedAt && Number.isFinite(observedAt.getTime()) ? santiagoNow(observedAt).date : null;
-  const horizon = observedDate && validDate ? (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${observedDate}T00:00:00Z`)) / 86400000 : Infinity;
+  const contradiction = !!venue.conflicts.length || (o?.evidence?.conflicts ?? []).some(x => /conflict|contradic|mismatch|discrepan/i.test(x)) || temporal.state === 'weekday_conflict' || (field('original_time') && !!normalizeTime(f.original_time.value) && normalizeTime(f.original_time.value) !== time);
   let yearAcceptable = temporal.state === 'explicit';
-  if (mode === 'EXTENDED' && temporal.state === 'inferred_supported') yearAcceptable = true;
+  if (['HYBRID','EXTENDED'].includes(mode) && temporal.state === 'inferred_supported') yearAcceptable = true;
   // No generic accessible product or purchase button establishes an active
   // upcoming listing. Explicit, recent, per-performance evidence is required.
-  if (mode === 'EXTENDED' && ['inferred_unbacked','inferred_weekday_supported'].includes(temporal.state)) {
+  if (['HYBRID','EXTENDED'].includes(mode) && ['inferred_unbacked','inferred_weekday_supported'].includes(temporal.state)) {
     const original = f.original_date?.value;
     let dayMonth = false;
     try { const x = JSON.parse(original); dayMonth = Number(x.day) === Number(date?.slice(8,10)) && Number(x.month) === Number(date?.slice(5,7)) && !x.year; } catch { /* no structured day/month */ }
     const active = f.active_upcoming_listing;
-    yearAcceptable = field('original_date') && dayMonth && field('original_time') && normalizeTime(f.original_time.value) === time && !!active && active.status === 'confirmed' && active.value === 'specific_upcoming_performance' && typeof active.evidence === 'string' && active.evidence.trim().length >= 8 && active.method === 'official_active_calendar' && !!active.provenance && observedAt instanceof Date && Number.isFinite(observedAt.getTime()) && now.getTime() >= observedAt.getTime() && now.getTime() - observedAt.getTime() <= 48*3600000 && horizon >= 0 && horizon <= 180 && future;
+    const hypothesis = validDate ? hypothesizeDate({day:Number(date.slice(8,10)),month:Number(date.slice(5,7)),currentListing:true},now) : null;
+    yearAcceptable = field('original_date') && dayMonth && !!active && active.status === 'confirmed' && active.value === 'specific_upcoming_performance' && typeof active.evidence === 'string' && active.evidence.trim().length >= 8 && !!active.provenance && hypothesis?.date === date && hypothesis.status === 'inferred' && future;
   }
   requireFact('fuente_competente',source);
   requireFact('categoria_comedia',category);
   requireFact('artista_o_titulo',name);
+  requireFact('identidad_editorial',editorialIdentity);
   requireFact('fecha_hora_validas',!!validDate && !!time);
   requireFact('funcion_futura',!!future);
   requireFact('recinto_identificado',identifiedVenue);

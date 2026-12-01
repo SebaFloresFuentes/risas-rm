@@ -1,4 +1,4 @@
-// La hipótesis nunca constituye evidencia de año y requiere revisión humana.
+// La hipótesis conserva su procedencia; no convierte el año en explícito.
 export function hypothesizeDate({ day, month, year = null, weekday = null, currentListing = false }, now = new Date()) {
   if (!Number.isInteger(day) || !Number.isInteger(month) || day < 1 || month < 1 || month > 12) return { date: null, status: "ambiguous" };
   const valid = (y) => {
@@ -17,7 +17,10 @@ export function hypothesizeDate({ day, month, year = null, weekday = null, curre
     const d = valid(y);
     if (!d) continue;
     const date = d.toISOString().slice(0, 10);
-    if (date >= today && (weekday == null || d.getUTCDay() === weekday)) return { date, status: "inferred" };
+    if (date >= today) {
+      if (weekday != null && d.getUTCDay() !== weekday) return { date, status: "ambiguous", reason: "weekday_conflict" };
+      return { date, status: "inferred" };
+    }
   }
   return { date: null, status: "ambiguous" };
 }

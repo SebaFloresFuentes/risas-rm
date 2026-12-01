@@ -30,11 +30,16 @@ const response=await verifySourceObservation(observation);
 const payload={observation_id:observation.id,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:response.fetchedUrl,verifier_version:`sha256-${versionHash.digest('hex')}`,result:response.result,attributes:response.attributes,conflicts:response.conflicts};
 const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
 let ticketLink='not_attempted';
+let yearEvidence='not_attempted';
 if (!dryRun) {
   const recorded=await post('/rest/v1/rpc/radarrisas_record_source_verification_v1',{p:payload},token);
   if(process.env.RADARRISAS_VERIFIER_ATTEST_TICKET_LINK==='true' && payload.result==='verified' && response.ticketUrl) {
     const linked=await post('/rest/v1/rpc/radarrisas_record_verified_ticket_link_v1',{p_verification_id:recorded.id,p_ticket_url:response.ticketUrl},token);
     ticketLink=linked.status;
   }
+  if(process.env.RADARRISAS_VERIFIER_ATTEST_YEAR==='true' && payload.result==='verified' && response.yearEvidence) {
+    const linked=await post('/rest/v1/rpc/radarrisas_record_verified_year_evidence_v1',{p_verification_id:recorded.id,p_method:response.yearEvidence},token);
+    yearEvidence=linked.status;
+  }
 }
-console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink}));
+console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence}));

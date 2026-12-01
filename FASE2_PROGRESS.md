@@ -1306,3 +1306,259 @@ no sustituye una auditoría exhaustiva de todos los criterios ni habilita la RPC
 La batería posterior, incluyendo el runner de rollback de staging y los seis
 fixtures de paridad, pasó 92 pruebas unitarias, integración PostgreSQL,
 ESLint, TypeScript, build Webpack, actionlint y `git diff --check`.
+
+## Continuación sin cambios en main
+
+Se conservó la prohibición de modificar `main`. El commit `7086ca3` añadió un
+disparador `push` limitado a la rama y al archivo del workflow; el job exige el
+entorno `staging-verifier` con aprobación y ejecuta solo dry-run. Tras la
+aprobación del administrador, la [ejecución remota](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/46635633514)
+terminó correctamente. El artefacto descargado confirmó `verified`,
+`dryRun=true` y cero conflictos para la muestra de Club San Miguel. No se
+activó cron ni publicación. La excepción de Vercel para esta rama seguía en la
+referencia remota; no se verificó por separado mediante la API de Vercel.
+
+### Motor instalado y comprobaciones reales adicionales en staging
+
+La migración `202612010001_automatic_publication_engine.sql` se aplicó a
+`stckxqupsgcaifpwpshv` después del respaldo descrito en
+`STAGING_MOTOR_RECOVERY.md`. La configuración sigue en `MANUAL`, con el
+interruptor apagado y sin fuentes autorizadas. La cohorte consultada conserva
+178 candidatas pendientes; todavía falta reproducir y comparar su huella
+editorial completa tras esta fase.
+
+Se crearon dos candidatas sintéticas, identificadas expresamente como
+`SYNTHETIC STAGING FIXTURE — NEVER TRANSFER TO PRODUCTION`, con IDs
+`3ea64a0f-b361-4fe6-8999-0e7b9794329f` y
+`599f9d4b-8828-4705-a719-85d3a7d06a10`. Permanecen pendientes en staging,
+junto con sus observaciones y verificaciones sintéticas; no deben migrarse a
+producción ni confundirse con verificaciones reales de fuentes. No hay eventos
+publicados con sus URLs. No se eliminaron registros.
+
+Un helper temporal restringido a esos dos IDs, al principal verificador y a
+staging permitió invocar la RPC instalada con un JWT real. Sus subtransacciones
+se revirtieron: doce escenarios cubrieron HYBRID y EXTENDED positivos, modo
+manual, interruptor, fuente, verificación vencida o contradictoria, evidencia
+ausente, rechazo, fecha vencida, histórico oculto y año inferido en HYBRID.
+También se verificaron idempotencia dentro de la transacción, rechazo de un
+ID ajeno y acceso anónimo. El helper temporal se retiró después de las pruebas;
+no se eliminó ningún candidato. Las carreras y la desactivación concurrente
+siguen probadas en PostgreSQL local, no con publicaciones confirmadas en
+staging. Falta probarlas allí con aislamiento que impida inequívocamente
+publicar candidatas reales, además de verificar la paridad integral y los
+casos adicionales exigidos. Por ello la entrega B **no está cerrada**, no
+existe autorización para activar el motor y esta migración no debe aplicarse a
+producción.
+
+En esta continuación pasaron 92 pruebas unitarias, la integración PostgreSQL
+local (incluidas carreras y seis vectores de paridad), ESLint, TypeScript,
+build productivo Webpack y `git diff --check`. `actionlint` no estaba en el
+PATH de esta sesión, por lo que no se volvió a ejecutar; los resultados
+anteriores no sustituyen esa repetición. La consulta final de staging confirmó
+que el helper temporal ya no existe y que el motor sigue cerrado.
+
+Antes de cualquier instalación del motor se respaldaron esquema y datos
+públicos de staging fuera de Git, con permisos restringidos. El procedimiento y
+las limitaciones del respaldo están en `STAGING_MOTOR_RECOVERY.md`. La cohorte
+de 178 candidatas tenía huella editorial `b92909694e6f8ab87be5bf7009108cf5`
+al iniciar esta fase. La lista de migraciones de staging coincidía con el
+repositorio hasta `202611300005`.
+
+## Continuación: preservación editorial y actionlint
+
+Se comparó el respaldo `motor-BCiaMB/public-data.sql`, anterior a instalar el
+motor, con staging mediante `scripts/compare-staging-editorial-backup.mjs`.
+Los 178 IDs estaban presentes y no hubo diferencias en los 15 campos cotejados:
+identidad, artista, título, fecha, hora, recinto, dirección, comuna, precio,
+proveedor, URLs, estado editorial, notas y evento publicado asociado. La nueva
+referencia SHA-256 de esos campos es
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+No se cotejaron campos de eventos no asociados, decisiones históricas fuera de
+la cohorte ni atributos no incluidos en la lista; esta huella no reproduce la
+huella anterior de otro procedimiento. Una nueva extracción de respaldo
+mediante la CLI falló por falta de IPv6; la comparación se hizo con lectura
+remota explícita y el respaldo privado ya disponible.
+
+La simulación informativa de solo lectura de los 178 candidatos, con 209
+observaciones y referencia `2026-12-01T15:23:25.890Z`, produjo MANUAL: 0
+elegibles, 157 revisión y 21 bloqueados; HYBRID y EXTENDED: 3 elegibles, 154
+revisión y 21 bloqueados cada uno. Elegibilidad informativa no implica
+verificación independiente ni autorización efectiva. No es una comparación de
+paridad con la RPC instalada. Se encontró el ejecutable previo
+`/private/tmp/radarrisas-actionlint-yB1jED/actionlint` versión 1.7.12 y pasó
+sobre los workflows sin cambios.
+
+La segunda lectura editorial produjo exactamente la misma huella SHA-256 y
+cero diferencias. Pasaron nuevamente 92 pruebas unitarias, integración
+PostgreSQL local, ESLint, TypeScript, build Webpack, actionlint y
+`git diff --check`. Al final staging seguía MANUAL, apagado y sin fuentes;
+no existía el helper temporal ni eventos con las URLs sintéticas de la prueba.
+La paridad integral y las carreras reales con sesiones independientes de
+staging siguen pendientes: las pruebas locales y las subtransacciones con
+rollback no demuestran esos criterios. La entrega B permanece abierta y no se
+creó el commit de cierre.
+
+## B.2: impedimento de interfaz de paridad
+
+La inspección de `pg_proc` en `stckxqupsgcaifpwpshv` identificó como único
+evaluador del motor a `public.radarrisas_publish_verified_candidate_v1(uuid,uuid)`,
+una función PL/pgSQL VOLATILE. Los requisitos informativos están incrustados
+en esa RPC junto a la validación del principal, la configuración efectiva, la
+verificación independiente y las escrituras de decisiones y eventos. No se
+encontró una función interna de elegibilidad que se pueda invocar desde un
+auxiliar de solo lectura; la RPC tampoco acepta un instante o modo hipotéticos.
+Una copia de sus reglas no cumpliría el criterio de reutilizar el motor real y
+llamar la RPC sobre los 178 registros no sería una evaluación de solo lectura.
+
+La solución mínima es extraer los criterios informativos a una función pura
+reutilizada directamente por la RPC y por un evaluador de diagnóstico, con
+entradas explícitas de contexto, instante y modo; exige revisar y validar en
+staging el cambio a la RPC y sus permisos antes de comparar. No se efectuó esa
+refactorización ni se creó un auxiliar que copiara reglas. No se dispone de
+resultados de paridad por candidato, ni procede un commit de cierre B.2.
+
+La diferencia agregada de cuatro a tres elegibles corresponde a una candidata
+de Palermo al comparar los informes registrados; hubo cambios del evaluador y
+del instante de referencia entre ambas mediciones, sin evidencia suficiente
+para atribuir causalidad a uno de ellos. La consulta de catálogo del motor
+funcionó, pero las consultas posteriores de verificación de configuración y
+huella recibieron HTTP 502 de la API administrativa de Supabase. La última
+huella verificada anteriormente sigue siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`;
+en esta continuación no se realizaron escrituras en staging.
+
+## B.2: política temporal autorizada, avance local
+
+Staging volvió a responder y se confirmó MANUAL, apagado, sin fuentes; la
+comparación editorial volvió a coincidir en los 15 campos de las 178 fichas
+con la huella `7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+No se escribió en staging ni se alteró la migración aplicada. La política del
+propietario consta en AGENTS.md. Se corrigió el normalizador para que un día de
+semana contradictorio no desplace una fecha al año siguiente y se ajustó el
+evaluador local para que HYBRID y EXTENDED acepten la próxima ocurrencia con
+evidencia de función próxima, sin límite de 180 días. Las contradicciones
+horarias siguen requiriendo revisión.
+
+Este avance no es la refactorización de la RPC: el SQL instalado conserva la
+política anterior, por lo que existe una divergencia conocida y **no debe
+habilitarse el motor ni aplicarse este avance en producción**. Faltan la nueva
+migración con función compartida, la evaluación integral comparativa, pruebas
+de la RPC y su validación en staging. B.2 y B siguen abiertas; no se creó el
+commit solicitado.
+
+### B.2: avance SQL aislado
+
+Se añadió el borrador no instalable automáticamente
+`supabase/drafts/202612010002_shared_informational_evaluator.sql`, con contexto,
+modo e instante explícitos y sin escrituras. Se ejecutó en un PostgreSQL local
+efímero junto con `supabase/tests/database/informational-evaluator-draft.sql`:
+pasaron los casos de próxima ocurrencia en ambos modos, función iniciada,
+ausencia de evidencia de cartelera próxima y antecedente histórico. El
+contenedor de pruebas se detuvo. Este borrador todavía no reproduce todos los
+criterios de A.2 ni está conectado a la RPC: no constituye una migración lista,
+no demuestra paridad y no se ha aplicado a staging. Persisten como tareas
+necesarias completar el contexto y las reglas, conectar la RPC sin perder
+protecciones, validar permisos y regresiones, y solo entonces preparar la
+migración versionada y el diagnóstico contra la cohorte. No activar el motor.
+
+### Continuación local del borrador
+
+Se corrigió una contradicción documental en AGENTS.md: HYBRID y EXTENDED no
+requieren año explícito ni horizonte de 180 días por la sola falta de año. Se
+amplió el fixture SQL del borrador con MANUAL, fecha inválida, año bisiesto,
+identidad ambigua, contradicción y recinto desconocido; pasó en PostgreSQL 17
+aislado. No se modificó la RPC ni se creó una migración lista para staging.
+El borrador acepta un contexto con booleanos suministrados por el llamador;
+la RPC efectiva todavía necesita construirlo exclusivamente desde sus datos
+persistidos y conservar las comprobaciones de verificación y autorización.
+Hasta implementar y probar esa integración no se debe llamar este borrador
+desde la publicación ni considerarlo paridad, y no procede el commit de cierre.
+
+### Prototipo local del contexto persistido
+
+El borrador incluye ahora `private.radarrisas_evaluation_context_draft_v1`,
+que lee candidato, verificación vinculada, observación e historial desde
+PostgreSQL; el diagnóstico restringido y un prototipo de la RPC llaman al mismo
+evaluador. El prototipo conserva las comprobaciones anteriores como salvaguarda
+adicional y no es una migración preparada. Con
+`RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT=true npm run test:supabase` se comprobó
+en un contenedor local la conexión real del evaluador, denegación de EXECUTE
+directo a las funciones privadas y publicación sintética con año explícito.
+La batería terminó con fallo real en el caso de inferencia HYBRID: A.2 devuelve
+`eligible` y la RPC prototipo devuelve `review` con `year_inferred` e
+`informational_review`. La primera razón proviene de la comprobación antigua
+de la RPC; la segunda refleja que el contexto del fixture carece de fecha
+original y evidencia de cartelera activa. No es seguro eliminar la protección
+anterior hasta unificar el tratamiento de evidencia independiente y anuncios
+próximos y repetir la regresión. Falta también eliminar la duplicación de
+criterios, comprobar la semántica de toda la evidencia e historial y completar
+las pruebas. No se ha modificado staging ni producción; no procede migración ni
+commit de cierre.
+
+### Inferencia anual: regresión del prototipo local
+
+Se eliminaron del prototipo local de RPC las cuatro comprobaciones anteriores
+que exigían año confirmado o respaldo temporal adicional en HYBRID/EXTENDED;
+la evaluación compartida sigue exigiendo contexto de función próxima y conserva
+las demás comprobaciones de autorización, verificación e historial. El fixture
+de inferencia ahora representa explícitamente día y mes originales y una
+cartelera oficial de próximas funciones, con procedencia sintética. Antes el
+fixture omitía ambos campos; no se modificaron evidencias reales.
+
+La integración local del prototipo pasó publicaciones sintéticas de año
+inferido en HYBRID y EXTENDED, revisión si falta evidencia de función próxima,
+rechazo de parámetros hipotéticos en la RPC y permisos privados, además de
+los fixtures existentes de concurrencia y seguridad. El diagnóstico utiliza
+el mismo constructor y evaluador. Se añadió una comprobación de contradicción
+de horario explícito. Todavía no se ha demostrado la paridad completa del
+constructor ni se ha eliminado la duplicación de todos los criterios de la RPC;
+siguen pendientes pruebas específicas exhaustivas de contradicciones y de
+inferencias históricas. El archivo sigue en `supabase/drafts`: no se ha aplicado
+en staging ni debe tratarse como una migración validada para producción. B.2
+continúa abierta y no se ha hecho commit de cierre.
+
+La batería posterior pasó 93 pruebas unitarias, integración PostgreSQL local
+tanto con la RPC anterior como con el prototipo, ESLint, TypeScript, build
+Webpack, actionlint y `git diff --check`. Estas comprobaciones no sustituyen
+los casos pendientes del prototipo indicado arriba.
+
+### Continuación de regresiones y centralización parcial
+
+Sobre la RPC prototipo pasaron nuevas regresiones locales para modo MANUAL,
+interruptor apagado, fuente no autorizada, candidato rechazado, coincidencia
+ambigua, función vencida, verificación contradictoria y vencida, evento oculto
+y archivado, contradicción de horario e identidad, y conservación de una
+corrección editorial. Las pruebas existentes también cubren idempotencia de
+ingesta y dos identidades con URL compartida. El control por notas editoriales
+y las consultas duplicadas de identidad e historial se trasladaron al
+constructor compartido; se conservaron los códigos de motivo existentes y la
+protección por histórico inferido. La batería de integración local pasó tras
+el cambio, incluidas carreras y permisos.
+
+No se declara definitiva la migración: todavía quedan criterios informativos
+en la RPC además de los del evaluador compartido y no se ha demostrado la
+equivalencia completa de las comprobaciones retiradas ni los casos específicos
+de URL reutilizada y reingesta tras una corrección a través de esta RPC.
+Permanece como borrador local; no se aplicó en staging y no se creó el commit
+de cierre. La activación del motor sigue prohibida.
+
+### Migración local del evaluador compartido
+
+La siguiente continuación convirtió el borrador en
+`supabase/migrations/202612010002_shared_informational_evaluator.sql`. La RPC
+usa el constructor persistido y el evaluador compartido con configuración y
+reloj del servidor; el diagnóstico restringido usa las mismas funciones y
+acepta modo e instante hipotéticos solo para lectura. Se trasladaron las
+comprobaciones de título, categoría y recinto procedentes de la observación al
+evaluador; la RPC conserva por separado el contraste de esos atributos contra
+la verificación independiente, además de permisos, cerrojo y auditoría.
+
+Sobre PostgreSQL local con las migraciones previas se comprobaron también una
+URL reutilizada para una fecha distinta (publicación sintética permitida), la
+misma URL con un evento archivado en un año anterior (revisión) y la reingesta
+tras una corrección editorial (mismo candidato y corrección conservada). Se
+comprobaron las firmas, el acceso restringido a funciones internas y el rechazo
+de parámetros hipotéticos en publicación. No se instaló la migración en
+staging ni se realizó la comparación de los 178 candidatos. B.2 y B siguen
+abiertas. El procedimiento de recuperación local está descrito en
+`STAGING_MOTOR_RECOVERY.md` y todavía no se ha probado como rollback en staging.
