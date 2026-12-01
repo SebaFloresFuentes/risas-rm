@@ -64,6 +64,9 @@ next-env.d.ts
 /data/automation-report.json
 /data/event-evidence-observations.json
 /data/event-evidence-observations.json.tmp
+/data/independent-verifier-checkpoint.json
+/data/independent-verifier-checkpoint.json.tmp
+/data/independent-verifier-checkpoint.lock
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json

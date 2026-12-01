@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compareClubListing, compareStructuredDetail, comparePalermoItem, verifySourceObservation } from '../lib/independent-source-verifier.mjs';
+
+const observation={source:'Club San Miguel',source_url:'https://elclubsanmiguel.com/shows',source_record_id:'a1',normalized_date:'2029-12-11',normalized_time:'20:00',evidence:{fields:{title:{value:'Show de comedia'},venue:{value:'Club San Miguel'}}}};
+const item={_id:'a1',activo:true,titulo:'Show de comedia',categoria:'Stand Up',fechaHoraISO:'2029-12-11T20:00:00',hora:'20:00',urlDestino:'https://example.com/show',comuna:'San Miguel',region:'Región Metropolitana'};
+test('verifica únicamente la función específica y conserva evidencia geográfica',()=>{
+  const result=compareClubListing(observation,[item]);
+  assert.equal(result.result,'verified');
+  assert.equal(result.attributes.source_record_id,'a1');
+  assert.equal(result.attributes.commune,'San Miguel');
+});
+test('herencia del catálogo es trazable y las contradicciones no verifican',()=>{
+  assert.match(compareClubListing(observation,[{...item,comuna:null}]).attributes.evidence_excerpt,/catálogo de recintos/);
+  assert.equal(compareClubListing(observation,[{...item,comuna:'Ñuñoa'}]).result,'mismatch');
+  assert.equal(compareClubListing(observation,[item,item]).result,'unavailable');
+  assert.equal(compareClubListing(observation,[{...item,fechaHoraISO:'2029-12-11T22:00:00',hora:'22:00'}]).result,'mismatch');
+  assert.equal(compareClubListing(observation,[{...item,categoria:'Música'}]).result,'mismatch');
+});
+test('error de red conserva desconocido y un dominio ajeno se rechaza',async()=>{
+  assert.equal((await verifySourceObservation({source:'Ticketplus',source_url:'https://ticketplus.cl/events/1'},{resolver:async()=>[{family:4,address:'127.0.0.1'}]})).result,'unavailable');
+  await assert.rejects(verifySourceObservation({...observation,source_url:'https://evil.example/'}));
+});
+test('JSON-LD debe identificar la función primaria y una categoría explícita',()=>{
+  const o={source_url:'https://ticketplus.cl/events/1',source_record_id:null,normalized_date:'2029-12-11',normalized_time:'20:00',evidence:{fields:{title:{value:'Show de comedia'},venue:{value:'Palermo Teatro Bar'}}}};
+  const event={'@type':'ComedyEvent',url:o.source_url,name:'Show de comedia',startDate:'2029-12-11T20:00:00',location:{name:'Palermo Teatro Bar'}};
+  const html=`<script type="application/ld+json">${JSON.stringify(event)}</script>`;
+  assert.equal(compareStructuredDetail(o,html).result,'verified');
+  assert.equal(compareStructuredDetail(o,html+html).result,'unavailable');
+  assert.equal(compareStructuredDetail({...o,source_record_id:'missing'},html).result,'unavailable');
+});
+test('Palermo exige identidad, fecha y hora de la ficha',()=>{
+  const item={documentId:'abc',slug:'show-1',name:'Show de comedia',date:'2029-12-11',time:'20:00',category:'StandUp',local:{name:'Palermo Teatro Bar'}};
+  const o={source_record_id:'abc',source_url:'https://www.palermoteatrobar.cl/event/show-1',normalized_date:'2029-12-11',normalized_time:'20:00',evidence:{fields:{title:{value:'Show de comedia'}}}};
+  assert.equal(comparePalermoItem(o,item).result,'verified');
+  assert.equal(comparePalermoItem({...o,normalized_time:'22:00'},item).result,'mismatch');
+});

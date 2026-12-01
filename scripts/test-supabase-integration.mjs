@@ -90,6 +90,8 @@ try {
     "supabase/migrations/202611300001_structured_event_evidence.sql",
     "supabase/migrations/202611300002_evidence_date_consistency.sql",
     "supabase/migrations/202611300003_evidence_source_association.sql",
+    "supabase/migrations/202611300004_automatic_publishing_controls.sql",
+    "supabase/migrations/202611300005_independent_source_verification.sql",
     "supabase/tests/database/automation.sql",
     "supabase/tests/database/candidate-history.sql",
     "supabase/tests/database/incomplete-candidate.sql",
@@ -100,6 +102,8 @@ try {
     "supabase/tests/database/weak-identity-review.sql",
     "supabase/tests/database/structured-evidence.sql",
     "supabase/tests/database/evidence-association.sql",
+    "supabase/tests/database/automatic-publishing-controls.sql",
+    "supabase/tests/database/independent-source-verification.sql",
   ]) {
     applySql(await readFile(new URL(path, root), "utf8"));
   }

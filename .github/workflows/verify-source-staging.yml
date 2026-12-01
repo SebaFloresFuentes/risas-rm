@@ -1,0 +1,62 @@
+name: RadarRisas - Verificación independiente staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      observation_id:
+        description: ID de la observación a contrastar
+        required: true
+        type: string
+      write_enabled:
+        description: Registrar la comprobación en staging
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radarrisas-independent-verifier-staging
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+    steps:
+      - name: Validar destino y separación de credenciales
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+        run: |
+          [ "$NEXT_PUBLIC_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || exit 1
+          [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$SUPABASE_VERIFIER_EMAIL" ] && [ -n "$SUPABASE_VERIFIER_PASSWORD" ] || exit 1
+          [ -z "${SUPABASE_AUTOMATION_EMAIL:-}" ] && [ -z "${SUPABASE_AUTOMATION_PASSWORD:-}" ] && [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || exit 1
+      - name: Descargar código de la rama autorizada
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Consultar y contrastar la fuente
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_VERIFIER_WRITE_ENABLED: ${{ inputs.write_enabled && 'true' || 'false' }}
+          OBSERVATION_ID: ${{ inputs.observation_id }}
+        run: node scripts/verify-independent-source-staging.mjs "$OBSERVATION_ID"

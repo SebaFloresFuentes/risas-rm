@@ -1037,3 +1037,180 @@ La evaluación es informativa: no se creó RPC de publicación, no se cambió la
 configuración productiva y no se alteraron las decisiones editoriales.
 
 Commit local de cierre de A.2: `8133ea1`. No se ha hecho push.
+
+## Entrega B — controles instalados, motor bloqueado
+
+La migración `202611300004_automatic_publishing_controls.sql` se probó en
+PostgreSQL local y se aplicó únicamente a staging `stckxqupsgcaifpwpshv`, tras
+un dry-run explícito. Crea configuración con RLS y consulta administrativa,
+historial de sus cambios y estructura para decisiones. El estado inicial
+comprobado es `MANUAL`, interruptor apagado, política `a2-v1` y ninguna fuente
+autorizada. Solo un administrador puede modificarlo mediante una RPC, que
+comparte el cerrojo transaccional de la aprobación manual. El rol técnico no
+puede modificar la configuración ni escribir directamente en estas tablas.
+La puerta restringida `radarrisas_automatic_publication_gate_v1` es de lectura
+y devuelve bloqueado incluso si se habilitara la configuración; **no existe
+una RPC de publicación automática ni un motor de evaluación efectivo**.
+
+Existe un impedimento real de seguridad para completar B: la RPC
+`radarrisas_record_event_evidence_v1` permite al mismo usuario técnico enviar
+el proveedor, URL, fechas, valores y estados de confirmación de la observación.
+La base valida su estructura y relación, pero no verifica el contenido de la
+fuente. Las pruebas sintéticas de A.2 ya demostraron que se aceptan afirmaciones
+con URLs de dominios oficiales sin haber consultado esas páginas. Una segunda
+RPC en la base que solo compare dichos campos no distinguiría una observación
+genuina de un payload manipulado; autorizar publicaciones con ella incumpliría
+el requisito de no confiar en una clasificación o evidencia fabricada por el
+cliente. Se necesita una frontera de verificación de servidor independiente y
+una identidad con capacidad de atestar únicamente evidencia comprobada, antes
+de implementar la decisión, publicar o declarar paridad con A.2. No se ha
+elegido ni instalado una arquitectura de firma o un servicio adicional.
+
+Las pruebas locales validan los defaults, los tipos y nombres admitidos, la
+revisión, el historial, el bloqueo incluso con configuración temporalmente
+activada y los permisos. La prueba real de staging usó únicamente la candidata
+sintética ya inventariada `a1729df3-4322-4d81-b0b4-698aaf812e30`: la puerta
+bloqueó, anónimo fue rechazado y el usuario técnico no pudo cambiar la
+configuración. La variable `RADARRISAS_WRITE_ENABLED=true` se usó únicamente
+en el proceso local de pruebas para permitir la llamada HTTP; no se modificó
+ninguna variable de GitHub ni de producción. La cohorte sigue con 178 pendientes
+y cero `published_event_id` entre ellos; no se creó ningún registro sintético
+nuevo en esta fase.
+
+Recuperación de staging: como no existe camino de publicación, conservar o
+restablecer `MANUAL`, `enabled=false` y `{}` de fuentes mediante la RPC de
+configuración desde una sesión administrativa autorizada; confirmar el estado
+mediante lectura. No borrar auditorías ni tablas. Antes de cualquier futura
+migración o rollback de producción, se requiere respaldo verificado y un plan
+de migración independiente; esta migración aún no está autorizada allí.
+Quedan pendientes el evaluador de servidor, la RPC de publicación, la paridad,
+el registro efectivo de decisiones y pruebas de publicación y desactivación
+concurrente. No se debe presentar el bloqueo de la puerta como paridad con A.2.
+
+En una lectura de los 178 candidatos de referencia mediante el JWT técnico
+real, la puerta bloqueó los 178 por configuración desactivada, modo MANUAL,
+fuentes no autorizadas y ausencia de verificación de evidencia en servidor.
+El comando reproducible, limitado a staging, es
+`scripts/report-automatic-publication-gate-staging.mjs`; requiere habilitar
+las llamadas HTTP solo en su proceso local. En paralelo, el simulador
+informativo A.2 volvió a dar MANUAL 0/157/21, HYBRID 4/153/21 y EXTENDED
+4/153/21 (elegibles/revisión/bloqueados) al 30 de noviembre, 22:16 en Santiago.
+No hay equivalencia funcional ni prueba de paridad: la puerta efectiva es
+intencionadamente más restrictiva y no autoriza ninguna publicación.
+
+La validación de este avance superó 78 pruebas unitarias, integración
+PostgreSQL (incluidos valores iniciales, configuración ausente o inválida y
+permisos), ESLint, TypeScript, build Webpack, actionlint y `git diff --check`.
+Las pruebas de publicación automática, paridad real y apagado concurrente con
+publicación quedan pendientes porque todavía no existe ese mecanismo. El
+estado final de staging se volvió a consultar: MANUAL, apagado, fuentes `{}`,
+revisión 1. Los cambios locales no están commiteados: no se ha cumplido el
+criterio para el commit de cierre de la entrega B.
+
+## Entrega B — verificador independiente en preparación
+
+El administrador autorizó una frontera de verificación independiente, sin
+exigir garantía absoluta de veracidad externa. Se preparó y aplicó únicamente
+en staging la migración `202611300005`, después de probarla localmente. Añade
+el rol restringido `radarrisas_verifier`, un registro privado de sus
+principales, adaptación del hook de autenticación y observaciones de
+verificación vinculadas a la huella de la observación. El hook rechaza una
+cuenta habilitada simultáneamente como ingestor y verificador. Las verificaciones
+caducan tras 24 horas; esta ventana inicial limita la antigüedad de una
+comprobación y no garantiza la veracidad de la fuente. No se creó todavía un
+usuario de verificación, credencial remota ni entorno de GitHub.
+
+El rol de ingesta no puede leer mediante la RPC del verificador ni registrar
+verificaciones; el verificador no puede cambiar la política ni usar las RPC de
+ingesta. En PostgreSQL local se probaron rol, autenticación, registro
+idempotente, huella, caducidad, datos contradictorios, redirección no
+autorizada, permisos y rechazo de un principal no registrado. La llamada con
+JWT real del rol de ingesta en staging fue rechazada al intentar acceder a las
+RPC de verificación. Aún no se ha probado un JWT real de verificador ni la
+separación efectiva entre credenciales y entornos GitHub.
+
+El cliente `scripts/verify-independent-source-staging.mjs` requiere credenciales
+exclusivas, rechaza credenciales de ingesta en el entorno y es dry-run por
+defecto. La red solo admite HTTPS y dominios permitidos, sin parámetros de
+consulta, DNS IPv4 público fijado por conexión, redirecciones limitadas y
+revalidadas, tamaño máximo y timeout. Para Club San Miguel primero consulta su
+sitio oficial, comprueba que referencia la API pública concreta y solo después
+consulta dicha API. La muestra real pudo consultarse, pero no expone comuna y
+región explícitas en la respuesta de la función: se mantuvo `unavailable`.
+Posteriormente se añadió la herencia explícitamente trazada del catálogo de
+recintos ya verificado en A.2; una nueva consulta independiente de la misma
+muestra devolvió `verified` sin conflictos, con geografía atribuida al catálogo
+y no a la respuesta de la API. Es una prueba local de lectura: no se registró
+como verificación autenticada en staging y no autoriza publicación.
+Los adaptadores independientes de las otras cinco fuentes todavía devuelven
+`unavailable`; no se consideran verificados por provenir de la ingesta.
+
+El entorno GitHub actual `staging` tiene restricción de rama, pero no hay un
+entorno independiente para el verificador. Se necesita autorización específica
+para crear la cuenta técnica de Supabase staging y un entorno
+`staging-verifier` con secretos exclusivos, rama restringida y aprobación
+requerida; mezclar ambos conjuntos en el entorno de ingesta no demostraría
+aislamiento. No se han cambiado secretos ni entornos remotos. Supabase valida
+permisos y consistencia; el verificador consulta y compara la fuente. La
+separación reduce el riesgo desde ingesta, pero una fuente incorrecta o un
+verificador comprometido siguen siendo riesgos residuales.
+
+La puerta de publicación sigue cerrada. Continúan pendientes el motor y su
+paridad con A.2, la RPC transaccional de publicación, los adaptadores restantes,
+la validación de credenciales reales independientes y las pruebas de
+publicación y apagado concurrente. No se debe declarar cerrada la entrega B.
+
+La comprobación final de staging mostró 178 candidatas de referencia pendientes,
+cero verificaciones persistidas, modo MANUAL, interruptor apagado y fuentes
+`{}`. Las consultas de privilegios confirmaron que ingesta no puede registrar
+verificaciones y que el verificador no puede ingerir ni cambiar la política.
+Se aprobaron 85 pruebas unitarias, integración PostgreSQL, ESLint, TypeScript,
+build Webpack, actionlint y `git diff --check`. La prueba de aislamiento real
+de credenciales, paridad de motores y las pruebas de publicación siguen sin
+ejecutarse: no existe aún la cuenta independiente ni el motor. Los cambios
+locales se conservan sin commit de cierre y no se ha hecho push.
+
+## Verificador independiente — cuenta real de staging
+
+Con autorización expresa se creó una cuenta técnica exclusivamente en
+`stckxqupsgcaifpwpshv`, principal `d0c13514-ed46-4c6d-bd33-4432271e2c75`,
+separada de la ingesta. La creación se efectuó mediante una operación
+administrativa puntual de staging; el proceso verificador usa únicamente su
+propio JWT `radarrisas_verifier`, nunca una clave administrativa. La contraseña
+se custodia en el llavero local y en secretos específicos del entorno; no se
+incluyen valores en Git. Una segunda autenticación real confirmó renovación.
+
+Se creó el entorno GitHub `staging-verifier`, restringido a
+`codex/fase2-p0`, con aprobación requerida del propietario, sin bypass de
+administradores y cuatro secretos propios de staging. La autoaprobación está
+permitida para que el único revisor disponible pueda autorizar un workflow que
+él mismo dispare. El workflow manual preparado no hace fallback a variables de
+ingesta, verifica la URL exacta y el `sub` del verificador, y no programa cron.
+Las reglas se verificaron mediante la API; todavía no se han probado mediante
+una ejecución remota. El aislamiento se refiere a estos workflows y entornos:
+un administrador que pueda modificar workflows o secretos sigue siendo un
+riesgo y no existe aislamiento absoluto frente a ese nivel de acceso.
+
+El verificador registró una consulta independiente para la observación
+`333fbf77-6087-4f67-89e3-609e0fda6598`, ejecución
+`058a8be4-4a3b-4d79-a986-a3e14e897b3c`: resultado `verified`, huella
+coincidente y vigencia de 24 horas. El JWT real de verificador fue rechazado
+por las RPC de ingesta y configuración; el de ingesta fue rechazado por las
+RPC de verificación. Las pruebas reales rechazaron una observación distinta,
+un dato modificado, una fecha de verificación antigua y acceso anónimo, y la
+repetición fue idempotente. Ninguna de estas pruebas habilitó publicación.
+
+Los seis adaptadores ahora realizan o intentan una consulta independiente,
+con comparación conservadora y checkpoint local por lotes de hasta 20. Una
+muestra por fuente arrojó: Club San Miguel `verified` con geografía heredada
+del catálogo; Ticketplus `unavailable` por geografía no corroborada;
+PuntoTicket `unavailable` por campos específicos ausentes; Comedy Pass y
+Ticketéalo `unavailable` por identidad primaria no suficientemente determinada;
+Palermo `unavailable` por función no hallada en la paginación consultada.
+Estas son muestras, no un informe exhaustivo de cobertura. Ningún fallo se
+interpretó como agotamiento o evidencia positiva.
+
+Continúan pendientes la RPC transaccional de publicación, la paridad efectiva
+con A.2, las pruebas de publicación sintética y desactivación concurrente, y
+la prueba remota con aprobación. La configuración efectiva debe permanecer en
+MANUAL, apagada y sin fuentes hasta que la entrega B esté validada.

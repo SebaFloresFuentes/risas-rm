@@ -1,0 +1,33 @@
+import { randomUUID, createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { verifySourceObservation } from './lib/independent-source-verifier.mjs';
+
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const email=process.env.SUPABASE_VERIFIER_EMAIL, password=process.env.SUPABASE_VERIFIER_PASSWORD, apiKey=process.env.SUPABASE_PUBLISHABLE_KEY;
+if (url!=='https://stckxqupsgcaifpwpshv.supabase.co' || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT!=='stckxqupsgcaifpwpshv') throw new Error('Solo staging');
+const expectedSubject=process.env.RADARRISAS_VERIFIER_EXPECTED_SUB;
+if (!email || !password || !apiKey || !/^[0-9a-f-]{36}$/i.test(expectedSubject ?? '')) throw new Error('Faltan credenciales exclusivas o identidad esperada del verificador');
+if (process.env.SUPABASE_AUTOMATION_EMAIL || process.env.SUPABASE_AUTOMATION_PASSWORD || process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('El entorno de verificación contiene credenciales de otra identidad');
+const observationId=process.argv[2];
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(observationId ?? '')) throw new Error('ID de observación inválido');
+async function post(path,body,token) {
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+  try {
+    const response=await fetch(`${url}${path}`,{method:'POST',headers:{apikey:apiKey,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal:controller.signal});
+    if (!response.ok) throw new Error(`Solicitud rechazada: HTTP ${response.status}`);
+    return await response.json();
+  } finally {clearTimeout(timer);}
+}
+const auth=await post('/auth/v1/token?grant_type=password',{email,password});
+const token=auth.access_token;
+if (!token) throw new Error('No se obtuvo una sesión de verificador');
+const claims=JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+if (claims.role!=='radarrisas_verifier' || claims.sub!==expectedSubject || !Number.isFinite(Number(claims.exp)) || Number(claims.exp)<=Math.floor(Date.now()/1000)+30) throw new Error('El token no corresponde a un verificador activo');
+const observation=await post('/rest/v1/rpc/radarrisas_get_verification_observation_v1',{p_observation_id:observationId},token);
+const versionHash=createHash('sha256');
+for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
+const response=await verifySourceObservation(observation);
+const payload={observation_id:observation.id,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:response.fetchedUrl,verifier_version:`sha256-${versionHash.digest('hex')}`,result:response.result,attributes:response.attributes,conflicts:response.conflicts};
+const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
+if (!dryRun) await post('/rest/v1/rpc/radarrisas_record_source_verification_v1',{p:payload},token);
+console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id}));

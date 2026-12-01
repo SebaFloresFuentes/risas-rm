@@ -1,0 +1,105 @@
+import { parseClubShows } from './club-san-miguel.mjs';
+import { parsePalermoPage, normalizePalermoEvent } from './palermo.mjs';
+import { normalizeEventUrl, normalizeText, normalizeTime, chileDateTime } from './event-normalization.mjs';
+import * as cheerio from 'cheerio';
+import { allowedSourceUrl, fetchOfficialSource } from './independent-source-fetch.mjs';
+import { resolveVenue } from './evidence-assessment.mjs';
+
+// The verifier reads independently; no observed candidate text is used as
+// source evidence. Missing geography or identity never becomes confirmation.
+export function compareClubListing(observation, payload) {
+  if (!Array.isArray(payload) || !observation.source_record_id) return { result:'unavailable',attributes:{},conflicts:['missing_source_identity_or_listing'] };
+  const raw=payload.filter(x=>x?.activo===true && String(x._id ?? '')===observation.source_record_id);
+  if (raw.length!==1) return { result:'unavailable',attributes:{},conflicts:['source_record_not_unique'] };
+  const event=parseClubShows(raw)[0];
+  const attrs={title:event.name,event_date:event.date,event_time:event.time,venue:event.venue,category:event.category,source_record_id:event.sourceId};
+  if (!event.date || !event.time || !event.name || !event.category || !event.venue) return {result:'unavailable',attributes:attrs,conflicts:['required_source_fields_missing']};
+  const conflicts=[];
+  if (event.date!==observation.normalized_date) conflicts.push('date_conflict');
+  if (event.time!==normalizeTime(observation.normalized_time) || event.issues.includes('time_conflict') || event.issues.includes('ticket_url_time_conflict')) conflicts.push('time_conflict');
+  if (normalizeText(event.name)!==normalizeText(observation.evidence?.fields?.title?.value)) conflicts.push('title_conflict');
+  if (observation.evidence?.fields?.venue?.value && normalizeText(event.venue)!==normalizeText(observation.evidence.fields.venue.value)) conflicts.push('venue_conflict');
+  if (!/stand.?up|comedia|humor/i.test(String(event.category ?? ''))) conflicts.push('category_unconfirmed');
+  if (conflicts.length) return { result:'mismatch',attributes:attrs,conflicts };
+  // Geography is either explicit in the response or inherited from the
+  // separately verified venue catalogue; provenance remains distinguishable.
+  const commune=String(raw[0].comuna ?? '').trim(), region=String(raw[0].region ?? '').trim();
+  const venue=resolveVenue(event.venue,commune || null);
+  if (venue.conflicts.length || (region && !/metropolitana/i.test(region))) return {result:'mismatch',attributes:attrs,conflicts:['geography_conflict']};
+  if (!venue.inherited) return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
+  return { result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:venue.inherited.region,evidence_excerpt:commune && region ? 'Geografía: fuente y catálogo de recintos verificado' : 'Geografía: catálogo de recintos verificado'},conflicts:[] };
+}
+
+export function compareStructuredDetail(observation,html) {
+  const $=cheerio.load(html), candidates=[];
+  const visit=value=>{if(!value || typeof value!=='object') return; if(Array.isArray(value)){value.forEach(visit);return;} const types=Array.isArray(value['@type'])?value['@type']:[value['@type']];if(types.some(t=>typeof t==='string' && /event$/i.test(t))) candidates.push(value);for(const k of ['@graph','mainEntity','itemListElement','item']) if(value[k])visit(value[k]);};
+  $('script[type="application/ld+json"]').each((_,el)=>{try{visit(JSON.parse($(el).text()));}catch{/* invalid structured data is not evidence */}});
+  const canonical=normalizeEventUrl($('link[rel="canonical"]').first().attr('href'));
+  const sameSource=normalizeEventUrl(observation.source_url);
+  const exact=candidates.filter(x=>{
+    const href=normalizeEventUrl(x.url ?? x['@id']);
+    return (href ? href===sameSource : canonical===sameSource) && normalizeText(x.name)===normalizeText(observation.evidence?.fields?.title?.value);
+  });
+  if(exact.length!==1)return {result:'unavailable',attributes:{},conflicts:['primary_performance_not_unique']};
+  const x=exact[0], rawStart=typeof x.startDate==='string'?x.startDate:'', dateTime=chileDateTime(rawStart) ?? (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(rawStart)?{date:rawStart.slice(0,10),time:rawStart.slice(11,16)}:null);
+  const venue=typeof x.location==='object'?x.location?.name:null, address=typeof x.location?.address==='object'?x.location.address:null;
+  const category=/comedy|comedia|stand.?up|humorista|comediante/i.test(`${x['@type'] ?? ''} ${x.description ?? ''}`)?'comedia':null;
+  const id=typeof x.identifier==='string'?x.identifier:null;
+  if(observation.source_record_id && id!==observation.source_record_id)return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
+  if(!dateTime || !venue || !category)return {result:'unavailable',attributes:{},conflicts:['specific_fields_not_confirmed']};
+  const attrs={title:x.name,event_date:dateTime.date,event_time:dateTime.time,venue,category,source_record_id:id};
+  const conflicts=[];
+  if(dateTime.date!==observation.normalized_date)conflicts.push('date_conflict');
+  if(normalizeTime(dateTime.time)!==normalizeTime(observation.normalized_time))conflicts.push('time_conflict');
+  if(observation.evidence?.fields?.venue?.value && normalizeText(venue)!==normalizeText(observation.evidence.fields.venue.value))conflicts.push('venue_conflict');
+  const inherited=resolveVenue(venue,address?.addressLocality ?? null);
+  if(inherited.conflicts.length)conflicts.push('geography_conflict');
+  if(conflicts.length)return {result:'mismatch',attributes:attrs,conflicts};
+  if(inherited.inherited)return {result:'verified',attributes:{...attrs,commune:inherited.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},conflicts:[]};
+  // Without the catalog, locality must explicitly name a non-ambiguous RM
+  // commune and the region must be explicit; Santiago alone is a city.
+  return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
+}
+
+export function comparePalermoItem(observation,item) {
+  let event;try{event=normalizePalermoEvent(item,new Date(0).toISOString());}catch{return {result:'unavailable',attributes:{},conflicts:['invalid_source_record']};}
+  if(event.sourceId!==observation.source_record_id || normalizeEventUrl(event.sourceUrl)!==normalizeEventUrl(observation.source_url))return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
+  const attrs={title:event.name,event_date:event.date,event_time:event.time,venue:event.venue,category:event.category,source_record_id:event.sourceId};
+  if(!event.date || !event.time || !event.venue || !event.category)return {result:'unavailable',attributes:attrs,conflicts:['specific_fields_not_confirmed']};
+  const conflicts=[];
+  if(event.date!==observation.normalized_date)conflicts.push('date_conflict');
+  if(event.time!==normalizeTime(observation.normalized_time) || event.issues.length)conflicts.push('time_or_performance_ambiguous');
+  if(normalizeText(event.name)!==normalizeText(observation.evidence?.fields?.title?.value))conflicts.push('title_conflict');
+  if(!event.comedy)conflicts.push('category_conflict');
+  const venue=resolveVenue(event.venue);
+  if(conflicts.length)return {result:'mismatch',attributes:attrs,conflicts};
+  if(!venue.inherited)return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
+  return {result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},conflicts:[]};
+}
+
+export async function verifySourceObservation(observation, options={}) {
+  allowedSourceUrl(observation.source,observation.source_url);
+  try {
+    if(observation.source==='Club San Miguel'){
+      const listing=await fetchOfficialSource('Club San Miguel',observation.source_url,options);
+      if (!listing.body.includes('https://linktree-premium-production.up.railway.app/api') || !listing.body.includes('${API_URL}/shows')) throw new Error('API no confirmada por cartelera oficial');
+      const response=await fetchOfficialSource('Club San Miguel','https://linktree-premium-production.up.railway.app/api/shows',options);
+      return {...compareClubListing(observation,JSON.parse(response.body)),fetchedUrl:response.fetchedUrl};
+    }
+    if(observation.source==='Palermo Teatro Bar'){
+      let total=1;
+      for(let page=1;page<=total && page<=10;page++){
+        const response=await fetchOfficialSource('Palermo Teatro Bar',`https://www.palermoteatrobar.cl/?page=${page}`,options);
+        const listing=parsePalermoPage(response.body);
+        if(listing.currentPage!==page || (page>1 && listing.totalPages!==total)) throw new Error('Paginación inconsistente');
+        total=listing.totalPages;
+        const matching=listing.events.filter(x=>String(x.documentId ?? '')===observation.source_record_id);
+        if(matching.length>1)throw new Error('Identidad duplicada');
+        if(matching.length===1)return {...comparePalermoItem(observation,matching[0]),fetchedUrl:response.fetchedUrl};
+      }
+      return {result:'unavailable',attributes:{},conflicts:['performance_not_found_or_pagination_limit'],fetchedUrl:observation.source_url};
+    }
+    const response=await fetchOfficialSource(observation.source,observation.source_url,options);
+    return {...compareStructuredDetail(observation,response.body),fetchedUrl:response.fetchedUrl};
+  } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
+}

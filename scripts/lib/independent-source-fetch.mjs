@@ -1,0 +1,63 @@
+import https from 'node:https';
+import { lookup as dnsLookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+
+const HOSTS = Object.freeze({ Ticketplus:'ticketplus.cl', PuntoTicket:'puntoticket.com', 'Comedy Pass':'comedypass.online', 'Club San Miguel':'elclubsanmiguel.com', Ticketealo:'ticketealo.cl', 'Palermo Teatro Bar':'palermoteatrobar.cl' });
+export function allowedSourceUrl(source, input) {
+  let url;
+  try { url = new URL(input); } catch { throw new Error('URL inválida'); }
+  const host = url.hostname.toLowerCase().replace(/^www\./,'');
+  const clubApi = source==='Club San Miguel' && host==='linktree-premium-production.up.railway.app' && url.pathname==='/api/shows' && !url.search;
+  const palermoPage = source==='Palermo Teatro Bar' && host==='palermoteatrobar.cl' && url.pathname==='/' && /^\?page=([1-9]|[1-9][0-9]|100)$/.test(url.search);
+  if (!HOSTS[source] || url.protocol!=='https:' || url.username || url.password || url.port || (host!==HOSTS[source] && !clubApi) || url.hash || (url.search && !palermoPage)) throw new Error('Destino no autorizado');
+  return url;
+}
+
+// Only globally routable IPv4 addresses are allowed. IPv6 is never dialled.
+export function publicIpv4(ip) {
+  if (isIP(ip)!==4) return false;
+  const [a,b,c] = ip.split('.').map(Number);
+  if (a===0 || a===10 || a===127 || a>=224 || (a===100 && b>=64 && b<=127) || (a===169 && b===254) || (a===172 && b>=16 && b<=31) || (a===192 && (b===168 || b===0 || (b===88 && c===99))) || (a===198 && (b===18 || b===19 || (b===51 && c===100))) || (a===203 && b===0 && c===113)) return false;
+  return true;
+}
+
+export async function resolveOfficialIpv4(host, resolver=dnsLookup, timeoutMs=10000) {
+  let timer;
+  const records = await Promise.race([resolver(host,{all:true,verbatim:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Tiempo DNS agotado')),timeoutMs);})]).finally(()=>clearTimeout(timer));
+  const ipv4 = records.filter(x=>x.family===4).map(x=>x.address);
+  if (!ipv4.length || ipv4.some(x=>!publicIpv4(x))) throw new Error('DNS no público o sin IPv4');
+  return ipv4[0];
+}
+
+export async function fetchOfficialSource(source, input, options={}) {
+  const maxBytes=options.maxBytes ?? 1_500_000, timeoutMs=options.timeoutMs ?? 10000, maxRedirects=options.maxRedirects ?? 2;
+  if (!Number.isInteger(maxBytes) || maxBytes<1 || maxBytes>2_000_000 || !Number.isInteger(timeoutMs) || timeoutMs<1 || timeoutMs>15000 || !Number.isInteger(maxRedirects) || maxRedirects<0 || maxRedirects>2) throw new Error('Límites inválidos');
+  let url=allowedSourceUrl(source,input);
+  for (let redirects=0; redirects<=maxRedirects; redirects++) {
+    const address=await resolveOfficialIpv4(url.hostname,options.resolver,timeoutMs);
+    const response=await new Promise((resolve,reject)=>{
+      let done=false, size=0; const chunks=[];
+      const finish=(error,value)=>{if(done)return;done=true;clearTimeout(timer);if(error)reject(error);else resolve(value);};
+      const req=https.request(url,{method:'GET',family:4,autoSelectFamily:false,lookup:(_host,_opts,cb)=>cb(null,address,4),headers:{accept:'text/html, application/json','user-agent':'RadarRisasVerifier/1.0'}},res=>{
+        const status=res.statusCode ?? 0;
+        if (status>=300 && status<400) { const location=res.headers.location; res.resume(); finish(null,{status,location}); return; }
+        if (status!==200) { res.resume(); finish(new Error(`HTTP ${status}`)); return; }
+        const type=String(res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+        if (!['text/html','application/json','application/ld+json'].includes(type)) { res.resume(); finish(new Error('Tipo de respuesta no permitido')); return; }
+        if (Number(res.headers['content-length'])>maxBytes) { res.destroy(); finish(new Error('Respuesta demasiado grande')); return; }
+        res.on('data',chunk=>{size+=chunk.length;if(size>maxBytes){res.destroy();finish(new Error('Respuesta demasiado grande'));}else chunks.push(chunk);});
+        res.on('end',()=>finish(null,{status,type,body:Buffer.concat(chunks).toString('utf8')}));
+        res.on('error',error=>finish(error));
+      });
+      const timer=setTimeout(()=>{req.destroy();finish(new Error('Tiempo de espera agotado'));},timeoutMs);
+      req.on('error',error=>finish(error)); req.end();
+    });
+    if (response.status>=300 && response.status<400) {
+      if (!response.location || redirects===maxRedirects) throw new Error('Redirección no permitida');
+      url=allowedSourceUrl(source,new URL(response.location,url).href);
+      continue;
+    }
+    return {...response,fetchedUrl:url.href};
+  }
+  throw new Error('Demasiadas redirecciones');
+}
