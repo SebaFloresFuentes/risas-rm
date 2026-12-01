@@ -37,12 +37,36 @@ diferencias y una huella, no registros. La primera comparación coincidió en
 178 candidatas y 15 campos; no abarca decisiones históricas fuera de esa
 cohorte ni sustituye una restauración de prueba del respaldo.
 
-La migración local `202612010002_shared_informational_evaluator.sql` aún no
-ha sido aplicada a staging. Antes de aplicarla en un futuro, verificar respaldo
-y configuración cerrada, historial y definición exacta de la RPC. Para una
-recuperación futura, mantener `MANUAL` y `enabled=false`, y preparar una
+La migración `202612010002_shared_informational_evaluator.sql` está aplicada
+en staging, no en producción. Antes de instalar cualquier corrección futura,
+verificar respaldo, configuración cerrada, historial y definición exacta de la
+RPC. Para una recuperación futura, mantener `MANUAL` y `enabled=false`, y preparar una
 migración compensatoria revisada que restaure la definición de la RPC previa
 de `202612010001`; probarla primero en otra base aislada. No repetir la
 migración completa `202612010001` (crea tablas y triggers existentes), no
 eliminar registros ni alterar el historial sin un procedimiento validado. El
 retroceso de esta migración aún no se ha ejecutado ni verificado en staging.
+
+La instantánea previa a `202612010002` está bajo el directorio privado
+`b2-before-RlKsLx`, junto al respaldo SQL de la RPC anterior. Se validó en
+PostgreSQL local aislado que esa definición puede restaurarse y que la nueva
+migración puede volver a instalarse. Esta prueba no restaura todo el proyecto,
+ni sustituye una migración compensatoria e historial coordinado en staging.
+Después de instalar `202612010002` se detectó una divergencia en el estado de
+confirmación del día y mes originales. `202612010003` corrigió el caso y está
+aplicada en staging; el motor permanece desactivado. La instantánea previa a
+esta última migración se encuentra en `b2-before-ijQ7Ye`, incluyendo
+`context-before.sql`; esa definición se restauró en PostgreSQL local y se
+reaplicó la corrección, comprobando los permisos privados.
+
+Para una recuperación efectiva y coherente del constructor en staging: (1)
+mantener MANUAL, interruptor apagado y fuentes vacías y obtener un respaldo
+nuevo; (2) crear una migración compensatoria con número nuevo que restaure la
+definición verificada de `context-before.sql` sin borrar datos ni entradas del
+historial; (3) probarla primero en una base aislada con las mismas migraciones
+y comparar funciones, permisos, huellas y configuración; (4) solicitar
+autorización para aplicarla al proyecto staging; y (5) si se requiere volver a
+la versión corregida, usar otra migración incremental con número nuevo. No
+ejecutar el respaldo directamente sobre staging ni reparar o borrar el
+historial para fingir una reversión. No se ha aplicado esa compensación en
+staging y requerirá autorización separada.

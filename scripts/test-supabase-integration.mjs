@@ -113,6 +113,7 @@ try {
 
   if (process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT === 'true') {
     applySql(await readFile(new URL('supabase/migrations/202612010002_shared_informational_evaluator.sql', root), 'utf8'));
+    if(process.env.RADARRISAS_TEST_ORIGINAL_DATE_FIX==='true')applySql(await readFile(new URL('supabase/migrations/202612010003_require_confirmed_original_date.sql',root),'utf8'));
     for (const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']) {
       const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','EXECUTE'),has_function_privilege('${role}','private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)','EXECUTE')`]);
       if(check.stdout.trim()!=='f|f')throw new Error(`Acceso inesperado a funciones internas: ${role}`);
@@ -213,16 +214,16 @@ try {
   applySql(`insert into auth.users(id,email) values('77777777-0000-4000-8000-000000000088','race-verifier@example.com');
     insert into private.radarrisas_verifier_principals(user_id,label) values('77777777-0000-4000-8000-000000000088','race');
     update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
-  const setupAutomaticRace = (candidateId, suffix, artist, dateStatus='confirmed', categoryStatus='confirmed', commune='Providencia', days=20, upcoming=true, originalTime='20:00') => applySql(`
+  const setupAutomaticRace = (candidateId, suffix, artist, dateStatus='confirmed', categoryStatus='confirmed', commune='Providencia', days=20, upcoming=true, originalTime='20:00', originalDateStatus='confirmed', attestYear=true) => applySql(`
     insert into public.event_candidates(id,comedian,show,event_date,event_time,venue,comuna,ticket_provider,source_url,ticket_url,source_namespace,source_record_id,source_event_date,source_event_time)
     values('${candidateId}','${artist}','QA Race Show ${suffix}',(now() at time zone 'America/Santiago')::date+(${days}),'20:00','Palermo Teatro Bar','${commune}','Ticketplus','https://ticketplus.cl/events/${suffix}','https://ticketplus.cl/events/${suffix}','ticketplus','${suffix}',(now() at time zone 'America/Santiago')::date+(${days}),'20:00');
     set request.jwt.claims='{"role":"radarrisas_automation"}'; set role radarrisas_automation;
-    select set_config('test.race_obs',(public.radarrisas_record_event_evidence_v1(jsonb_build_object('run_id',gen_random_uuid(),'observed_at',now(),'extractor_version','test-v1','source','Ticketplus','source_record_id','${suffix}','origin_key','origin:v1:'||repeat('a',64),'source_url','https://ticketplus.cl/events/${suffix}','ticket_url','https://ticketplus.cl/events/${suffix}','normalized_date',((now() at time zone 'America/Santiago')::date+(${days}))::text,'normalized_time','20:00','date_status','${dateStatus}','year_inference_method',case when '${dateStatus}'='inferred' then 'synthetic' else null end,'evidence',jsonb_build_object('fields',jsonb_build_object('title',jsonb_build_object('value','QA Race Show ${suffix}','status','confirmed','provenance','fixture'),'comedy',jsonb_build_object('value','Stand Up','status','${categoryStatus}','provenance','fixture'),'venue',jsonb_build_object('value','Palermo Teatro Bar','status','confirmed','provenance','fixture'),'original_time',jsonb_build_object('value','${originalTime}','status','confirmed','provenance','fixture-official-calendar')) || case when '${dateStatus}'='inferred' and ${upcoming} then jsonb_build_object('original_date',jsonb_build_object('value',jsonb_build_object('day',extract(day from (now() at time zone 'America/Santiago')::date+(${days})),'month',extract(month from (now() at time zone 'America/Santiago')::date+(${days})),'year',null)::text,'status','confirmed','provenance','fixture-official-calendar'),'active_upcoming_listing',jsonb_build_object('value','specific_upcoming_performance','status','confirmed','evidence','Función próxima anunciada en cartelera oficial','provenance','fixture-official-calendar')) else '{}'::jsonb end,'conflicts','[]'::jsonb)))->>'id'),false);
+    select set_config('test.race_obs',(public.radarrisas_record_event_evidence_v1(jsonb_build_object('run_id',gen_random_uuid(),'observed_at',now(),'extractor_version','test-v1','source','Ticketplus','source_record_id','${suffix}','origin_key','origin:v1:'||repeat('a',64),'source_url','https://ticketplus.cl/events/${suffix}','ticket_url','https://ticketplus.cl/events/${suffix}','normalized_date',((now() at time zone 'America/Santiago')::date+(${days}))::text,'normalized_time','20:00','date_status','${dateStatus}','year_inference_method',case when '${dateStatus}'='inferred' then 'synthetic' else null end,'evidence',jsonb_build_object('fields',jsonb_build_object('title',jsonb_build_object('value','QA Race Show ${suffix}','status','confirmed','provenance','fixture'),'comedy',jsonb_build_object('value','Stand Up','status','${categoryStatus}','provenance','fixture'),'venue',jsonb_build_object('value','Palermo Teatro Bar','status','confirmed','provenance','fixture'),'original_time',jsonb_build_object('value','${originalTime}','status','confirmed','provenance','fixture-official-calendar')) || case when '${dateStatus}'='inferred' and ${upcoming} then jsonb_build_object('original_date',jsonb_build_object('value',jsonb_build_object('day',extract(day from (now() at time zone 'America/Santiago')::date+(${days})),'month',extract(month from (now() at time zone 'America/Santiago')::date+(${days})),'year',null)::text,'status','${originalDateStatus}','provenance','fixture-official-calendar'),'active_upcoming_listing',jsonb_build_object('value','specific_upcoming_performance','status','confirmed','evidence','Función próxima anunciada en cartelera oficial','provenance','fixture-official-calendar')) else '{}'::jsonb end,'conflicts','[]'::jsonb)))->>'id'),false);
     select public.radarrisas_link_source_observation_v1(current_setting('test.race_obs')::uuid,'${candidateId}');
     reset role; set request.jwt.claims='{"sub":"77777777-0000-4000-8000-000000000088","role":"radarrisas_verifier"}'; set role radarrisas_verifier;
     select set_config('test.race_verification',(public.radarrisas_record_source_verification_v1(jsonb_build_object('observation_id',current_setting('test.race_obs'),'run_id',gen_random_uuid(),'checked_at',now(),'requested_url','https://ticketplus.cl/events/${suffix}','fetched_url','https://ticketplus.cl/events/${suffix}','verifier_version','test-v1','result','verified','attributes',jsonb_build_object('title','QA Race Show ${suffix}','venue','Palermo Teatro Bar','category','Stand Up','commune','Providencia','region','rm','event_date',((now() at time zone 'America/Santiago')::date+(${days}))::text,'event_time','20:00','source_record_id','${suffix}'),'conflicts','[]'::jsonb))->>'id'),false);
     select public.radarrisas_record_verified_ticket_link_v1(current_setting('test.race_verification')::uuid,'https://ticketplus.cl/events/${suffix}');
-    select case when '${dateStatus}'='inferred' then public.radarrisas_record_verified_year_evidence_v1(current_setting('test.race_verification')::uuid,'explicit_year_from_source') else '{}'::jsonb end; reset role;`);
+    select case when '${dateStatus}'='inferred' and '${originalDateStatus}'='confirmed' and ${attestYear} then public.radarrisas_record_verified_year_evidence_v1(current_setting('test.race_verification')::uuid,'explicit_year_from_source') else '{}'::jsonb end; reset role;`);
   const executeAsync = sql => new Promise(resolve => {
     const child=spawn('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres']);let stdout='',stderr='';
     child.stdout.on('data',chunk=>{stdout+=chunk;});child.stderr.on('data',chunk=>{stderr+=chunk;});child.on('error',e=>resolve({code:-1,stderr:e.message}));child.on('close',code=>resolve({code,stdout,stderr}));child.stdin.end(sql);
@@ -267,6 +268,19 @@ try {
   if(info('EXTENDED')!=='eligible' || parityExtended.code!==0 || !parityExtended.stdout.includes('"status": "published"'))throw new Error('Divergencia informativa EXTENDED con verificación independiente');
   applySql("update public.automatic_publishing_config set mode='HYBRID';");
   if(sharedDraft){
+    if(process.env.RADARRISAS_TEST_ORIGINAL_DATE_STATUS==='true'){
+      const incompleteDateId='77777777-0000-4000-8000-000000000079';
+      setupAutomaticRace(incompleteDateId,'qa-original-unconfirmed','QA Original Unconfirmed','inferred','confirmed','Providencia',25,true,'20:00','inferred');
+      const result=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${incompleteDateId}',gen_random_uuid());`);
+      if(result.code!==0 || !result.stdout.includes('"status": "review"'))throw new Error(`Fecha original no confirmada no derivó a revisión: ${result.stderr || result.stdout}`);
+      for(const [mode,id,suffix] of [['HYBRID','77777777-0000-4000-8000-000000000090','qa-no-year-attestation-hybrid'],['EXTENDED','77777777-0000-4000-8000-000000000091','qa-no-year-attestation-extended']]){
+        applySql(`update public.automatic_publishing_config set mode='${mode}',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
+        setupAutomaticRace(id,suffix,`QA ${mode} Without Year Attestation`,'inferred','confirmed','Providencia',26,true,'20:00','confirmed',false);
+        const accepted=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${id}',gen_random_uuid());`);
+        if(accepted.code!==0 || !accepted.stdout.includes('"status": "published"'))throw new Error(`${mode} exigió respaldo anual innecesario: ${accepted.stderr || accepted.stdout}`);
+      }
+      applySql("update public.automatic_publishing_config set mode='HYBRID';");
+    }
     const missingId='77777777-0000-4000-8000-000000000070';
     setupAutomaticRace(missingId,'qa-missing-upcoming','QA Missing Upcoming','inferred','confirmed','Providencia',21,false);
     const missing=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${missingId}',gen_random_uuid());`);
@@ -350,6 +364,33 @@ try {
   if(disabled.code!==0 || attempted.code!==0 || !attempted.stdout.includes('disabled'))throw new Error('Una publicación usó configuración anterior a la desactivación');
   const countDisabled=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from public.events where comedian='QA Disable Artist';"]);
   if(countDisabled.stdout.trim()!=='0')throw new Error('Se publicó después de confirmar desactivación');
+
+  if(process.env.RADARRISAS_LOCAL_RECOVERY_RPC){
+    const path=process.env.RADARRISAS_LOCAL_RECOVERY_RPC;
+    if(process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT!=='true' || !path.includes('/RadarRisas/Staging Backups/b2-before-') || !path.endsWith('/rpc-before.sql'))throw new Error('Ruta de respaldo de recuperación inválida');
+    const previous=await readFile(path,'utf8');
+    if(!previous.includes('FUNCTION public.radarrisas_publish_verified_candidate_v1'))throw new Error('Definición anterior ausente');
+    applySql(previous);
+    const restored=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select pg_get_functiondef('public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure)"]).stdout.trimEnd();
+    if(restored!==previous.trimEnd())throw new Error('Definición restaurada difiere del respaldo');
+    applySql(await readFile(new URL('supabase/migrations/202612010002_shared_informational_evaluator.sql',root),'utf8'));
+    const again=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select position('radarrisas_evaluation_context_v1' in pg_get_functiondef('public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure))>0,has_function_privilege('anon','public.radarrisas_publish_verified_candidate_v1(uuid,uuid)','execute')"]);
+    if(again.stdout.trim()!=='t|f')throw new Error('Reinstalación local o permisos inválidos');
+    console.log('Restauración local de RPC respaldada y reinstalación de migración superadas.');
+  }
+  if(process.env.RADARRISAS_LOCAL_RECOVERY_CONTEXT){
+    const path=process.env.RADARRISAS_LOCAL_RECOVERY_CONTEXT;
+    if(process.env.RADARRISAS_TEST_ORIGINAL_DATE_FIX!=='true' || !path.includes('/RadarRisas/Staging Backups/b2-before-') || !path.endsWith('/context-before.sql'))throw new Error('Respaldo de constructor inválido');
+    const previous=await readFile(path,'utf8');
+    if(!previous.includes('FUNCTION private.radarrisas_evaluation_context_v1'))throw new Error('Constructor anterior ausente');
+    applySql(previous);
+    const restored=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select pg_get_functiondef('private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)'::regprocedure)"]).stdout.trimEnd();
+    if(restored!==previous.trimEnd())throw new Error('Constructor restaurado difiere del respaldo');
+    applySql(await readFile(new URL('supabase/migrations/202612010003_require_confirmed_original_date.sql',root),'utf8'));
+    const result=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select position('original_date''->>''status''=''confirmed' in pg_get_functiondef('private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)'::regprocedure))>0,has_function_privilege('radarrisas_verifier','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','execute')"]);
+    if(result.stdout.trim()!=='t|f')throw new Error('Reaplicación o permisos del constructor inválidos');
+    console.log('Restauración local de constructor respaldado y reaplicación de corrección superadas.');
+  }
 
   console.log("Supabase integration: all local database assertions passed.");
   console.log("Concurrent approvals: exactly one publication succeeded.");

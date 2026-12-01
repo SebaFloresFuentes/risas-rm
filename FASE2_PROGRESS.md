@@ -1562,3 +1562,84 @@ de parámetros hipotéticos en publicación. No se instaló la migración en
 staging ni se realizó la comparación de los 178 candidatos. B.2 y B siguen
 abiertas. El procedimiento de recuperación local está descrito en
 `STAGING_MOTOR_RECOVERY.md` y todavía no se ha probado como rollback en staging.
+
+## Instalación controlada de 202612010002 en staging
+
+Se verificó `codex/fase2-p0`, `f77dc1d` y árbol limpio antes de comenzar.
+Solo en `stckxqupsgcaifpwpshv`, con MANUAL, interruptor apagado y fuentes `{}`,
+se respaldaron RPC, permisos, roles, configuración, 218 candidatos, 216
+observaciones, 3 verificaciones y asociaciones; la instantánea privada anterior
+quedó en `b2-before-RlKsLx` (SHA-256
+`1132be8c25bdffcc1eab04b8518671fdece7ae6a77f2d184f7043e3cd5e4bd8f`). La
+RPC anterior se restauró con éxito en PostgreSQL local aislado y allí se
+reinstaló la nueva migración. No se verificó una restauración completa de la
+base ni un rollback confirmado en staging.
+
+El dry-run anunció exclusivamente `202612010002`, que se aplicó y figura en
+el historial remoto. La RPC usa el constructor compartido; el diagnóstico usa
+el mismo evaluador. Un JWT real del verificador ejecutó seis diagnósticos
+sintéticos y se rechazó acceso anónimo. Un helper temporal de alcance limitado
+permitió diez pruebas sintéticas con rollback y JWT real; después se retiró.
+Se confirmó MANUAL, apagado, fuentes vacías, ningún evento sintético publicado
+y ausencia del helper. Antes y después coincidieron los 218 candidatos, 216
+observaciones, 3 verificaciones, 63 vínculos, 2 vínculos comerciales y 1
+evidencia anual; la huella editorial de la cohorte de 178 siguió siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+
+Se detectó una divergencia real: el constructor SQL de `202612010002` consume
+el valor de `original_date` sin exigir que su estado sea `confirmed`, mientras
+A.2 sí lo exige. En un fixture local, con estado `inferred`, la RPC publicó el
+registro sintético cuando debía derivarlo a revisión. El borrador incremental
+local `202612010003_require_confirmed_original_date.sql` corrige ese caso y
+pasó la batería PostgreSQL local, pero NO está aplicado ni autorizado en
+staging. El motor debe permanecer desactivado y B.2 sigue abierta. La prueba
+de rollback confirmado en staging se pospone: restaurar solo la RPC mientras
+el historial sigue marcando `202612010002` no es una reversión coherente.
+El intento de evaluar directamente la función interna con la conexión de solo
+lectura fue rechazado por permisos; no se eludieron esos permisos. Las pruebas
+de publicación inferida de la nueva versión quedaron verificadas en PostgreSQL
+local, no con una publicación confirmada en staging.
+
+## Corrección incremental 202612010003 en staging
+
+La divergencia identificada era la falta de confirmación del **día y mes
+originales**: `original_date.status` se ignoraba en el constructor SQL. No era
+la ausencia de una confirmación independiente del año. La migración
+`202612010003_require_confirmed_original_date.sql` exige evidencia confirmada
+del día y mes, pero no exige que el año inferido sea explícito ni una segunda
+fuente. Las pruebas de publicación sintética locales pasaron en HYBRID y
+EXTENDED sin crear una atestación anual independiente. La política de próxima
+ocurrencia, zona Santiago y protecciones históricas se conserva.
+
+Antes de aplicar la migración se verificaron el proyecto, MANUAL, interruptor
+apagado, ninguna fuente y la huella editorial de 178 candidatas. La instantánea
+privada `b2-before-ijQ7Ye` contiene el constructor previo, RPC, permisos,
+configuración, candidatos, observaciones, verificaciones y vínculos; su
+SHA-256 es `f40207498fab65ed268b25c95eb7ed43d15590372cd61999ff49029d207acd28`.
+Se restauró el constructor respaldado en PostgreSQL local y se reaplicó la
+corrección con permisos restringidos. No se probó una restauración completa del
+proyecto ni una reversión confirmada en staging.
+
+El dry-run mostró exclusivamente `202612010003`; se aplicó solo en el proyecto
+`stckxqupsgcaifpwpshv` y se verificó su registro en el historial. La prueba
+transaccional temporal en staging usó un JWT real del verificador como puerta
+de entrada y claims internos sintéticos para crear observaciones ficticias en
+la subtransacción. Pasaron seis escenarios: publicaciones sintéticas inferidas
+HYBRID y EXTENDED, día/mes no confirmados, falta de evidencia de cartelera
+próxima, contradicción horaria y MANUAL. Toda la configuración, observaciones,
+verificaciones y publicaciones de prueba se revirtieron; el helper temporal
+se retiró. También se comprobaron seis diagnósticos sintéticos con JWT real y
+el rechazo anónimo. Estas pruebas no son validaciones de fuentes reales.
+
+Las instantáneas anterior y posterior coinciden en los 218 candidatos, 216
+observaciones, 3 verificaciones, 63 vínculos, 2 vínculos comerciales y 1
+evidencia anual. La huella editorial de la cohorte sigue siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+Staging termina en MANUAL, apagado, sin fuentes, sin helper temporal y sin
+eventos sintéticos publicados. Pasaron 93 pruebas unitarias, integración y
+recuperación PostgreSQL local, ESLint, TypeScript, build Webpack, actionlint y
+`git diff --check`. La recuperación efectiva en staging requerirá una
+migración compensatoria versionada y autorización separada, tal como describe
+`STAGING_MOTOR_RECOVERY.md`; no se alteró el historial para simularla. B.2 sigue
+abierta hasta comparar los 178 candidatos en los tres modos; B.3 no se ejecutó
+en staging y no se habilitó publicación real.
