@@ -45,6 +45,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   in staging and remains unapproved for production. Keep its staging mode
   MANUAL, disabled, and with no authorized sources outside safely isolated
   tests. Synthetic staging fixtures must never be transferred to production.
+- Staging recovery migrations `202612010005` and `202612010006` have been
+  applied and recorded; never rerun them. Any future recovery requires new,
+  locally validated compensating migrations and separate authorization. The
+  successful recovery does not authorize automatic publication in production.
 - Before changing production automation, create an external `0700` backup,
   record counts and an editorial-field fingerprint, then run discovery and
   commercial workflows once with dry-run. After writes, verify pending

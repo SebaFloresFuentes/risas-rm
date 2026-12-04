@@ -1963,3 +1963,52 @@ que aplicar SQL y registrar su historial sean operaciones distintas. No se ha
 aplicado ninguna migración B.4 en staging ni habilitado publicación real.
 B.4 y la entrega B siguen abiertas hasta autorización y prueba efectiva en
 staging; no se ha modificado producción ni realizado push.
+
+### B.4 y entrega B: ciclo efectivo de recuperación en staging
+
+Con autorización expresa, se verificó la rama y el respaldo privado
+`b4-before-a3qVoPKC`: su SHA-256 coincidió, la restauración en PostgreSQL sin
+red pasó, y las 16 tablas, cinco definiciones y ACL, ocho roles, 13
+pertenencias y 37 migraciones coincidieron con staging. La huella editorial
+de las 178 candidatas seguía siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+Los 39 eventos coincidían con el respaldo, incluidos los 23 de la línea base;
+los fixtures B.3 permanecen identificados y excluidos de producción.
+
+Se aplicó `202612010005` exclusivamente en `stckxqupsgcaifpwpshv`: con JWT
+real del verificador, la RPC devolvió el rechazo de emergencia `55000`; el
+diagnóstico y la lectura administrativa devolvieron HTTP 200. Se verificaron
+datos, permisos y funciones antes de registrar `005`; después se confirmó el
+historial con 38 migraciones. Se aplicó y verificó `202612010006`, se registró
+y se confirmó el historial con 39 migraciones. La RPC, el evaluador y el
+constructor recuperaron sus definiciones y ACL exactas. Ninguna otra migración
+se aplicó y las versiones anteriores no se modificaron.
+
+Después se ejecutaron 18 casos sintéticos en dos transacciones revertidas,
+usando claims simulados: fecha confirmada, inferencia en HYBRID y EXTENDED,
+inferencias contradictorias o sin evidencia, MANUAL, apagado, fuente no
+autorizada, verificación vencida, discordante o ausente, rechazado, vencido,
+archivado e idempotencia. Las publicaciones de esos fixtures solo existieron
+dentro de subtransacciones revertidas. Por separado, con JWT real se comprobó
+el bloqueo por motor apagado, reintento idempotente y rechazo anónimo; se
+conservó exactamente una decisión sintética bloqueada en auditoría, con
+`run_id=05e29820-a8c5-4fa0-b7fd-b89f85eabdf1`. No quedó helper temporal.
+Las regresiones de identidad, duplicados, conservación editorial, permisos y
+concurrencia se ejecutaron además contra la versión restaurada en PostgreSQL
+local; no se representan como nuevas carreras remotas.
+
+Al finalizar, excluida únicamente esa nueva decisión de auditoría, las 16
+tablas coinciden íntegramente con la copia inicial; las 178 fichas conservan
+sus campos y huella, y los 39 eventos están intactos. Hay 28 decisiones en
+vez de 27; no hay eventos sintéticos activos ni permisos temporales. La
+configuración es MANUAL, apagada y sin fuentes autorizadas. Pasaron 93 pruebas
+unitarias, integración PostgreSQL, regresiones y concurrencia locales, ESLint,
+TypeScript, build Webpack, actionlint y `git diff --check`.
+
+Se cierran B.4 y la entrega B dentro del alcance técnico validado. Siguen
+pendientes la entrega C, optimización de cobertura, ampliación de verificaciones,
+validación comercial y archivado, y validación integral previa a producción.
+Este cierre **no autoriza ni acredita preparación para activar publicación
+automática en producción**. No se modificaron producción ni `main`, y no se
+hizo push. El respaldo SQL no recupera identidades completas de Auth,
+contraseñas ni configuración de Supabase.

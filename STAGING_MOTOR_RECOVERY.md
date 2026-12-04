@@ -3,13 +3,15 @@
 Proyecto permitido: `stckxqupsgcaifpwpshv`. Este procedimiento no autoriza
 operaciones en producción.
 
-## Preparación B.4: procedimiento validado solo localmente
+## B.4: ciclo validado en staging
 
 Esta sección sustituye cualquier sugerencia posterior en este documento de
 restaurar directamente una definición anterior a `202612010004`: esas versiones
 tienen defectos conocidos y **no son una recuperación operativa aceptable**.
-Las migraciones siguientes están preparadas y probadas en PostgreSQL aislado,
-pero **no están autorizadas ni aplicadas en staging**:
+Las migraciones siguientes se probaron en PostgreSQL aislado y se aplicaron y
+registraron en staging el 3 de diciembre de 2026. No deben repetirse: para un
+futuro incidente habrá que preparar nuevas migraciones versionadas, volver a
+probarlas y obtener autorización separada.
 
 - `202612010005_emergency_publish_lockdown.sql`: con el motor ya en MANUAL,
   apagado y sin fuentes, sustituye únicamente la RPC de publicación por un
@@ -54,7 +56,7 @@ en emergencia, rechazo de configuración abierta y de restablecimiento fuera
 de secuencia, configuración cerrada y definiciones finales exactas. Esto no
 reproduce la autenticación ni los servicios completos de Supabase.
 
-Tras una **autorización expresa posterior** para staging, el procedimiento es:
+El procedimiento histórico autorizado y ejecutado en staging fue:
 
 1. Verificar proyecto exacto, historial, configuración y firmas, respaldar de
    nuevo y ejecutar las regresiones; usar la RPC administrativa de configuración
@@ -70,6 +72,19 @@ Tras una **autorización expresa posterior** para staging, el procedimiento es:
    Ante pérdida de datos, conservar el estado dañado, preparar otra base
    aislada y planificar una restauración selectiva con autorización separada;
    cambiar la función no recupera datos ni auditoría perdidos.
+
+En el ciclo efectivo se comprobó en cada etapa el estado de 16 tablas, cinco
+funciones y sus ACL, ocho roles y 13 pertenencias. El bloqueo rechazó una
+solicitud con JWT real, mientras el diagnóstico y la lectura administrativa
+continuaron disponibles. La definición restaurada coincide con la anterior;
+el historial contiene ambas migraciones y el motor permanece MANUAL, apagado
+y sin fuentes. Los 18 escenarios sintéticos posteriores se ejecutaron dentro
+de transacciones revertidas con claims simulados; por separado, un JWT real
+comprobó bloqueo por apagado e idempotencia. Esta última prueba agregó una
+única decisión sintética bloqueada, conservada en auditoría, con `run_id`
+`05e29820-a8c5-4fa0-b7fd-b89f85eabdf1`. No quedó helper temporal instalado.
+Las pruebas no autorizan ni demuestran preparación de publicación en
+producción. No se han respaldado identidades de Auth o secretos.
 
 Antes de instalar el motor se guardaron el esquema y los datos públicos en
 `/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/motor-BCiaMB/`.
