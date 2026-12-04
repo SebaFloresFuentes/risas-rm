@@ -1754,3 +1754,166 @@ integración y permisos PostgreSQL local, ESLint, TypeScript, build Webpack,
 actionlint y `git diff --check`. Se cierra exclusivamente B.2 para la cohorte y
 contexto evaluados; B.3, cobertura adicional y recuperación efectiva en staging
 siguen pendientes y no se autoriza activación productiva.
+
+## B.3: preparación de aislamiento y fixtures
+
+Se confirmó `4159608`, staging hasta `202612010004`, MANUAL, apagado y sin
+fuentes. La línea base previa tiene 218 candidatos, 216 observaciones, 3
+verificaciones, 63 asociaciones y 23 eventos; sus huellas de filas MD5 son,
+respectivamente, `e4bf6a1f649c2db47639a3f32b137136`,
+`605278a2cf84a3d4e46bdeb0d17d4f4f`, `2d130a2da1cd5872dbc68102d45733c2`,
+`07e52da45ed978954149aa35e74e876e` y `7150455b08fe6e0ee212b1ee428027a3`.
+La huella editorial de 178 sigue siendo
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+
+El administrador autorizó una protección temporal de base de datos con lista
+explícita de identificadores sintéticos. Se implementaron su instalación,
+prueba y retirada locales: el guard bloquea inserciones y aprobaciones ajenas
+a la lista y exige etiqueta y URL sintéticas; los roles técnicos no pueden
+modificar la lista. En PostgreSQL local se comprobaron bloqueo externo,
+publicación y carrera sintética mediante la RPC, permisos y retirada segura.
+El guard todavía no se ha instalado en staging. El session pooler de staging
+aceptó una conexión administrativa y se observó el cerrojo transaccional; no
+se ha probado aún una carrera real de publicación.
+
+Se añadieron únicamente dos fixtures B.3 pendientes y claramente identificados,
+con inventario `/tmp/radarrisas-motor-synthetic-hLgTIjic/inventory.json`:
+`dedf23e3-a0cf-415b-b840-553ad3b93ec1` y
+`6b527e33-3529-486a-8252-7ffb3f891617`. Sus observaciones y verificaciones son
+sintéticas, no pruebas de fuentes reales, y jamás deben transferirse a
+producción. La segunda ficha tiene año inferido sin atestación anual adicional.
+El motor permanece desactivado; no se han publicado fixtures. B.3 sigue
+abierta hasta contar con sesiones simultáneas efectivas y recuperación segura.
+
+El inventario persistente se respaldó en
+`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/b3-fixtures-ptsGvfxB/inventory.json`
+(0600, SHA-256 `0390d66bc269e063c992808c43e31c2e7e93c1e9e4f20c413d26e169567f14db`).
+`scripts/test-b3-same-candidate-staging.mjs` prepara la prueba A y el reintento
+G con JWT reales, una lista de dos IDs y dos sesiones en espera del cerrojo;
+el modo inferido no tiene atestación anual. El guard cierra por defecto la
+publicación ajena a los fixtures; al terminar el runner apaga el motor,
+archiva lógicamente solo eventos sintéticos de la lista y retira el guard.
+Si no puede confirmar el apagado o la limpieza, conserva el guard y registra
+la condición; no deben retirarse manualmente los triggers hasta verificar
+MANUAL, fuentes vacías y ausencia de eventos sintéticos activos. No se han
+eliminado eventos ni auditorías. El runner no cubre aún todos los escenarios
+B.3 y su preparación no constituye evidencia de pruebas reales completadas.
+
+La primera pareja recibió una advertencia automática `possible_match`; se
+conservó íntegra para el caso ambiguo y no se suprimió la protección. Se creó
+una segunda pareja con identidades sintéticas diferenciadas, ambas pendientes y
+sin advertencia: `bb287ea2-8d67-4688-b3dc-0d17f0fc8bba` y
+`f3a0ea1f-0243-42da-9df2-79c2a3f24754`. Sus observaciones y verificaciones son
+exclusivamente sintéticas; la segunda usa año inferido sin atestación anual.
+Inventario privado `b3-fixtures-ptsGvfxB/inventory-positive.json` (0600,
+SHA-256 `28558d9b42b3554614ff741a0c2daa4084935b73d9796e4256c144b951304992`).
+No se han publicado estas fichas ni instalado todavía el guard en staging.
+
+### B.3: primeras carreras reales de staging
+
+Con la protección temporal autorizada y después de probarla localmente, se
+ejecutaron dos carreras reales de dos solicitudes automáticas sobre la misma
+candidata: una con fecha explícita y otra con año inferido sin atestación anual.
+En cada una se observaron dos sesiones esperando simultáneamente el cerrojo;
+el resultado fue una publicación sintética y una solicitud bloqueada. El
+reintento de la ejecución ganadora devolvió el mismo evento con idempotencia;
+ambas decisiones quedaron en auditoría. Se utilizó JWT real de verificador y
+administrador; el pooler solo se usó para guardia, barrera y observación.
+
+Al concluir se desactivó el motor, se archivaron lógicamente los dos eventos
+sintéticos (`61c7e0e7-8866-49fb-894b-b70b57dc4df0` y
+`465ef86d-2d1a-47a7-bfa9-1737cfc10907`, `verified=false`) y se retiró la
+protección. La auditoría y los fixtures se conservaron. Se comprobó MANUAL,
+apagado, fuentes vacías, cero eventos sintéticos activos y ausencia del guard.
+Excluyendo los cuatro fixtures B.3 y los dos eventos sintéticos, los conteos y
+huellas de los 218 candidatos, 216 observaciones, 3 verificaciones, 63 vínculos
+y 23 eventos preexistentes coinciden exactamente con la línea base anterior.
+El artefacto privado `b3-fixtures-ptsGvfxB/same-candidate.json` registra IDs,
+esperas, resultados, tiempos de respuesta y auditoría; no contiene tokens.
+
+Esto cubre A y el reintento idempotente G para ambas fichas, pero aún no prueba
+la interrupción real ni los escenarios B, C, D, E, F y H. B.3 permanece abierta.
+
+### B.3: manual, apagado, fuente y edición concurrentes
+
+Se repitió dos veces la carrera manual/automática para una misma candidata:
+en una publicó el motor y el intento manual fue rechazado; en la otra publicó
+el administrador y el motor bloqueó su intento. Se observó solapamiento de
+dos sesiones y quedó un único evento sintético por función. Las pruebas de
+apagado y desautorización de fuente pasaron dos repeticiones cada una; después
+de confirmar cada cambio, una nueva solicitud quedó bloqueada por la nueva
+configuración. Una prueba anterior del apagado alcanzó el `statement_timeout`
+de PostgREST porque la barrera duraba 12 segundos: se conservó su artefacto
+`disable-timeout.json` y se redujo la barrera a 7 segundos antes de repetir.
+
+La prueba editorial pasó dos órdenes con sesiones solapadas. Si la edición se
+confirmó primero, las notas quedaron íntegramente conservadas; si la publicación
+se confirmó primero, el UPDATE administrativo afectó cero filas porque la
+candidata dejó de estar pendiente. La acción del panel comprueba la ausencia de
+fila y comunica que no se pudo guardar, por lo que no se presentó como edición
+guardada ni se sobrescribieron notas. La primera interpretación del test había
+tratado ese rechazo como fallo; se conservó `editorial-first-attempt.json`.
+Los eventos sintéticos generados quedaron archivados y no verificados; no se
+eliminaron auditorías. Los artefactos `manual-race.json`, `disable.json`,
+`deauthorize.json` y `editorial-20261203.json` permanecen en el directorio
+privado `b3-fixtures-ptsGvfxB`.
+
+La sesión se reanudó el 3 de diciembre; las dos verificaciones sintéticas del
+inventario 008 habían vencido y fueron renovadas con el JWT técnico, sin
+atestación anual adicional. Su nuevo inventario es
+`b3-fixtures-ptsGvfxB/inventory-008-refresh-20261203.json`. A esta altura,
+staging contiene 234 candidatas, 232 observaciones, 21 verificaciones y 79
+vínculos: los incrementos corresponden a fixtures B.3 y dos renovaciones
+sintéticas, no a cambios de los registros reales. La huella editorial de las
+178 candidatas reales seguía coincidiendo. El guard se retiró, MANUAL sigue
+activo, el interruptor apagado y no hay fuentes autorizadas. Faltan las pruebas
+de dos candidatas de una misma función, interrupción real y concurrencia con
+históricos; B.3 continúa abierta.
+
+### B.3: cierre de concurrencia en staging (3 de diciembre)
+
+Se ejecutaron dos carreras adicionales de dos candidatas que representan la
+misma función: una solicitud manual con revisión explícita frente a una
+automática. En cada pareja hubo dos sesiones simultáneas y exactamente una
+publicación sintética; el motor dejó la otra en revisión o bloqueada. Esta
+prueba no pretende demostrar que dos solicitudes automáticas publiquen una
+función ambigua: el motor las mantiene conservadoramente en revisión.
+Artefactos privados: `duplicate-race-001.json` y `duplicate-race-002.json`.
+
+Se probó dos veces una interrupción HTTP real tras observar la solicitud en
+espera del cerrojo. Al reintentar el mismo `run_id`, el servidor devolvió el
+mismo evento con `idempotent=true`, una sola decisión y una sola publicación
+por candidata. Una de las dos observaciones tenía año inferido sin atestación
+anual. Las publicaciones sintéticas `3aabcac2-051b-4f6c-9be6-803fed1ae2d1`
+y `3bc14b08-ca2-4d1c-8d47-0483cf355696` se archivaron y desverificaron.
+Inventario privado `inventory-interruption-20261203.json`; artefacto
+`interruption-20261203.json`. Esta interrupción ocurrió mientras la operación
+esperaba el cerrojo; no cubre todas las posibles fallas de red o procesos.
+
+Se insertaron exclusivamente para la prueba dos eventos sintéticos archivados y
+no verificados: `14c9421f-54c1-47ae-a05b-6f10e408572c` (misma función) y
+`dff2ad98-6df5-433d-b44d-70bd50d901c0` (URL reutilizada, año anterior).
+Dos solicitudes simultáneas para cada candidata no reactivaron ninguno: el
+primer par quedó bloqueado por historial y el segundo en revisión por identidad
+e historial ambiguos. Artefacto privado `historical-20261203.json`. Todos los
+fixtures y eventos sintéticos B.3 deben excluirse de producción; se conserva
+la auditoría y no se han eliminado registros.
+
+Al finalizar se comprobó `MANUAL`, interruptor apagado, fuentes `{}`, cero
+eventos sintéticos activos, guard temporal y sus triggers retirados. Las 178
+candidatas de referencia mantienen íntegros sus 15 campos y la huella SHA-256
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+Comparados individualmente con la instantánea previa, permanecen idénticos
+218 candidatos, 216 observaciones, 3 verificaciones, 63 vínculos, 2 enlaces
+verificados y 1 evidencia anual; ninguno falta. Excluidos los fixtures B.3,
+los 23 eventos previos conservan su huella
+`7150455b08fe6e0ee212b1ee428027a3`. Hay 240 candidatas y 39 eventos en total;
+los incrementos son sintéticos, con auditoría adicional esperada. No se ha
+habilitado publicación real ni modificado producción.
+
+Validaciones: 93 pruebas unitarias; integración PostgreSQL local con guard,
+permisos y concurrencia; ESLint; TypeScript; build Webpack; actionlint 1.7.12;
+y `git diff --check`. La primera ejecución de actionlint no estaba en PATH;
+se utilizó temporalmente el binario oficial sin añadir dependencias al proyecto.
+Se cierra exclusivamente B.3; la recuperación mediante migración compensatoria
+requiere autorización separada y la entrega B completa sigue abierta.

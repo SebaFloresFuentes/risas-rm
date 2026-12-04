@@ -430,6 +430,18 @@ try {
     if(check.stdout.trim()!=='t|f')throw new Error('Reaplicación o permisos inválidos');
     console.log('Restauración local de ambas funciones respaldadas y reaplicación de migración superadas.');
   }
+  if(process.env.RADARRISAS_TEST_B3_GUARD==='true'){
+    applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
+    applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-test.sql',root),'utf8'));
+    const guardedId='bbbbbbbb-0000-4000-8000-000000000003';
+    setupAutomaticRace(guardedId,'qa-sandbox-guard-rpc','QA Guard Race');
+    applySql(`update public.event_candidates set editorial_notes='SYNTHETIC STAGING FIXTURE — NEVER TRANSFER TO PRODUCTION' where id='${guardedId}'; insert into private.radarrisas_b3_synthetic_allowlist select id,source_record_id,source_url from public.event_candidates where id='${guardedId}'; update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}';`);
+    const guarded=await Promise.all([1,2].map(()=>executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${guardedId}',gen_random_uuid());`)));
+    if(guarded.some(r=>r.code!==0) || guarded.filter(r=>r.stdout.includes('"status": "published"')).length!==1)throw new Error('Carrera de RPC bajo guardia no produjo una publicación');
+    applySql(`update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}'; update public.events set verified=false,archived_at=now() where source_url='https://ticketplus.cl/events/qa-sandbox-guard-rpc';`);
+    applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-remove.sql',root),'utf8'));
+    console.log('Guardia B.3: aislamiento y permisos locales superados.');
+  }
 
   console.log("Supabase integration: all local database assertions passed.");
   console.log("Concurrent approvals: exactly one publication succeeded.");
