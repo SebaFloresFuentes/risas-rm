@@ -3,21 +3,30 @@
 export async function coordinateAssociated({pairs, enabled, verify, publish, save}) {
   const results=[];
   for(const pair of pairs) {
+    if(enabled) { results.push({...pair,status:'verification_in_flight'}); await save(results); }
     let verification;
     try { verification=await verify(pair); }
-    catch { results.push({...pair,status:'verification_error'}); await save(results); continue; }
+    catch {
+      if(enabled) results[results.length-1]={...pair,status:'verification_outcome_unknown'};
+      else results.push({...pair,status:'verification_error'});
+      await save(results); continue;
+    }
     if(verification.observationId!==pair.observationId || verification.dryRun===enabled || !['verified','mismatch','unavailable'].includes(verification.result)) {
-      results.push({...pair,status:'invalid_verification_result'}); await save(results); continue;
+      if(enabled) results[results.length-1]={...pair,status:'invalid_verification_result'};
+      else results.push({...pair,status:'invalid_verification_result'});
+      await save(results); continue;
     }
     if(!enabled || verification.result!=='verified') {
-      results.push({...pair,status:enabled?'review':'dry_run',verification:verification.result}); await save(results); continue;
+      if(enabled) results[results.length-1]={...pair,status:'review',verification:verification.result};
+      else results.push({...pair,status:'dry_run',verification:verification.result});
+      await save(results); continue;
     }
     // Persist intent before the write: process death can leave an unknown
     // outcome, which must be reconciled against the database before retrying.
     if (!verification.verificationId) {
-      results.push({...pair,status:'invalid_verification_result'}); await save(results); continue;
+      results[results.length-1]={...pair,status:'invalid_verification_result'}; await save(results); continue;
     }
-    results.push({...pair,verificationId:verification.verificationId,status:'publication_in_flight'});
+    results[results.length-1]={...pair,verificationId:verification.verificationId,status:'publication_in_flight'};
     await save(results);
     let decision;
     try { decision=await publish(pair,verification); }

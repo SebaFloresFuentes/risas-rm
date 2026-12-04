@@ -6,7 +6,7 @@ test('verificación no concluyente o manipulada nunca invoca publicación',async
   const pairs=[{observationId:'one',candidateId:'a'},{observationId:'two',candidateId:'b'}];
   let calls=0,saves=0;
   const result=await coordinateAssociated({pairs,enabled:true,verify:async p=>p.observationId==='one'?{observationId:'other',result:'verified',dryRun:false}:{observationId:'two',result:'unavailable',dryRun:false},publish:async()=>{calls++;},save:async()=>{saves++;}});
-  assert.equal(calls,0);assert.equal(saves,2);
+  assert.equal(calls,0);assert.equal(saves,4);
   assert.deepEqual(result.map(r=>r.status),['invalid_verification_result','review']);
 });
 
@@ -32,6 +32,13 @@ test('reconciliación conserva incertidumbre ante error o vínculo distinto',asy
   assert.equal(failed[0].status,'publication_outcome_unknown');
   const conflict=await reconcileAssociated({runId:'r',results:failed,lookup:async()=>({status:'binding_conflict'}),save:async()=>{}});
   assert.equal(conflict[0].reconciliation,'binding_conflict');assert.equal(conflict[0].status,'publication_outcome_unknown');
+});
+
+test('verificación interrumpida se conserva como resultado incierto y no publica',async()=>{
+  const checkpoints=[];let publications=0;
+  const result=await coordinateAssociated({pairs:[{candidateId:'c',observationId:'o'}],enabled:true,verify:async()=>{throw new Error('respuesta perdida');},publish:async()=>{publications++;},save:async entries=>{checkpoints.push(entries.at(-1).status);}});
+  assert.deepEqual(checkpoints,['verification_in_flight','verification_outcome_unknown']);
+  assert.equal(result[0].status,'verification_outcome_unknown');assert.equal(publications,0);
 });
 
 test('resultado incierto no se repite y no detiene el siguiente candidato',async()=>{

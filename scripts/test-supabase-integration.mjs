@@ -7,7 +7,7 @@ import { structuredEvidence } from './lib/structured-evidence.mjs';
 import { compareClubListing } from './lib/independent-source-verifier.mjs';
 import { normalizeEventUrl } from './lib/event-normalization.mjs';
 import { selectVerificationBatch } from './lib/pipeline-run.mjs';
-import { coordinateAssociated } from './lib/associated-coordinator.mjs';
+import { coordinateAssociated, reconcileAssociated } from './lib/associated-coordinator.mjs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { fetchJson } from './lib/http-client.mjs';
@@ -390,6 +390,13 @@ try {
     if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
       // The response is deliberately delayed after the write but before commit.
       // A concurrent reader must not infer rollback from an invisible decision.
+      const runId='77777777-0000-4000-8000-000000000040';
+      let snapshots=0,lookups=0;
+      const lookup=async()=>{lookups++;const response=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','${runId}');`);if(response.code!==0)throw new Error('reconciliation query');return JSON.parse(response.stdout.trim().split('\n').at(-1));};
+      const save=async()=>{snapshots++;};
+      const checkpoint=[{candidateId:id,observationId:obs,verificationId:verification,status:'publication_in_flight'}];
+      const before=await reconcileAssociated({runId,results:checkpoint,lookup,save});
+      if(before[0].status!=='publication_outcome_unknown')throw new Error('Ausencia previa dejó de ser incierta');
       const pending=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); select pg_sleep(2); commit;`);
       let held=false;
       for(let attempt=0;attempt<30;attempt++){
@@ -399,8 +406,14 @@ try {
       if(!held)throw new Error('No se observó transacción en vuelo');
       const during=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
       if(during.code!==0 || !during.stdout.includes('"status": "unknown"'))throw new Error('Transacción en vuelo declarada resuelta');
+      const unresolved=await reconcileAssociated({runId,results:before,lookup,save});
+      if(unresolved[0].status!=='publication_outcome_unknown')throw new Error('Se asumió resuelta una solicitud en vuelo');
       const committed=await pending;
       if(committed.code!==0 || !committed.stdout.includes('"status": "published"'))throw new Error('Transacción de publicación no confirmó');
+      const recovered=await reconcileAssociated({runId,results:unresolved,lookup,save});
+      if(recovered[0].status!=='published' || recovered[0].reconciled!==true)throw new Error('No se reconcilió respuesta perdida');
+      const repeated=await reconcileAssociated({runId,results:recovered,lookup,save});
+      if(repeated[0].decisionId!==recovered[0].decisionId || lookups!==3 || snapshots!==3)throw new Error('Reconciliación no idempotente');
     }
     const result=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
     if(result.code!==0 || !result.stdout.includes('"status": "published"'))throw new Error(`Publicación vinculada falló: ${result.stderr} ${result.stdout}`);

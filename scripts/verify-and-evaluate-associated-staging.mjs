@@ -30,7 +30,7 @@ if (enabled) {
 }
 async function save() {
   const tmp=new URL('../data/verifier-pipeline-current.json.tmp',import.meta.url);
-  await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>!['publication_in_flight','publication_outcome_unknown','verification_error','invalid_verification_result'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
+  await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>!['verification_in_flight','verification_outcome_unknown','publication_in_flight','publication_outcome_unknown','verification_error','invalid_verification_result'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
   await rename(tmp,stateUrl);
 }
 if (enabled) await save();
@@ -53,5 +53,5 @@ results=await coordinateAssociated({pairs,enabled,save:async current=>{results=c
     return decision;
 }});
 console.log(JSON.stringify({runId:input.runId,writeEnabled:enabled,processed:results.length,unknown:results.filter(r=>r.status==='publication_outcome_unknown').length}));
-if(results.some(r=>['verification_error','invalid_verification_result','publication_outcome_unknown'].includes(r.status)))process.exitCode=1;
+if(results.some(r=>['verification_in_flight','verification_outcome_unknown','verification_error','invalid_verification_result','publication_outcome_unknown'].includes(r.status)))process.exitCode=1;
 } finally { await lock.close(); await unlink(lockUrl); }

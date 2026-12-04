@@ -2527,3 +2527,17 @@ representativas. Sigue pendiente comprobar todas las rutas y deadlocks.
 La prueba de coordinación integrada y sus escenarios restantes, workflows y
 recuperación completa continúan pendientes. El motor de staging no se modificó;
 el incidente OAuth sigue abierto. C.2 no se declara cerrada.
+
+La prueba local posterior conectó `reconcileAssociated` con la RPC 011 real:
+antes de enviar y mientras la transacción seguía sin confirmar obtuvo unknown;
+tras el commit recuperó la decisión publicada y una nueva reconciliación no
+repitió consulta ni escritura. Es una prueba de transacciones y callbacks en
+un mismo arnés, no una caída real de proceso ni una validación de los puntos
+de entrada operativos. La reanudación integral aún está pendiente.
+
+El coordinador registra además `verification_in_flight` antes de llamar al
+verificador y `verification_outcome_unknown` si falla o se pierde la respuesta;
+no publica ni marca completo el checkpoint en ese caso. Las pruebas unitarias
+comprueban que se guarda la intención antes de la llamada y que un fallo de
+checkpoint impide el envío. La reconciliación de verificaciones persistidas y
+el reinicio de lotes todavía no están implementados.
