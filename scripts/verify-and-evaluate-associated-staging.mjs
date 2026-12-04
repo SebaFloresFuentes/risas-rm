@@ -30,7 +30,7 @@ if (enabled) {
 }
 async function save() {
   const tmp=new URL('../data/verifier-pipeline-current.json.tmp',import.meta.url);
-  await writeFile(tmp,JSON.stringify({runId:input.runId,complete:results.length===pairs.length && results.every(r=>!['publication_in_flight','publication_outcome_unknown','verification_error','invalid_verification_result'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
+  await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>!['publication_in_flight','publication_outcome_unknown','verification_error','invalid_verification_result'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
   await rename(tmp,stateUrl);
 }
 if (enabled) await save();

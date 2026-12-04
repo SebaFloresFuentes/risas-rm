@@ -152,6 +152,7 @@ try {
       applySql(await readFile(new URL('supabase/tests/database/dynamic-source-association.sql', root), 'utf8'));
       if (process.env.RADARRISAS_TEST_BOUND_VERIFICATION === 'true') {
         applySql(await readFile(new URL('supabase/migrations/202612010010_publish_bound_verification.sql', root), 'utf8'));
+        if(process.env.RADARRISAS_TEST_RECONCILIATION==='true')applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
         for (const role of ['anon','authenticated','radarrisas_automation']) {
           const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
           if (allowed.stdout.trim()!=='f') throw new Error(`Acceso indebido a publicación vinculada: ${role}`);
@@ -359,6 +360,14 @@ try {
     const bound=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${id}'`]).stdout.trim().split('|');
     if(bound.length!==2)throw new Error('Faltan identificadores de fixture vinculado');
     const [obs,verification]=bound;
+    if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
+      const absent=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
+      if(absent.code!==0 || !absent.stdout.includes('"status": "unknown"'))throw new Error('Ausencia se consideró certeza');
+      for(const role of ['anon','authenticated','radarrisas_automation']){
+        const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_reconcile_publication_v1(uuid,uuid,uuid,uuid)','execute')`]);
+        if(allowed.stdout.trim()!=='f')throw new Error('Permiso indebido de reconciliación');
+      }
+    }
     for(const [c,o,v] of [[id,'77777777-0000-4000-8000-000000000042',verification],[id,obs,'77777777-0000-4000-8000-000000000043'],['77777777-0000-4000-8000-000000000044',obs,verification]]) {
       const denied=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${c}','${o}','${v}',gen_random_uuid());`);
       if(denied.code===0 || !denied.stderr.includes('Vinculación o verificación no válida'))throw new Error('Aceptó una vinculación manipulada');
@@ -378,12 +387,32 @@ try {
     applySql(`update public.event_source_verifications v set observation_hash=o.payload_hash from public.event_evidence_observations o where v.id='${verification}' and o.id=v.observation_id`);
     const noEvents=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select count(*) from public.events where comedian='QA Bound Guard'`]);
     if(noEvents.stdout.trim()!=='0')throw new Error('Los rechazos crearon un evento');
+    if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
+      // The response is deliberately delayed after the write but before commit.
+      // A concurrent reader must not infer rollback from an invisible decision.
+      const pending=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); select pg_sleep(2); commit;`);
+      let held=false;
+      for(let attempt=0;attempt<30;attempt++){
+        const state=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='ShareLock' and granted"]);
+        if(Number(state.stdout.trim())>0){held=true;break;}await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      if(!held)throw new Error('No se observó transacción en vuelo');
+      const during=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
+      if(during.code!==0 || !during.stdout.includes('"status": "unknown"'))throw new Error('Transacción en vuelo declarada resuelta');
+      const committed=await pending;
+      if(committed.code!==0 || !committed.stdout.includes('"status": "published"'))throw new Error('Transacción de publicación no confirmó');
+    }
     const result=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
     if(result.code!==0 || !result.stdout.includes('"status": "published"'))throw new Error(`Publicación vinculada falló: ${result.stderr} ${result.stdout}`);
     const again=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
     if(again.code!==0 || !again.stdout.includes('"idempotent": true'))throw new Error('Publicación vinculada no idempotente');
     const audit=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select (select count(*) from public.events where comedian='QA Bound Guard'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${id}' and run_id='77777777-0000-4000-8000-000000000040' and result='published')`]);
     if(audit.stdout.trim()!=='1|1')throw new Error('Publicación o auditoría duplicada');
+    if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
+      const settled=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
+      const wrong=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','77777777-0000-4000-8000-000000000042','${verification}','77777777-0000-4000-8000-000000000040');`);
+      if(settled.code!==0 || !settled.stdout.includes('"status": "confirmed"') || !settled.stdout.includes('"result": "published"') || wrong.code!==0 || !wrong.stdout.includes('"status": "binding_conflict"'))throw new Error('Reconciliación incorrecta');
+    }
     if(process.env.RADARRISAS_TEST_BOUND_LOCKS==='true'){
       // Hold the actual RPC's transaction open and measure an independent writer.
       const holder=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); select pg_sleep(2); commit;`);
@@ -394,13 +423,13 @@ try {
         await new Promise(resolve=>setTimeout(resolve,50));
       }
       if(!held)throw new Error('No se observó el bloqueo de la RPC');
-      const started=Date.now();
-      const writer=executeAsync("update public.event_source_verifications set result=result where false;");
+      const operations={verification:"update public.event_source_verifications set result=result where false;",association:"update public.event_evidence_links set relation=relation where false;",observation:"update public.event_evidence_observations set source=source where false;",editorial:"update public.event_candidates set editorial_notes=editorial_notes where false;",commercial:"update public.events set sold_out=sold_out where false;",configuration:"select pg_advisory_xact_lock(19771024);"};
+      const running=Object.entries(operations).map(async([name,sql])=>{const started=Date.now(),result=await executeAsync(sql);return {name,elapsed:Date.now()-started,code:result.code};});
       await new Promise(resolve=>setTimeout(resolve,200));
       const waiting=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='RowExclusiveLock' and not granted"]);
-      const finished=await writer, elapsed=Date.now()-started, hold=await holder;
-      if(Number(waiting.stdout.trim())<1 || finished.code!==0 || hold.code!==0 || elapsed<500)throw new Error('La espera concurrente no fue observada correctamente');
-      console.log(`Bound publication locks: verification writer waited ${elapsed} ms while RPC transaction remained open`);
+      const timings=await Promise.all(running), hold=await holder, verificationWait=timings.find(x=>x.name==='verification');
+      if(Number(waiting.stdout.trim())<1 || timings.some(x=>x.code!==0) || hold.code!==0 || verificationWait.elapsed<500)throw new Error('La espera concurrente no fue observada correctamente');
+      console.log(`Bound publication concurrency (held ~2s): ${JSON.stringify(timings)}`);
       for(const volume of [250,1000,5000]){
         const bench=await executeAsync(`begin; insert into public.event_candidates(comedian,show,event_date,event_time,venue,comuna) select 'Load fixture '||n,'Synthetic fixture '||n,current_date+90,'19:00','Synthetic venue','Providencia' from generate_series(1,${volume}) n; ${autoClaims} do $$ declare t timestamptz:=clock_timestamp(); r jsonb; begin r:=public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); raise notice 'bound_replay_ms=%',extract(epoch from clock_timestamp()-t)*1000; end $$; rollback;`);
         if(bench.code!==0)throw new Error(`Medición local falló: ${bench.stderr}`);

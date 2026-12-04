@@ -2496,3 +2496,34 @@ no se debe interpretar como validación completa de concurrencia. La prueba
 local completa pasó con una publicación sintética y reingesta idempotente.
 Las migraciones siguen únicamente locales, el incidente OAuth continúa abierto
 y no hubo escrituras en staging.
+
+### C.2: reconciliación inicial local y alcance de locks
+
+La migración local `202612010011_reconcile_publication.sql` añade una lectura
+restringida al verificador que consulta la decisión por candidata y run y
+comprueba que sus identificadores de observación y verificación coincidan con
+el contexto de auditoría. Devuelve `unknown` cuando no hay decisión visible;
+esto no afirma que la solicitud original haya terminado ni autoriza reenvío.
+El checkpoint conserva ahora el identificador de verificación antes del
+intento. `reconcileAssociated` no publica y admite consultas repetidas; el
+script de reconciliación de staging está preparado pero no se ejecutó y 011
+no se aplicó remotamente.
+
+En PostgreSQL local una sesión publicó y mantuvo la transacción sin confirmar;
+una segunda vio `unknown`. Tras confirmar, la consulta encontró la decisión y
+una reejecución con la misma identidad no duplicó evento ni auditoría. También
+se rechazó una vinculación distinta y se comprobaron permisos. Esto no cubre
+todavía la caída y el reinicio completos del proceso ni solicitudes demoradas
+que lleguen después de la lectura.
+
+Con `010` manteniendo una transacción abierta artificialmente durante 2 s,
+sentencias `UPDATE ... WHERE false` en sesiones separadas esperaron 1935 ms en
+verificaciones y 1933 ms en enlaces; el advisory lock de configuración esperó
+1929 ms. Las sentencias sin filas afectadas sobre observaciones, candidatas y
+eventos tardaron 79, 78 y 80 ms respectivamente. Son pruebas de conflictos de
+bloqueo de tabla, no operaciones comerciales o editoriales reales ni muestras
+representativas. Sigue pendiente comprobar todas las rutas y deadlocks.
+
+La prueba de coordinación integrada y sus escenarios restantes, workflows y
+recuperación completa continúan pendientes. El motor de staging no se modificó;
+el incidente OAuth sigue abierto. C.2 no se declara cerrada.
