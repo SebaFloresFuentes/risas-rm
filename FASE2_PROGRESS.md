@@ -2535,6 +2535,24 @@ repitió consulta ni escritura. Es una prueba de transacciones y callbacks en
 un mismo arnés, no una caída real de proceso ni una validación de los puntos
 de entrada operativos. La reanudación integral aún está pendiente.
 
+Se preparó localmente `202612010012_reconcile_verification.sql`. El
+coordinador asigna y guarda un identificador de operación antes de verificar;
+la nueva RPC consulta esa operación y observación para la misma identidad
+verificadora, devuelve unknown si no es visible y no publica. Una verificación
+recuperada queda en revisión porque las atestaciones posteriores podrían no
+haberse guardado. Se añadieron esperas exponenciales acotadas y señal de
+incertidumbre persistente, sin forzar decisión. `resumeAssociated` mantiene
+operaciones inciertas y permite procesar candidatas sin entrada previa.
+
+Una prueba con SIGKILL y proceso nuevo verificó checkpoint y continuidad con
+consulta de estado simulada; por separado, dos sesiones PostgreSQL comprobaron
+unknown mientras una verificación estaba sin confirmar y confirmed tras
+commit. No se ha probado todavía SIGKILL contra PostgreSQL real ni enlazado la
+reanudación al punto de entrada operativo. Mientras 010 retenía locks, la RPC
+011 de solo lectura respondió en 97 ms en una observación local; no demuestra
+capacidad ni ausencia general de contención. Migraciones 011 y 012 no fueron
+aplicadas en staging.
+
 El coordinador registra además `verification_in_flight` antes de llamar al
 verificador y `verification_outcome_unknown` si falla o se pierde la respuesta;
 no publica ni marca completo el checkpoint en ese caso. Las pruebas unitarias

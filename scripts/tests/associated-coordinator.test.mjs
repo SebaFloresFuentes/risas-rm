@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coordinateAssociated, reconcileAssociated } from '../lib/associated-coordinator.mjs';
+import { coordinateAssociated, reconcileAssociated, reconcileVerifications, resumeAssociated } from '../lib/associated-coordinator.mjs';
 
 test('verificación no concluyente o manipulada nunca invoca publicación',async()=>{
   const pairs=[{observationId:'one',candidateId:'a'},{observationId:'two',candidateId:'b'}];
@@ -12,7 +12,7 @@ test('verificación no concluyente o manipulada nunca invoca publicación',async
 
 test('reconciliación repetida confirma solo decisiones persistidas y nunca reenvía',async()=>{
   let reads=0,saves=0;const row={candidateId:'c',observationId:'o',verificationId:'v',status:'publication_in_flight'};
-  const first=await reconcileAssociated({runId:'r',results:[row],lookup:async()=>{reads++;return {status:'unknown'};},save:async()=>{saves++;}});
+  const first=await reconcileAssociated({runId:'r',results:[row],baseDelayMs:0,lookup:async()=>{reads++;return {status:'unknown'};},save:async()=>{saves++;}});
   assert.equal(first[0].status,'publication_outcome_unknown');
   const second=await reconcileAssociated({runId:'r',results:first,lookup:async()=>{reads++;return {status:'confirmed',result:'published',decision_id:'d',event_id:'e'};},save:async()=>{saves++;}});
   assert.equal(second[0].status,'published');assert.equal(second[0].reconciled,true);
@@ -28,7 +28,7 @@ test('no envía publicación si no se pudo guardar intención',async()=>{
 
 test('reconciliación conserva incertidumbre ante error o vínculo distinto',async()=>{
   const row={candidateId:'c',observationId:'o',verificationId:'v',status:'publication_in_flight'};
-  const failed=await reconcileAssociated({runId:'r',results:[row],lookup:async()=>{throw new Error('sin red');},save:async()=>{}});
+  const failed=await reconcileAssociated({runId:'r',results:[row],baseDelayMs:0,lookup:async()=>{throw new Error('sin red');},save:async()=>{}});
   assert.equal(failed[0].status,'publication_outcome_unknown');
   const conflict=await reconcileAssociated({runId:'r',results:failed,lookup:async()=>({status:'binding_conflict'}),save:async()=>{}});
   assert.equal(conflict[0].reconciliation,'binding_conflict');assert.equal(conflict[0].status,'publication_outcome_unknown');
@@ -39,6 +39,35 @@ test('verificación interrumpida se conserva como resultado incierto y no public
   const result=await coordinateAssociated({pairs:[{candidateId:'c',observationId:'o'}],enabled:true,verify:async()=>{throw new Error('respuesta perdida');},publish:async()=>{publications++;},save:async entries=>{checkpoints.push(entries.at(-1).status);}});
   assert.deepEqual(checkpoints,['verification_in_flight','verification_outcome_unknown']);
   assert.equal(result[0].status,'verification_outcome_unknown');assert.equal(publications,0);
+});
+
+test('reconciliar verificación usa operación persistida y no autoriza publicación',async()=>{
+  const before={candidateId:'c',observationId:'o',verificationRunId:'r',status:'verification_in_flight'};
+  const unknown=await reconcileVerifications({results:[before],baseDelayMs:0,lookup:async()=>({status:'unknown'}),save:async()=>{}});
+  assert.equal(unknown[0].status,'verification_outcome_unknown');
+  const resolved=await reconcileVerifications({results:unknown,lookup:async x=>{assert.equal(x.verificationRunId,'r');return {status:'confirmed',verification_id:'v',result:'verified'};},save:async()=>{}});
+  assert.equal(resolved[0].status,'verification_confirmed_review');assert.equal(resolved[0].verificationId,'v');
+  const replay=await reconcileVerifications({results:resolved,lookup:async()=>{throw new Error('no reconsultar');},save:async()=>{throw new Error('no guardar');}});
+  assert.deepEqual(replay,resolved);
+});
+
+test('reanudación conserva incertidumbre y procesa candidatas independientes',async()=>{
+  const pairs=[{candidateId:'a',observationId:'1'},{candidateId:'b',observationId:'2'}];let sends=0;
+  const results=[{...pairs[0],verificationRunId:'v1',status:'verification_outcome_unknown'}];
+  const resumed=await resumeAssociated({runId:'run',pairs,results,lookupPublication:async()=>({status:'unknown'}),lookupVerification:async()=>({status:'unknown'}),verify:async p=>({observationId:p.observationId,verificationId:'v2',dryRun:false,result:'verified'}),publish:async p=>{sends++;assert.equal(p.candidateId,'b');return {status:'blocked'};},save:async()=>{}});
+  assert.deepEqual(resumed.map(r=>r.status),['verification_outcome_unknown','blocked']);assert.equal(sends,1);
+  await assert.rejects(resumeAssociated({runId:'run',pairs,results:[{candidateId:'x',observationId:'9'}],lookupPublication:async()=>{},lookupVerification:async()=>{},verify:async()=>{},publish:async()=>{},save:async()=>{}}),/no corresponde/);
+});
+
+test('reconciliación aplica espera moderada y señala incertidumbre persistente sin cerrar',async()=>{
+  let reads=0, time=Date.parse('2026-12-04T00:00:00Z');
+  const input=[{candidateId:'c',observationId:'o',verificationId:'v',status:'publication_in_flight'}];
+  const args={runId:'r',lookup:async()=>{reads++;return {status:'unknown'};},save:async()=>{},now:()=>new Date(time)};
+  const first=await reconcileAssociated({...args,results:input});
+  const early=await reconcileAssociated({...args,results:first});assert.equal(reads,1);assert.deepEqual(early,first);
+  time+=86400001;
+  const later=await reconcileAssociated({...args,results:early});
+  assert.equal(reads,2);assert.equal(later[0].persistentUncertainty,true);assert.equal(later[0].status,'publication_outcome_unknown');
 });
 
 test('resultado incierto no se repite y no detiene el siguiente candidato',async()=>{

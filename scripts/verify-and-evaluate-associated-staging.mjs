@@ -35,7 +35,7 @@ async function save() {
 }
 if (enabled) await save();
 results=await coordinateAssociated({pairs,enabled,save:async current=>{results=current;await save();},verify:async pair=>{
-  const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,pair.observationId],{encoding:'utf8',timeout:60000,maxBuffer:128000,env:{...process.env,RADARRISAS_VERIFIER_WRITE_ENABLED:enabled?'true':'false'}});
+  const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,pair.observationId],{encoding:'utf8',timeout:60000,maxBuffer:128000,env:{...process.env,RADARRISAS_VERIFIER_WRITE_ENABLED:enabled?'true':'false',...(pair.verificationRunId?{RADARRISAS_VERIFICATION_RUN_ID:pair.verificationRunId}:{})}});
   if (child.status!==0) throw new Error('Error de verificación');
   return JSON.parse(child.stdout);
 },publish:async (pair,verification)=>{

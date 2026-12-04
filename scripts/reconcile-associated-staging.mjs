@@ -1,5 +1,5 @@
 import { readFile, writeFile, rename, open, unlink } from 'node:fs/promises';
-import { reconcileAssociated } from './lib/associated-coordinator.mjs';
+import { reconcileAssociated, reconcileVerifications } from './lib/associated-coordinator.mjs';
 
 // Read-only against the database; modifies only its local protected checkpoint.
 const project='stckxqupsgcaifpwpshv', base=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,13 +16,18 @@ try {
  const claims=JSON.parse(Buffer.from(session.access_token.split('.')[1],'base64url'));
  if(claims.role!=='radarrisas_verifier' || claims.sub!==subject || !Number.isFinite(Number(claims.exp)) || claims.exp<=Date.now()/1000+30)throw new Error('Identidad incorrecta');
  const save=async results=>{
-  state.results=results;state.complete=results.length===state.expectedCount && results.every(r=>['published','review','blocked','dry_run'].includes(r.status));
+  state.results=results;state.complete=results.length===state.expectedCount && results.every(r=>['published','review','blocked','dry_run','verification_confirmed_review'].includes(r.status));
   await writeFile(tmp,JSON.stringify(state)+'\n',{mode:0o600});await rename(tmp,file);
  };
- const results=await reconcileAssociated({runId:state.runId,results:state.results,save,lookup:async row=>{
+ const verified=await reconcileVerifications({results:state.results,save,lookup:async row=>{
+  if(!uuid.test(row.observationId??'') || !uuid.test(row.verificationRunId??''))throw new Error('Vínculo inválido');
+  const r=await fetch(`${base}/rest/v1/rpc/radarrisas_reconcile_verification_v1`,{method:'POST',headers:{apikey:key,authorization:`Bearer ${session.access_token}`,'content-type':'application/json'},body:JSON.stringify({p_observation_id:row.observationId,p_run_id:row.verificationRunId}),signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error('Consulta fallida');return r.json();
+ }});
+ const results=await reconcileAssociated({runId:state.runId,results:verified,save,lookup:async row=>{
   if(![row.runId,row.candidateId,row.observationId,row.verificationId].every(v=>uuid.test(v??'')))throw new Error('Vínculo inválido');
   const r=await fetch(`${base}/rest/v1/rpc/radarrisas_reconcile_publication_v1`,{method:'POST',headers:{apikey:key,authorization:`Bearer ${session.access_token}`,'content-type':'application/json'},body:JSON.stringify({p_run_id:row.runId,p_candidate_id:row.candidateId,p_observation_id:row.observationId,p_verification_id:row.verificationId}),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('Consulta fallida');return r.json();
  }});
- console.log(JSON.stringify({runId:state.runId,confirmed:results.filter(r=>r.reconciled===true).length,unknown:results.filter(r=>r.status==='publication_outcome_unknown').length}));
+ console.log(JSON.stringify({runId:state.runId,confirmed:results.filter(r=>r.reconciled===true).length,verificationReview:results.filter(r=>r.status==='verification_confirmed_review').length,unknown:results.filter(r=>['publication_outcome_unknown','verification_outcome_unknown'].includes(r.status)).length,persistentUncertainty:results.filter(r=>r.persistentUncertainty===true && ['publication_outcome_unknown','verification_outcome_unknown'].includes(r.status)).length}));
 } finally {await lock.close();await unlink(lockPath);}

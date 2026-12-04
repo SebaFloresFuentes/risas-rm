@@ -152,7 +152,10 @@ try {
       applySql(await readFile(new URL('supabase/tests/database/dynamic-source-association.sql', root), 'utf8'));
       if (process.env.RADARRISAS_TEST_BOUND_VERIFICATION === 'true') {
         applySql(await readFile(new URL('supabase/migrations/202612010010_publish_bound_verification.sql', root), 'utf8'));
-        if(process.env.RADARRISAS_TEST_RECONCILIATION==='true')applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
+        if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
+          applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
+          applySql(await readFile(new URL('supabase/migrations/202612010012_reconcile_verification.sql',root),'utf8'));
+        }
         for (const role of ['anon','authenticated','radarrisas_automation']) {
           const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
           if (allowed.stdout.trim()!=='f') throw new Error(`Acceso indebido a publicación vinculada: ${role}`);
@@ -327,7 +330,7 @@ try {
       const second=await fetchJson(fixtureUrl,{retries:0,timeoutMs:1000});
       const compared=compareClubListing(storedObservation,second.json);
       if(compared.result!=='verified')return {observationId:pair.observationId,result:compared.result,dryRun:false};
-      const verification={observation_id:pair.observationId,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:observation.source_url,verifier_version:'local-e2e',result:compared.result,attributes:compared.attributes,conflicts:compared.conflicts};
+      const verification={observation_id:pair.observationId,run_id:pair.verificationRunId,checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:observation.source_url,verifier_version:'local-e2e',result:compared.result,attributes:compared.attributes,conflicts:compared.conflicts};
       verified=JSON.parse(q(`${autoClaims} select public.radarrisas_record_source_verification_v1(${sqlJson(verification)});`));
       q(`${autoClaims} select public.radarrisas_record_verified_ticket_link_v1('${verified.id}','${e.url}');`);
       return {observationId:pair.observationId,verificationId:verified.id,result:compared.result,dryRun:false};
@@ -361,11 +364,28 @@ try {
     if(bound.length!==2)throw new Error('Faltan identificadores de fixture vinculado');
     const [obs,verification]=bound;
     if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
+      const operation=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select run_id from public.event_source_verifications where id='${verification}'`]).stdout.trim();
+      const known=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}','${operation}');`);
+      const missing=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}',gen_random_uuid());`);
+      if(known.code!==0 || !known.stdout.includes('"status": "confirmed"') || !known.stdout.includes(verification) || missing.code!==0 || !missing.stdout.includes('"status": "unknown"'))throw new Error('Reconciliación de verificación incorrecta');
+      const recoveryId='77777777-0000-4000-8000-000000000039';
+      setupAutomaticRace(recoveryId,'verification-recovery','QA Verification Recovery');
+      const recoveryPayload=JSON.parse(run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select jsonb_build_object('observation_id',v.observation_id,'run_id',gen_random_uuid(),'checked_at',clock_timestamp(),'requested_url',v.requested_url,'fetched_url',v.fetched_url,'verifier_version',v.verifier_version,'result',v.result,'attributes',v.attributes,'conflicts',v.conflicts) from public.event_source_verifications v join public.event_evidence_links l on l.observation_id=v.observation_id where l.candidate_id='${recoveryId}'`]).stdout.trim());
+      const pendingVerification=executeAsync(`begin; ${autoClaims} select public.radarrisas_record_source_verification_v1('${JSON.stringify(recoveryPayload)}'::jsonb); select pg_sleep(2); commit;`);
+      await new Promise(resolve=>setTimeout(resolve,350));
+      const verificationDuring=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${recoveryPayload.observation_id}','${recoveryPayload.run_id}');`);
+      if(verificationDuring.code!==0 || !verificationDuring.stdout.includes('"status": "unknown"'))throw new Error('Verificación en vuelo fue considerada confirmada');
+      const committedVerification=await pendingVerification;
+      if(committedVerification.code!==0 || !committedVerification.stdout.includes('"status": "inserted"'))throw new Error('Verificación no confirmó');
+      const verificationAfter=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${recoveryPayload.observation_id}','${recoveryPayload.run_id}');`);
+      if(verificationAfter.code!==0 || !verificationAfter.stdout.includes('"status": "confirmed"'))throw new Error('No se reconcilió verificación confirmada');
       const absent=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
       if(absent.code!==0 || !absent.stdout.includes('"status": "unknown"'))throw new Error('Ausencia se consideró certeza');
       for(const role of ['anon','authenticated','radarrisas_automation']){
         const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_reconcile_publication_v1(uuid,uuid,uuid,uuid)','execute')`]);
         if(allowed.stdout.trim()!=='f')throw new Error('Permiso indebido de reconciliación');
+        const deniedVerify=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_reconcile_verification_v1(uuid,uuid)','execute')`]);
+        if(deniedVerify.stdout.trim()!=='f')throw new Error('Permiso indebido de reconciliación de verificación');
       }
     }
     for(const [c,o,v] of [[id,'77777777-0000-4000-8000-000000000042',verification],[id,obs,'77777777-0000-4000-8000-000000000043'],['77777777-0000-4000-8000-000000000044',obs,verification]]) {
@@ -395,7 +415,7 @@ try {
       const lookup=async()=>{lookups++;const response=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','${runId}');`);if(response.code!==0)throw new Error('reconciliation query');return JSON.parse(response.stdout.trim().split('\n').at(-1));};
       const save=async()=>{snapshots++;};
       const checkpoint=[{candidateId:id,observationId:obs,verificationId:verification,status:'publication_in_flight'}];
-      const before=await reconcileAssociated({runId,results:checkpoint,lookup,save});
+      const before=await reconcileAssociated({runId,results:checkpoint,lookup,save,baseDelayMs:0});
       if(before[0].status!=='publication_outcome_unknown')throw new Error('Ausencia previa dejó de ser incierta');
       const pending=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); select pg_sleep(2); commit;`);
       let held=false;
@@ -406,7 +426,7 @@ try {
       if(!held)throw new Error('No se observó transacción en vuelo');
       const during=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
       if(during.code!==0 || !during.stdout.includes('"status": "unknown"'))throw new Error('Transacción en vuelo declarada resuelta');
-      const unresolved=await reconcileAssociated({runId,results:before,lookup,save});
+      const unresolved=await reconcileAssociated({runId,results:before,lookup,save,baseDelayMs:0});
       if(unresolved[0].status!=='publication_outcome_unknown')throw new Error('Se asumió resuelta una solicitud en vuelo');
       const committed=await pending;
       if(committed.code!==0 || !committed.stdout.includes('"status": "published"'))throw new Error('Transacción de publicación no confirmó');
@@ -437,6 +457,7 @@ try {
       }
       if(!held)throw new Error('No se observó el bloqueo de la RPC');
       const operations={verification:"update public.event_source_verifications set result=result where false;",association:"update public.event_evidence_links set relation=relation where false;",observation:"update public.event_evidence_observations set source=source where false;",editorial:"update public.event_candidates set editorial_notes=editorial_notes where false;",commercial:"update public.events set sold_out=sold_out where false;",configuration:"select pg_advisory_xact_lock(19771024);"};
+      if(process.env.RADARRISAS_TEST_RECONCILIATION==='true')operations.reconciliation=`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`;
       const running=Object.entries(operations).map(async([name,sql])=>{const started=Date.now(),result=await executeAsync(sql);return {name,elapsed:Date.now()-started,code:result.code};});
       await new Promise(resolve=>setTimeout(resolve,200));
       const waiting=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='RowExclusiveLock' and not granted"]);

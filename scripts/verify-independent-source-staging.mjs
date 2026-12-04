@@ -27,7 +27,9 @@ const observation=await post('/rest/v1/rpc/radarrisas_get_verification_observati
 const versionHash=createHash('sha256');
 for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
 const response=await verifySourceObservation(observation);
-const payload={observation_id:observation.id,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:response.fetchedUrl,verifier_version:`sha256-${versionHash.digest('hex')}`,result:response.result,attributes:response.attributes,conflicts:response.conflicts};
+const verificationRunId=process.env.RADARRISAS_VERIFICATION_RUN_ID ?? randomUUID();
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verificationRunId)) throw new Error('Identificador de verificación inválido');
+const payload={observation_id:observation.id,run_id:verificationRunId,checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:response.fetchedUrl,verifier_version:`sha256-${versionHash.digest('hex')}`,result:response.result,attributes:response.attributes,conflicts:response.conflicts};
 const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
 let ticketLink='not_attempted';
 let yearEvidence='not_attempted';

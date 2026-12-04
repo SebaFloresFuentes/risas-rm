@@ -1,40 +1,51 @@
+import { randomUUID } from 'node:crypto';
+
+function retryState(row, now, baseDelayMs) {
+  const attempts=(row.reconciliationAttempts ?? 0)+1;
+  const first=row.firstUncertainAt ?? now.toISOString();
+  const delay=Math.min(3600000,baseDelayMs*2**Math.min(attempts-1,10));
+  return {reconciliationAttempts:attempts,firstUncertainAt:first,lastReconcileAt:now.toISOString(),nextReconcileAt:new Date(now.getTime()+delay).toISOString(),persistentUncertainty:now.getTime()-Date.parse(first)>=86400000};
+}
+function retryDue(row, now) {return !row.nextReconcileAt || Date.parse(row.nextReconcileAt)<=now.getTime();}
+
 // The callbacks hold the separate technical identities and server-side checks.
 // This function never infers publication permission from local artifacts.
 export async function coordinateAssociated({pairs, enabled, verify, publish, save}) {
   const results=[];
   for(const pair of pairs) {
-    if(enabled) { results.push({...pair,status:'verification_in_flight'}); await save(results); }
+    const operation=enabled?{...pair,verificationRunId:randomUUID()}:pair;
+    if(enabled) { results.push({...operation,status:'verification_in_flight'}); await save(results); }
     let verification;
-    try { verification=await verify(pair); }
+    try { verification=await verify(operation); }
     catch {
-      if(enabled) results[results.length-1]={...pair,status:'verification_outcome_unknown'};
+      if(enabled) results[results.length-1]={...operation,status:'verification_outcome_unknown'};
       else results.push({...pair,status:'verification_error'});
       await save(results); continue;
     }
     if(verification.observationId!==pair.observationId || verification.dryRun===enabled || !['verified','mismatch','unavailable'].includes(verification.result)) {
-      if(enabled) results[results.length-1]={...pair,status:'invalid_verification_result'};
+      if(enabled) results[results.length-1]={...operation,status:'invalid_verification_result'};
       else results.push({...pair,status:'invalid_verification_result'});
       await save(results); continue;
     }
     if(!enabled || verification.result!=='verified') {
-      if(enabled) results[results.length-1]={...pair,status:'review',verification:verification.result};
+      if(enabled) results[results.length-1]={...operation,status:'review',verification:verification.result};
       else results.push({...pair,status:'dry_run',verification:verification.result});
       await save(results); continue;
     }
     // Persist intent before the write: process death can leave an unknown
     // outcome, which must be reconciled against the database before retrying.
     if (!verification.verificationId) {
-      results[results.length-1]={...pair,status:'invalid_verification_result'}; await save(results); continue;
+      results[results.length-1]={...operation,status:'invalid_verification_result'}; await save(results); continue;
     }
-    results[results.length-1]={...pair,verificationId:verification.verificationId,status:'publication_in_flight'};
+    results[results.length-1]={...operation,verificationId:verification.verificationId,status:'publication_in_flight'};
     await save(results);
     let decision;
     try { decision=await publish(pair,verification); }
-    catch { results[results.length-1]={...pair,verificationId:verification.verificationId,status:'publication_outcome_unknown'}; await save(results); continue; }
+    catch { results[results.length-1]={...operation,verificationId:verification.verificationId,status:'publication_outcome_unknown'}; await save(results); continue; }
     if(!['published','review','blocked'].includes(decision?.status)) {
-      results[results.length-1]={...pair,verificationId:verification.verificationId,status:'publication_outcome_unknown'}; await save(results); continue;
+      results[results.length-1]={...operation,verificationId:verification.verificationId,status:'publication_outcome_unknown'}; await save(results); continue;
     }
-    results[results.length-1]={...pair,verificationId:verification.verificationId,status:decision.status,reasons:decision.reasons??[],idempotent:decision.idempotent===true};
+    results[results.length-1]={...operation,verificationId:verification.verificationId,status:decision.status,reasons:decision.reasons??[],idempotent:decision.idempotent===true};
     await save(results);
   }
   return results;
@@ -42,13 +53,14 @@ export async function coordinateAssociated({pairs, enabled, verify, publish, sav
 
 // Reconciliation never issues publication requests, even when no decision is
 // visible: the original request may still arrive or be uncommitted.
-export async function reconcileAssociated({runId, results, lookup, save}) {
+export async function reconcileAssociated({runId, results, lookup, save, now=()=>new Date(), baseDelayMs=30000}) {
   const updated=results.map(r=>({...r}));
   for(let index=0;index<updated.length;index++) {
     const row=updated[index];
     if (!['publication_in_flight','publication_outcome_unknown'].includes(row.status)) continue;
+    const instant=now();if(!retryDue(row,instant))continue;
     if (!row.candidateId || !row.observationId || !row.verificationId) {
-      updated[index]={...row,status:'publication_outcome_unknown',reconciliation:'missing_binding'};
+      updated[index]={...row,...retryState(row,instant,baseDelayMs),status:'publication_outcome_unknown',reconciliation:'missing_binding'};
       await save(updated); continue;
     }
     let result;
@@ -57,9 +69,45 @@ export async function reconcileAssociated({runId, results, lookup, save}) {
     if(result?.status==='confirmed' && ['published','review','blocked'].includes(result.result)) {
       updated[index]={...row,status:result.result,decisionId:result.decision_id??null,eventId:result.event_id??null,reasons:result.reasons??[],reconciled:true};
     } else {
-      updated[index]={...row,status:'publication_outcome_unknown',reconciliation:result?.status==='binding_conflict'?'binding_conflict':'unknown'};
+      updated[index]={...row,...retryState(row,instant,baseDelayMs),status:'publication_outcome_unknown',reconciliation:result?.status==='binding_conflict'?'binding_conflict':'unknown'};
     }
     await save(updated);
   }
   return updated;
+}
+
+// A confirmed verification may still lack its separately persisted ticket
+// attestation, so recovery routes it to review, never directly to publication.
+export async function reconcileVerifications({results, lookup, save, now=()=>new Date(), baseDelayMs=30000}) {
+  const updated=results.map(r=>({...r}));
+  for(let i=0;i<updated.length;i++) {
+    const row=updated[i];
+    if(!['verification_in_flight','verification_outcome_unknown'].includes(row.status)) continue;
+    const instant=now();if(!retryDue(row,instant))continue;
+    let found;
+    if(row.observationId && row.verificationRunId) {
+      try { found=await lookup({observationId:row.observationId,verificationRunId:row.verificationRunId}); } catch { found={status:'unknown'}; }
+    }
+    if(found?.status==='confirmed' && found.verification_id && ['verified','mismatch','unavailable'].includes(found.result)) {
+      updated[i]={...row,status:'verification_confirmed_review',verificationId:found.verification_id,verification:found.result,expiresAt:found.expires_at??null};
+    } else updated[i]={...row,...retryState(row,instant,baseDelayMs),status:'verification_outcome_unknown',reconciliation:found?.status==='binding_conflict'?'binding_conflict':'unknown'};
+    await save(updated);
+  }
+  return updated;
+}
+
+// Continue only pairs that have no checkpoint entry. Unknown operations are
+// retained for later reconciliation and never resent as a side effect.
+export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,verify,publish,save}) {
+  const key=p=>`${p.candidateId}/${p.observationId}`;
+  if(new Set(pairs.map(key)).size!==pairs.length || new Set(results.map(key)).size!==results.length)throw new Error('Identidades duplicadas');
+  const allowed=new Set(pairs.map(key));
+  if(results.some(r=>!allowed.has(key(r))))throw new Error('Checkpoint no corresponde al lote');
+  let state=await reconcileVerifications({results,lookup:lookupVerification,save});
+  state=await reconcileAssociated({runId,results:state,lookup:lookupPublication,save});
+  const done=new Set(state.map(key));
+  const remaining=pairs.filter(p=>!done.has(key(p)));
+  const prefix=state;
+  const next=await coordinateAssociated({pairs:remaining,enabled:true,verify,publish,save:async suffix=>save([...prefix,...suffix])});
+  return [...prefix,...next];
 }
