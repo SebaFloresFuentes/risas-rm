@@ -1917,3 +1917,49 @@ y `git diff --check`. La primera ejecución de actionlint no estaba en PATH;
 se utilizó temporalmente el binario oficial sin añadir dependencias al proyecto.
 Se cierra exclusivamente B.3; la recuperación mediante migración compensatoria
 requiere autorización separada y la entrega B completa sigue abierta.
+
+## B.4: preparación local de recuperación (pendiente autorización de staging)
+
+Se comprobó `8dc306d` limpio al inicio, proyecto `stckxqupsgcaifpwpshv`,
+historial hasta `202612010004` y configuración MANUAL/apagado/fuentes vacías.
+Se generó fuera de Git el respaldo privado `b4-before-a3qVoPKC/staging.dump`
+(SHA-256 `85b97d76dda63cc171636511557674fd95f25418f3294570c39d18e6fa5fd316`),
+acompañado de manifiesto de conteos, huellas, roles y ACL, y de pertenencias
+de roles. Contiene tanto registros reales como sintéticos B.3: no transferir
+fixtures a producción. El respaldo no incluye identidades completas de auth,
+contraseñas, servicios externos ni configuración completa de Supabase.
+
+El respaldo se restauró en PostgreSQL 17 local sin red, con referencias auth
+mínimas sin credenciales. Las huellas y conteos de las 17 tablas incluidas,
+incluido el historial, coincidieron con lecturas de staging: 240 candidatas,
+39 eventos, 238 observaciones, 29 verificaciones, 85 asociaciones, 27
+decisiones y 37 migraciones. La primera restauración reveló que faltaban los
+UUID referenciados de `auth.users`; se repitió con referencias mínimas locales
+derivadas del mismo dump, tras lo cual se aplicaron todas las claves foráneas.
+
+Se prepararon dos migraciones nuevas, sin aplicar en staging:
+
+- `202612010005_emergency_publish_lockdown.sql`: cierra la RPC de publicación
+  mediante un rechazo incondicional, con configuración previamente cerrada.
+- `202612010006_restore_validated_publish_engine.sql`: restablece la RPC
+  exactamente validada, conservando el evaluador y constructor de `004`.
+
+En cada migración se serializan precondiciones, sustitución y permisos con el
+cerrojo compartido en una sola sentencia. Si cambian definiciones o el motor
+no está cerrado, se aborta. Se verificó el ciclo completo con el dump y 16
+tablas de datos intactas, el historial local 37→38→39, permisos, rechazo de
+publicación durante el bloqueo, rechazo de configuración abierta y rechazo de
+una restauración fuera de secuencia. El historial local fue simulado en la
+misma transacción; la reconciliación real de CLI en staging sigue pendiente.
+Las regresiones sintéticas del motor, permisos, identidad e idempotencia y
+concurrencia también pasaron después de ejecutar ambas compensaciones en la
+base de fixtures. La política temporal permanece en las funciones compartidas
+inalteradas y en la RPC restaurada con la misma huella.
+
+Pasaron 93 unitarias, integración PostgreSQL con recuperación y concurrencia,
+ESLint, TypeScript, build Webpack, actionlint 1.7.12 y `git diff --check`.
+`STAGING_MOTOR_RECOVERY.md` contiene los pasos y límites, incluido el riesgo de
+que aplicar SQL y registrar su historial sean operaciones distintas. No se ha
+aplicado ninguna migración B.4 en staging ni habilitado publicación real.
+B.4 y la entrega B siguen abiertas hasta autorización y prueba efectiva en
+staging; no se ha modificado producción ni realizado push.

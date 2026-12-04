@@ -115,6 +115,10 @@ try {
     applySql(await readFile(new URL('supabase/migrations/202612010002_shared_informational_evaluator.sql', root), 'utf8'));
     if(process.env.RADARRISAS_TEST_ORIGINAL_DATE_FIX==='true')applySql(await readFile(new URL('supabase/migrations/202612010003_require_confirmed_original_date.sql',root),'utf8'));
     if(process.env.RADARRISAS_TEST_EXPLICIT_YEAR_FIX==='true')applySql(await readFile(new URL('supabase/migrations/202612010004_support_verified_explicit_year.sql',root),'utf8'));
+    if(process.env.RADARRISAS_TEST_RECOVERY_CYCLE==='true'){
+      applySql(await readFile(new URL('supabase/migrations/202612010005_emergency_publish_lockdown.sql',root),'utf8'));
+      applySql(await readFile(new URL('supabase/migrations/202612010006_restore_validated_publish_engine.sql',root),'utf8'));
+    }
     for (const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']) {
       const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','EXECUTE'),has_function_privilege('${role}','private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)','EXECUTE')`]);
       if(check.stdout.trim()!=='f|f')throw new Error(`Acceso inesperado a funciones internas: ${role}`);

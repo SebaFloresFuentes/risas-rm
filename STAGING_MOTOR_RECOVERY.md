@@ -3,6 +3,74 @@
 Proyecto permitido: `stckxqupsgcaifpwpshv`. Este procedimiento no autoriza
 operaciones en producción.
 
+## Preparación B.4: procedimiento validado solo localmente
+
+Esta sección sustituye cualquier sugerencia posterior en este documento de
+restaurar directamente una definición anterior a `202612010004`: esas versiones
+tienen defectos conocidos y **no son una recuperación operativa aceptable**.
+Las migraciones siguientes están preparadas y probadas en PostgreSQL aislado,
+pero **no están autorizadas ni aplicadas en staging**:
+
+- `202612010005_emergency_publish_lockdown.sql`: con el motor ya en MANUAL,
+  apagado y sin fuentes, sustituye únicamente la RPC de publicación por un
+  rechazo incondicional. Conserva su firma y sus permisos efectivos.
+- `202612010006_restore_validated_publish_engine.sql`: restaura exactamente la
+  RPC validada en `202612010004`, sin habilitar el motor ni cambiar los datos.
+
+Cada migración comprueba la configuración, la definición esperada de la RPC y
+las huellas del evaluador y constructor compartidos; toma el cerrojo
+transaccional `19771024` y realiza la sustitución y los permisos dentro de
+una sola sentencia atómica. Si una definición cambió o resultó corrupta, la
+migración aborta: se necesitará una **nueva** compensación revisada para ese
+estado. El procedimiento preparado no repara un evaluador, constructor,
+esquema o datos ya corruptos; no debe utilizarse como sustituto de una
+restauración integral. La huella MD5 de definiciones sirve para detectar
+cambios de versión, no como garantía criptográfica de autenticidad.
+
+El respaldo privado `b4-before-a3qVoPKC/staging.dump` contiene los esquemas
+`public`, `private` y `supabase_migrations`, datos, definiciones, ACL y
+auditoría. SHA-256:
+`85b97d76dda63cc171636511557674fd95f25418f3294570c39d18e6fa5fd316`.
+`manifest.json` registra conteos, huellas, configuración mediante huella,
+definiciones y permisos relevantes; `role-memberships.json` documenta
+pertenencias. No incluyen contraseñas ni claves de firma. El dump **no**
+respalda el contenido ni las identidades completas de `auth`, contraseñas,
+servicios externos o configuración de Supabase: estos requieren un respaldo
+independiente apropiado. El directorio es privado y los archivos son `0600`.
+
+Para reproducir el ciclo local, con Docker instalado:
+
+```sh
+RADARRISAS_RECOVERY_BACKUP="/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/b4-before-a3qVoPKC/staging.dump" \
+RADARRISAS_RECOVERY_EXPECTED_SHA256=85b97d76dda63cc171636511557674fd95f25418f3294570c39d18e6fa5fd316 \
+node scripts/test-motor-recovery-local.mjs
+```
+
+Se restauró el respaldo en un contenedor sin red, con roles y referencias
+`auth.users` mínimas locales, sin credenciales. Se compararon las 16 tablas
+de datos y el historial: 37 migraciones iniciales y 39 tras registrar ambas
+compensaciones localmente. Se verificaron permisos, rechazo de publicación
+en emergencia, rechazo de configuración abierta y de restablecimiento fuera
+de secuencia, configuración cerrada y definiciones finales exactas. Esto no
+reproduce la autenticación ni los servicios completos de Supabase.
+
+Tras una **autorización expresa posterior** para staging, el procedimiento es:
+
+1. Verificar proyecto exacto, historial, configuración y firmas, respaldar de
+   nuevo y ejecutar las regresiones; usar la RPC administrativa de configuración
+   para apagar el motor antes de la compensación, no modificarla directamente.
+2. Aplicar exclusivamente `005` al proyecto indicado mediante `supabase db query
+   --remote=stckxqupsgcaifpwpshv --file supabase/migrations/202612010005_emergency_publish_lockdown.sql`.
+   Verificar rechazo de la RPC, permisos, datos y configuración. Registrar
+   `005` como aplicada mediante `supabase migration repair --remote=stckxqupsgcaifpwpshv --status applied 202612010005` y verificar el historial. La aplicación SQL y el registro son dos operaciones: si el registro falla, detenerse y reconciliar el estado comprobado antes de continuar; no repetir ciegamente.
+3. Una vez verificada la recuperación segura, aplicar exclusivamente `006`
+   con `supabase db query --remote=stckxqupsgcaifpwpshv --file supabase/migrations/202612010006_restore_validated_publish_engine.sql` y registrar `202612010006` con el mismo comando `migration repair --status applied`. Verificar la definición, ACL, historial, datos y estado cerrado.
+4. No usar `db push` para una prueba por etapas: podría aplicar ambas
+   migraciones consecutivamente. No habilitar fuentes ni publicación real.
+   Ante pérdida de datos, conservar el estado dañado, preparar otra base
+   aislada y planificar una restauración selectiva con autorización separada;
+   cambiar la función no recupera datos ni auditoría perdidos.
+
 Antes de instalar el motor se guardaron el esquema y los datos públicos en
 `/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/motor-BCiaMB/`.
 El directorio tiene permisos `0700` y los archivos `0600`; están fuera del
