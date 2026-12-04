@@ -119,6 +119,25 @@ try {
       applySql(await readFile(new URL('supabase/migrations/202612010005_emergency_publish_lockdown.sql',root),'utf8'));
       applySql(await readFile(new URL('supabase/migrations/202612010006_restore_validated_publish_engine.sql',root),'utf8'));
     }
+    if(process.env.RADARRISAS_TEST_ADMIN_CENTER==='true'){
+      applySql(await readFile(new URL('supabase/migrations/202612010007_admin_control_center.sql',root),'utf8'));
+      applySql(await readFile(new URL('supabase/tests/database/admin-control-center.sql',root),'utf8'));
+      if(process.env.RADARRISAS_TEST_ADMIN_CONFLICT_DRAFT==='true'){
+        applySql(await readFile(new URL('supabase/migrations/202612010008_admin_revision_conflict.sql',root),'utf8'));
+        applySql(await readFile(new URL('supabase/tests/database/admin-control-center.sql',root),'utf8'));
+        applySql(await readFile(new URL('supabase/tests/database/admin-conflict-draft.sql',root),'utf8'));
+      }
+      applySql("insert into auth.users(id,email) values('88888888-0000-4000-8000-000000000011','control-race@example.invalid'); insert into public.admin_users(user_id) values('88888888-0000-4000-8000-000000000011');");
+      const rev=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c','select revision from public.automatic_publishing_config where singleton']).stdout.trim();
+      if(!/^\d+$/.test(rev))throw new Error('Revisión administrativa inválida');
+      const update=()=>new Promise(resolve=>{
+        const child=spawn('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres']);let stderr='';
+        child.stderr.on('data',chunk=>stderr+=chunk);child.on('error',error=>resolve({code:-1,stderr:error.message}));child.on('close',code=>resolve({code,stderr}));
+        child.stdin.end(`set request.jwt.claims = '{"sub":"88888888-0000-4000-8000-000000000011","role":"authenticated"}'; set role authenticated; select public.radarrisas_admin_update_config_v1(${rev},'MANUAL',false,'a2-v1','{}');`);
+      });
+      const race=await Promise.all([update(),update()]);
+      if(race.filter(r=>r.code===0).length!==1 || !race.some(r=>r.code!==0 && r.stderr.includes('configuración cambió')))throw new Error('Concurrencia administrativa no detectada');
+    }
     for (const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']) {
       const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','EXECUTE'),has_function_privilege('${role}','private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)','EXECUTE')`]);
       if(check.stdout.trim()!=='f|f')throw new Error(`Acceso inesperado a funciones internas: ${role}`);

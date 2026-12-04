@@ -86,6 +86,25 @@ comprobó bloqueo por apagado e idempotencia. Esta última prueba agregó una
 Las pruebas no autorizan ni demuestran preparación de publicación en
 producción. No se han respaldado identidades de Auth o secretos.
 
+## Adaptadores administrativos C.1
+
+La migración `202612010007` está registrada exclusivamente en staging y añadió
+tres RPC administrativas sin alterar la RPC de publicación ni el evaluador.
+Ante un incidente, mantener el motor en MANUAL, apagado y sin fuentes mediante
+el mecanismo administrativo operativo; comprobar el estado efectivo y tomar
+un respaldo. La recuperación de estos adaptadores requiere una migración
+compensatoria nueva, revisada y autorizada, que revoque únicamente sus permisos
+o restaure definiciones seguras sin borrar datos ni editar el historial anterior.
+No repetir ni modificar `007`, no restaurar el dump sobre tablas existentes y
+no utilizar el apagado SQL B.4 como sustituto de una restauración de datos.
+
+La migración `202612010008_admin_revision_conflict.sql` se aplicó y registró en
+staging con autorización expresa. Conserva los permisos y el cerrojo de `007`;
+solo distingue un conflicto de revisión mediante `PT409`. Tres carreras HTTP
+entre sesiones administrativas independientes produjeron un 200 y un 409 cada
+una con el motor cerrado. Ante un incidente futuro, no repetir ni editar esta
+migración: respaldar, preparar una compensación nueva y solicitar autorización.
+
 Antes de instalar el motor se guardaron el esquema y los datos públicos en
 `/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/motor-BCiaMB/`.
 El directorio tiene permisos `0700` y los archivos `0600`; están fuera del

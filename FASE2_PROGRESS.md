@@ -2012,3 +2012,220 @@ Este cierre **no autoriza ni acredita preparación para activar publicación
 automática en producción**. No se modificaron producción ni `main`, y no se
 hizo push. El respaldo SQL no recupera identidades completas de Auth,
 contraseñas ni configuración de Supabase.
+
+## C.1: centro de control preparado localmente; staging pendiente
+
+Se inició desde `364a11a` limpio; staging `stckxqupsgcaifpwpshv` mantiene
+historial hasta `202612010006`, MANUAL, interruptor apagado y ninguna fuente.
+Se creó `/admin/control`, enlazado desde el panel existente, con lectura RLS
+del estado e historial, fuentes, formulario administrativo, apagado de
+emergencia y simulación informativa. La página identifica como desconocidas
+las cifras y preparación no verificables; HYBRID y EXTENDED se describen con
+sus criterios informativos actuales equivalentes. Las fuentes se autorizan
+individualmente y la activación exige confirmación explícita. Los errores no
+se presentan como cambios confirmados.
+
+El diagnóstico instalado solo permite acceso al verificador, y la RPC de
+configuración original no admite revisión esperada; por ello se preparó la
+migración aditiva `202612010007_admin_control_center.sql`, **no aplicada en
+staging**. Contiene una RPC administrativa con control de revisión bajo el
+cerrojo transaccional existente, apagado administrativo bajo el mismo cerrojo
+y un diagnóstico de lectura para administradores que reutiliza exactamente
+el constructor y evaluador compartidos. No altera la política temporal ni
+otorga funciones internas a usuarios técnicos; solo admite `a2-v1` en el
+adaptador nuevo. El RPC anterior de configuración sigue disponible para
+administradores: el control de revisión protege las escrituras del centro,
+no prohíbe por sí solo llamadas deliberadas al RPC anterior.
+
+La migración pasó integración PostgreSQL local, incluidos usuario no admin,
+roles anónimo y técnico, configuración inválida, dos cambios simultáneos con
+la misma revisión, diagnóstico y desactivación. Pasaron 93 unitarias, ESLint,
+TypeScript, build Webpack, actionlint y `git diff --check`. La interfaz se
+observó con sesión administrativa de staging en escritorio, tablet y móvil;
+la consulta simulada mostró el error esperado al faltar la RPC administrativa.
+No se probó guardar ni desactivar contra staging, y la simulación real y los
+estados de éxito todavía requieren instalar y validar la migración autorizada.
+La huella editorial de 178 candidatas permanece
+`7974930a9b0ef6cebbd09fdc104d55ea9999d76834288a22423405b7d8d07a67`.
+
+C.1 sigue **abierta**: antes de aplicar `202612010007` en staging se requiere
+autorización expresa. No hay commit de cierre, no se han autorizado fuentes,
+ni se ha modificado producción o hecho push. Después de la autorización deben
+validarse las RPC con sesiones reales, los controles y errores en la interfaz,
+la concurrencia y la integridad, sin habilitar publicaciones reales.
+
+### C.1: migración 007 validada parcialmente en staging; conflicto pendiente
+
+El administrador autorizó únicamente `202612010007`; se aplicó y registró en
+`stckxqupsgcaifpwpshv`. Las tres RPC añadidas son `SECURITY DEFINER` con
+`search_path` vacío y comprueban la identidad administrativa; anónimo, ingesta
+y verificador carecen de EXECUTE. Con JWT reales, los tres roles recibieron
+401/403 al intentar cada adaptador y el diagnóstico administrativo funcionó;
+un modo manipulado fue rechazado. No existe credencial de usuario autenticado
+no administrador de prueba disponible: ese caso se comprobó en PostgreSQL local,
+no mediante una sesión real de staging.
+
+Se generó el respaldo privado `c1-before-WSR11f0o/staging.dump` (SHA-256
+`df015fe0e81f633eb2f4dfefcbbd9f89fb28ca31ac1801142f869b9722dbb5f3`) con
+manifiesto de 16 tablas, funciones, ACL y roles. Se restauró en PostgreSQL
+local aislado; el script de recuperación se detuvo en su comprobación histórica
+porque esperaba la versión `004` y el respaldo ya contenía `006`. La carga de
+esquema, datos y constraints se completó antes de esa comprobación; no debe
+presentarse como ciclo B.4 completo para este respaldo. No contiene Auth
+completo, contraseñas ni configuración completa de Supabase.
+
+El panel local conectado a staging mostró las seis fuentes y el estado real;
+el diagnóstico sintético devolvió bloqueo e identidad ambigua sin escribir.
+Dos vistas partieron de la revisión 38: una guardó MANUAL/apagado/sin fuentes
+y la otra recibió el aviso de revisión obsoleta mediante comprobación previa.
+El apagado de emergencia funcionó desde la vista antigua. Los cambios legítimos
+de configuración son las revisiones 38–41, todas MANUAL, apagadas y sin fuentes;
+las 37 entradas anteriores permanecen intactas. Se corrigió localmente la
+pérdida de la confirmación visual al refrescar y se limitó el tiempo de espera.
+
+**Bloqueo de cierre**: una llamada REST directa a la RPC `007` con revisión
+obsoleta no respondió antes de 15 segundos, aunque una llamada directa a
+PostgreSQL comprobó que rechaza la revisión con SQLSTATE `40001`. La causa
+exacta de la espera en la ruta HTTP no está confirmada. La comprobación previa
+de la aplicación mitiga el caso habitual pero no elimina la carrera entre esa
+lectura y la RPC; por tanto, no se considera validada la respuesta HTTP ante
+dos escrituras realmente simultáneas. Se preparó, **solo como borrador local**,
+`supabase/drafts/202612010008_admin_revision_conflict.sql`: conserva permisos,
+autorización, cerrojo y revisión, y cambia el conflicto de negocio a `PT409`.
+PostgreSQL aislado pasó las pruebas de permisos, validación y concurrencia con
+ese borrador; no se ha verificado su comportamiento HTTP en staging. Para
+aplicarlo se necesita autorización explícita y una migración nueva versionada.
+
+La última comparación confirmó 240 candidatas y 39 eventos preexistentes,
+observaciones, verificaciones y asociaciones sin cambios; la huella de las 178
+candidatas de referencia no cambió. Hay 41 entradas de historial de
+configuración y 28 decisiones comerciales; el estado final es MANUAL, apagado y
+sin fuentes. Pasaron 93 unitarias, integración PostgreSQL local, ESLint,
+TypeScript, build Webpack y actionlint. C.1 sigue abierta y no se ha hecho
+commit ni push; producción no se modificó.
+
+### C.1: corrección 008 aplicada; prueba no administradora pendiente
+
+Se aplicó y registró `202612010008_admin_revision_conflict.sql` exclusivamente
+en staging, después de probarla localmente y crear el respaldo privado
+`c1-008-before-NJZFgAHm/staging.dump` (SHA-256
+`a2d718cc1587de1533a212362c6d775207a7dcea007c99f53981a1ddc931acf9`).
+Se conservaron las definiciones del motor, permisos y huellas de las 16 tablas.
+El mecanismo usa `PT409` solo para la revisión obsoleta y sigue distinguiendo
+un `40001` genuino de serialización. No se confirmó la causa exacta de la
+espera HTTP anterior; después de `008` la prueba sí devolvió 409/PT409.
+
+Con dos sesiones JWT administrativas independientes: revisión vigente 200,
+revisión obsoleta 409, tres carreras con una respuesta 200 y otra 409 cada
+una (197–211 ms), y 409 cuando una segunda sesión cambió la revisión después
+de la lectura. El apagado desde una sesión obsoleta devolvió 200. Una respuesta
+interrumpida se resolvió mediante dos lecturas consistentes, sin reintentar;
+el primer resultado no se asumió cancelado. El registro privado sin secretos
+es `c1-008-before-NJZFgAHm/http-results.json`.
+
+En el panel real se verificaron guardado, conflicto, actualización del estado
+y conservación de la edición sin guardar; para repetir se exige una nueva
+confirmación. La simulación es informativa y no escribe. Se probaron errores
+de permisos, validación, serialización, comunicación y espera mediante
+pruebas locales, y se observaron las vistas de escritorio, tablet y móvil;
+no se guardaron capturas con información privada. Administrador, anónimo,
+ingesta y verificador reales se validaron previamente contra `007`; el usuario
+autenticado no administrador todavía requiere completar su creación y prueba.
+
+La creación de la cuenta fue autorizada, pero el registro público de Auth
+agotó el límite de correo; no se creó usuario. Las contraseñas temporales sin
+cuenta asociada se retiraron del llavero. El dashboard de staging requiere
+creación manual de la cuenta y entrada segura de la contraseña; no solicitarla
+por chat. La redirección de autenticación del dashboard expuso temporalmente
+información sensible de sesión en una salida de la herramienta; no incluirla
+en archivos ni mensajes. Revisar la revocación focalizada al finalizar, sin
+revocar una integración legítima indiscriminadamente.
+
+Se confirmaron las 178 candidatas de referencia sin cambios editoriales, 39
+eventos intactos y observaciones/verificaciones/asociaciones sin cambios.
+Las 41 entradas anteriores del historial de configuración se conservaron y se
+añadieron nueve entradas de pruebas, todas MANUAL, apagadas y sin fuentes.
+Estado actual de staging: revisión 50, MANUAL, apagado, sin fuentes. Pasaron
+95 unitarias, integración PostgreSQL, concurrencia local, ESLint, TypeScript,
+build Webpack, actionlint y `git diff --check`. C.1 sigue abierta hasta probar
+la identidad no administradora y revisar la sesión expuesta. No hubo push,
+commit ni cambios en producción.
+
+### C.1: HTTP de concurrencia corregido; falta usuario no administrador
+
+Con autorización expresa se convirtió el borrador en
+`supabase/migrations/202612010008_admin_revision_conflict.sql`, se probó en
+PostgreSQL local y se aplicó y registró solo en `stckxqupsgcaifpwpshv`.
+El respaldo previo privado `c1-008-before-NJZFgAHm/staging.dump` tiene SHA-256
+`a2d718cc1587de1533a212362c6d775207a7dcea007c99f53981a1ddc931acf9`; su
+manifiesto contiene funciones, ACL y huellas. No incluye Auth completo ni
+contraseñas. La espera anterior de más de 15 segundos por HTTP con `40001` y
+el rechazo inmediato en PostgreSQL son hechos observados; la causa exacta de
+la espera no se determinó. `008` usa `PT409` solo para revisión obsoleta y no
+transforma fallos reales de serialización `40001` en conflictos de negocio.
+
+Con dos JWT administrativos independientes se obtuvo 200 para una revisión
+vigente y 409/PT409 para una obsoleta. Tres carreras dieron exactamente un
+200 y un 409, con tiempos aproximados de 197–211 ms; un cambio entre la lectura
+previa y la RPC también fue rechazado. El apagado desde una vista obsoleta se
+confirmó. Una solicitud con respuesta interrumpida se resolvió mediante dos
+lecturas consistentes, sin repetir la escritura. El artefacto privado sin
+credenciales es `c1-008-before-NJZFgAHm/http-results.json`.
+
+La interfaz mostró éxito, conflicto y apagado; conserva una edición no
+guardada al actualizar el estado tras un conflicto y exige confirmar de nuevo.
+La simulación se comprobó sin escrituras. Dos pruebas unitarias distinguen
+conflictos, serialización, permisos, validación y tiempos de espera con
+resultado incierto. La prueba con anónimo, ingesta y verificador reales rechazó
+las tres RPC administrativas, y el diagnóstico administrativo funcionó.
+
+Se autorizó crear una cuenta no administradora real, pero Auth rechazó el
+registro público y luego informó límite de envío de correo; no se creó usuario
+ni se modificó configuración de Auth. Se retiraron del llavero las cuatro
+entradas temporales generadas sin cuenta asociada. El dashboard requiere MFA;
+la prueba real no administradora continúa pendiente. Se necesita intervención
+del propietario para completar la autenticación administrativa y crear la
+cuenta de prueba sin compartir credenciales por chat. Mientras tanto C.1
+permanece abierta y no hay commit de cierre.
+
+Las 178 candidatas mantienen su huella editorial y las 16 tablas, salvo la
+configuración e historial legítimos de prueba, coinciden con el respaldo;
+los 39 eventos, observaciones y verificaciones no cambiaron. Se conservaron
+las 41 entradas anteriores del historial y se agregaron nueve entradas de
+prueba, todas MANUAL, apagado y sin fuentes. Estado final: revisión 50,
+MANUAL, apagado, sin fuentes; ninguna publicación real. Pasaron 95 pruebas
+unitarias, integración PostgreSQL local, ESLint, TypeScript, build Webpack,
+actionlint y `git diff --check`. Las vistas de escritorio, tablet y móvil se
+observaron; no se guardaron capturas con información administrativa. No se
+modificaron producción ni `main`, ni se hizo push.
+
+### C.1: cierre funcional y cuenta no administradora
+
+El propietario creó en staging la identidad de prueba independiente
+`radarrisas-c1-staging@radarrisas.invalid`, sin asignarle administración.
+Con un JWT real de rol `authenticated`, las RPC administrativas de cambio,
+apagado y diagnóstico rechazaron las tres solicitudes con HTTP 403. Las rutas
+`/admin`, `/admin/control` y `/admin/import` redirigieron a la autenticación;
+Next.js emitió HTTP 200 por respuesta transmitida con redirección interna, por
+lo que se verificó la redirección en el contenido, no solo el código HTTP.
+Las sesiones de la cuenta sintética se cerraron globalmente al terminar. El
+script reproducible es `scripts/test-c1-nonadmin-access.mjs`; requiere la
+contraseña por entorno y comprueba el identificador de staging antes de actuar.
+
+Se volvió a comprobar el manifiesto: 240 candidatas totales, 39 eventos,
+41 migraciones, funciones y ACL conservadas, revisión 50, MANUAL, apagado y
+sin fuentes. Las 178 candidatas de referencia permanecen en la huella previa;
+no hubo publicaciones reales. Las pruebas finales incluyeron 95 unitarias,
+integración PostgreSQL y concurrencia, ESLint, TypeScript, build Webpack y
+actionlint. Las capturas no se guardaron por contener información privada;
+la revisión visual de escritorio, tablet y móvil ya se realizó.
+
+La sesión del dashboard que mostró información sensible se cerró y el portal
+confirmó el cierre. Esto no demuestra la revocación del token OAuth de GitHub
+que también pudo exponerse. No se revocó toda la autorización de la aplicación,
+pues podría afectar integraciones legítimas. Queda pendiente la revocación
+individual mediante el propietario de la aplicación OAuth o un mecanismo de
+GitHub apropiado; no se debe considerar ese token revocado sin confirmación.
+
+C.1 queda cerrada funcionalmente; la entrega C completa y el incidente OAuth
+permanecen abiertos. No se inició C.2 ni se modificó producción o `main`.

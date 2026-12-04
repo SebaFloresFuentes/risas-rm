@@ -439,7 +439,10 @@ return (
           </p>
         </div>
 
-        <LogoutButton />
+        <div className="flex flex-wrap items-center gap-3">
+          <a href="/admin/control" className="rounded-xl border border-purple-400/40 px-4 py-2 text-sm font-bold text-purple-200 hover:bg-purple-400/10">Centro de control</a>
+          <LogoutButton />
+        </div>
       </header>
 
 {identityReviewError && <p className="mt-6 text-sm text-amber-300">No se pudo consultar la revisión de identidades ambiguas.</p>}

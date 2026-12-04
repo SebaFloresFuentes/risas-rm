@@ -49,6 +49,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   applied and recorded; never rerun them. Any future recovery requires new,
   locally validated compensating migrations and separate authorization. The
   successful recovery does not authorize automatic publication in production.
+- Staging migrations `202612010007` and `202612010008` are applied. The latter
+  uses `PT409` for stale administrative revisions; true `40001` serialization
+  failures are distinct. Keep C.1 open until the authenticated non-admin access
+  checks and remaining acceptance checks are verified.
 - Before changing production automation, create an external `0700` backup,
   record counts and an editorial-field fingerprint, then run discovery and
   commercial workflows once with dry-run. After writes, verify pending
