@@ -2468,3 +2468,31 @@ Siguen pendientes el flujo completo por los puntos de entrada operativos,
 workflows, escenarios integrales inferidos y negativos, recuperación y pruebas
 de concurrencia exhaustivas. No se aplicaron `009` ni `010` en staging; C.2 y
 el incidente OAuth siguen abiertos.
+
+### C.2: seguimiento persistente y protecciones locales adicionales
+
+Se creó `C2_TASKS.md` y se protegió el avance anterior con el commit local
+`c0cf3ee`; este commit no cierra C.2. La búsqueda de patrones de credenciales
+en los cambios preparados no mostró coincidencias. Se añadieron pruebas del
+transporte HTTPS con socket simulado para DNS fijado, tamaño declarado y en
+stream, MIME y timeout; junto con las pruebas existentes de dominios, SSRF,
+DNS y redirección pasaron las pruebas focalizadas. No equivalen a probar TLS
+real o la integración completa por el punto de entrada operativo.
+
+El coordinador compartido guarda `publication_in_flight` antes de invocar la
+escritura y clasifica como desconocida una respuesta perdida. Un checkpoint
+con resultado en vuelo, desconocido o fallido no se marca completo. Falta la
+reconciliación en base de datos y la reanudación integral; la escritura en
+staging sigue bloqueada.
+
+Se corrigió una carrera en la migración local `009`: toma el advisory lock de
+publicación y después un bloqueo `SHARE` sobre candidatas antes de buscar una
+identidad única, evitando inserciones concurrentes mientras crea el enlace. La
+prueba con dos candidatas posibles devuelve `ambiguous`, sin asociación. Con
+dos sesiones independientes y la transacción retenida artificialmente dos
+segundos, una inserción de candidata esperó 1908 ms. Es una nueva contención
+global: debe evaluarse antes de staging, junto con todos los órdenes de lock;
+no se debe interpretar como validación completa de concurrencia. La prueba
+local completa pasó con una publicación sintética y reingesta idempotente.
+Las migraciones siguen únicamente locales, el incidente OAuth continúa abierto
+y no hubo escrituras en staging.

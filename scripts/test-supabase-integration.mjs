@@ -274,6 +274,26 @@ try {
   });
   const autoClaims=`set request.jwt.claims='{"sub":"77777777-0000-4000-8000-000000000088","role":"radarrisas_verifier"}'; set role radarrisas_verifier;`;
   const adminClaims=`set request.jwt.claims='{"sub":"77777777-7777-4777-8777-777777777777","role":"authenticated"}'; set role authenticated;`;
+  if(process.env.RADARRISAS_TEST_DYNAMIC_ASSOCIATION==='true' && process.env.RADARRISAS_TEST_BOUND_LOCKS==='true'){
+    const candidate='77777777-0000-4000-8000-000000000049',actor='77777777-0000-4000-8000-000000000098';
+    setupAutomaticRace(candidate,'qa-link-lock','QA Link Lock');
+    applySql(`insert into auth.users(id,email) values('${actor}','link-lock@example.invalid'); insert into private.radarrisas_automation_principals(user_id,label) values('${actor}','local lock');`);
+    const parts=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select o.id,o.run_id from public.event_evidence_observations o join public.event_evidence_links l on l.observation_id=o.id where l.candidate_id='${candidate}'`]).stdout.trim().split('|');
+    const holder=executeAsync(`begin; set request.jwt.claims='{"sub":"${actor}","role":"radarrisas_automation"}'; set role radarrisas_automation; select public.radarrisas_resolve_source_observation_v1('${parts[1]}','${parts[0]}'); select pg_sleep(2); commit;`);
+    let held=false;
+    for(let attempt=0;attempt<30;attempt++){
+      const state=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_candidates'::regclass and mode='ShareLock' and granted"]);
+      if(Number(state.stdout.trim())>0){held=true;break;}await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    if(!held)throw new Error('No se observó bloqueo de asociación');
+    const started=Date.now();
+    const writer=executeAsync("insert into public.event_candidates(comedian,show,event_date,event_time,venue,comuna) values('QA Lock Writer','QA Lock Show',current_date+90,'19:00','QA Venue','Providencia');");
+    await new Promise(resolve=>setTimeout(resolve,200));
+    const waiting=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_candidates'::regclass and mode='RowExclusiveLock' and not granted"]);
+    const w=await writer,elapsed=Date.now()-started,h=await holder;
+    if(Number(waiting.stdout.trim())<1 || w.code!==0 || h.code!==0 || elapsed<500)throw new Error('Bloqueo de inserción en asociación no observado');
+    console.log(`Dynamic association locks: candidate insert waited ${elapsed} ms while association transaction remained open`);
+  }
   if(process.env.RADARRISAS_TEST_PIPELINE_E2E==='true'){
     const sqlJson = value => `'${JSON.stringify(value).replaceAll("'","''")}'::jsonb`;
     const q = sql => run('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql}).stdout.trim().split('\n').at(-1);

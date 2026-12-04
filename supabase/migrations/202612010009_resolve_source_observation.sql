@@ -10,6 +10,10 @@ begin
     raise exception 'Acceso no autorizado' using errcode='42501';
   end if;
   if p_run_id is null or p_observation_id is null then raise exception 'Identificadores inválidos' using errcode='22023'; end if;
+  -- Coordinate with publication before locking candidates: a concurrent insert
+  -- must not turn a uniquely matched observation into an ambiguous link.
+  perform pg_catalog.pg_advisory_xact_lock(19771024);
+  lock table public.event_candidates in share mode;
   select * into o from public.event_evidence_observations where id=p_observation_id and run_id=p_run_id;
   if not found then return jsonb_build_object('status','not_found'); end if;
   if o.source_record_id is null or o.normalized_date is null or o.normalized_time is null or o.performance_key is null

@@ -34,3 +34,31 @@ test('DNS con direcciÃ³n privada mezclada o sin IPv4 aborta y DNS lento tiene lÃ
   await assert.rejects(resolveOfficialIpv4('ticketplus.cl',()=>new Promise(()=>{}),10),/DNS agotado/);
   assert.equal(await resolveOfficialIpv4('ticketplus.cl',async()=>[{address:'8.8.8.8',family:4}]),'8.8.8.8');
 });
+
+test('transporte HTTPS rechaza exceso, MIME incorrecto y espera agotada con DNS fijado',async()=>{
+  const previous=https.request;
+  const resolver=async()=>[{address:'8.8.8.8',family:4}];
+  let mode='ok', chosenAddress=null;
+  https.request=(_url,options,callback)=>{
+    const request=new EventEmitter();
+    options.lookup('ticketplus.cl',{},(_err,address)=>{chosenAddress=address;});
+    request.destroy=()=>{};
+    request.end=()=>queueMicrotask(()=>{
+      if(mode==='timeout')return;
+      const response=new EventEmitter();response.statusCode=200;
+      response.headers={'content-type':mode==='mime'?'text/plain':'application/json',...(mode==='length'?{'content-length':'100'}:{})};
+      response.resume=()=>{};response.destroy=()=>{};callback(response);
+      if(mode==='stream')queueMicrotask(()=>response.emit('data',Buffer.alloc(20)));
+      else if(mode==='ok')queueMicrotask(()=>{response.emit('data',Buffer.from('{}'));response.emit('end');});
+    });
+    return request;
+  };
+  try {
+    const ok=await fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver,maxBytes:10});
+    assert.equal(ok.body,'{}');assert.equal(chosenAddress,'8.8.8.8');
+    mode='length';await assert.rejects(fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver,maxBytes:10}),/demasiado grande/);
+    mode='stream';await assert.rejects(fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver,maxBytes:10}),/demasiado grande/);
+    mode='mime';await assert.rejects(fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver}),/Tipo de respuesta/);
+    mode='timeout';await assert.rejects(fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver,timeoutMs:20}),/Tiempo de espera/);
+  } finally { https.request=previous; }
+});
