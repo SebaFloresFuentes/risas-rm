@@ -64,6 +64,13 @@ next-env.d.ts
 /data/automation-report.json
 /data/event-evidence-observations.json
 /data/event-evidence-observations.json.tmp
+/data/persisted-evidence-current.json
+/data/persisted-evidence-current.json.tmp
+/data/evidence-association-current.json
+/data/evidence-association-current.json.tmp
+/data/verifier-pipeline-current.json
+/data/verifier-pipeline-current.json.tmp
+/data/verifier-pipeline-current.lock
 /data/independent-verifier-checkpoint.json
 /data/independent-verifier-checkpoint.json.tmp
 /data/independent-verifier-checkpoint.lock

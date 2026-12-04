@@ -31,8 +31,11 @@ const payload={observation_id:observation.id,run_id:randomUUID(),checked_at:new 
 const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
 let ticketLink='not_attempted';
 let yearEvidence='not_attempted';
+let verificationId=null;
 if (!dryRun) {
   const recorded=await post('/rest/v1/rpc/radarrisas_record_source_verification_v1',{p:payload},token);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recorded?.id ?? '')) throw new Error('Verificación persistida sin identificador válido');
+  verificationId=recorded.id;
   if(process.env.RADARRISAS_VERIFIER_ATTEST_TICKET_LINK==='true' && payload.result==='verified' && response.ticketUrl) {
     const linked=await post('/rest/v1/rpc/radarrisas_record_verified_ticket_link_v1',{p_verification_id:recorded.id,p_ticket_url:response.ticketUrl},token);
     ticketLink=linked.status;
@@ -42,4 +45,4 @@ if (!dryRun) {
     yearEvidence=linked.status;
   }
 }
-console.log(JSON.stringify({observationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence}));
+console.log(JSON.stringify({observationId,verificationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence}));

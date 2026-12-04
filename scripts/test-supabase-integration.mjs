@@ -2,6 +2,15 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
 import { evaluateInformational } from './lib/informational-eligibility.mjs';
+import { parseClubShows } from './lib/club-san-miguel.mjs';
+import { structuredEvidence } from './lib/structured-evidence.mjs';
+import { compareClubListing } from './lib/independent-source-verifier.mjs';
+import { normalizeEventUrl } from './lib/event-normalization.mjs';
+import { selectVerificationBatch } from './lib/pipeline-run.mjs';
+import { coordinateAssociated } from './lib/associated-coordinator.mjs';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { fetchJson } from './lib/http-client.mjs';
 
 const root = new URL("../", import.meta.url);
 const container = `radarrisas-db-test-${randomUUID().slice(0, 8)}`;
@@ -138,6 +147,17 @@ try {
       const race=await Promise.all([update(),update()]);
       if(race.filter(r=>r.code===0).length!==1 || !race.some(r=>r.code!==0 && r.stderr.includes('configuración cambió')))throw new Error('Concurrencia administrativa no detectada');
     }
+    if (process.env.RADARRISAS_TEST_DYNAMIC_ASSOCIATION === 'true') {
+      applySql(await readFile(new URL('supabase/migrations/202612010009_resolve_source_observation.sql', root), 'utf8'));
+      applySql(await readFile(new URL('supabase/tests/database/dynamic-source-association.sql', root), 'utf8'));
+      if (process.env.RADARRISAS_TEST_BOUND_VERIFICATION === 'true') {
+        applySql(await readFile(new URL('supabase/migrations/202612010010_publish_bound_verification.sql', root), 'utf8'));
+        for (const role of ['anon','authenticated','radarrisas_automation']) {
+          const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
+          if (allowed.stdout.trim()!=='f') throw new Error(`Acceso indebido a publicación vinculada: ${role}`);
+        }
+      }
+    }
     for (const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']) {
       const check=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','EXECUTE'),has_function_privilege('${role}','private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)','EXECUTE')`]);
       if(check.stdout.trim()!=='f|f')throw new Error(`Acceso inesperado a funciones internas: ${role}`);
@@ -254,6 +274,139 @@ try {
   });
   const autoClaims=`set request.jwt.claims='{"sub":"77777777-0000-4000-8000-000000000088","role":"radarrisas_verifier"}'; set role radarrisas_verifier;`;
   const adminClaims=`set request.jwt.claims='{"sub":"77777777-7777-4777-8777-777777777777","role":"authenticated"}'; set role authenticated;`;
+  if(process.env.RADARRISAS_TEST_PIPELINE_E2E==='true'){
+    const sqlJson = value => `'${JSON.stringify(value).replaceAll("'","''")}'::jsonb`;
+    const q = sql => run('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql}).stdout.trim().split('\n').at(-1);
+    const actor='77777777-0000-4000-8000-000000000099';
+    applySql(`insert into auth.users(id,email) values('${actor}','c2-pipeline@example.invalid'); insert into private.radarrisas_automation_principals(user_id,label) values('${actor}','synthetic e2e'); update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Club San Miguel":true}'::jsonb;`);
+    const ingestClaims=`set request.jwt.claims='{"sub":"${actor}","role":"radarrisas_automation"}'; set role radarrisas_automation;`;
+    const sourceDate=new Date(Date.now()+45*86400000).toISOString().slice(0,10);
+    // Isolated HTTP fixture: never changes the production verifier's SSRF policy.
+    const source=JSON.stringify([{_id:'c2-e2e-source-01',activo:true,titulo:'QA Integración Local',fechaHoraISO:`${sourceDate}T20:00:00`,hora:'20:00',categoria:'Stand Up',urlDestino:'https://ticketealo.cl/evento/c2-e2e-source-01'}]);
+    const fixtureServer=createServer((_req,res)=>{res.writeHead(200,{'content-type':'application/json'});res.end(source);});
+    fixtureServer.listen(0,'127.0.0.1');await once(fixtureServer,'listening');fixtureServer.unref();
+    const fixtureUrl=`http://127.0.0.1:${fixtureServer.address().port}/shows`;
+    const discovered=parseClubShows((await fetchJson(fixtureUrl,{retries:0,timeoutMs:1000})).json);
+    if(discovered.length!==1 || discovered[0].date!==sourceDate)throw new Error('Descubrimiento sintético inválido');
+    const e=discovered[0],runId=randomUUID();
+    const payload={source_namespace:'club-san-miguel',source_id:e.sourceId,source_id_verified:true,original_title:e.name,region_status:'rm',comedian:e.name,show:e.name,event_date:e.date,event_time:e.time,venue:e.venue,comuna:'San Miguel',ticket_provider:e.source,source_url:normalizeEventUrl(e.listingUrl),ticket_url:e.url};
+    const initial=JSON.parse(q(`${ingestClaims} select public.radarrisas_ingest_source_candidate_v1(${sqlJson(payload)},false);`));
+    if(initial.status!=='inserted' || !initial.id)throw new Error(`Ingesta integral falló: ${JSON.stringify(initial)}`);
+    const geography=JSON.parse(await readFile(new URL('../data/rm-communes.json',import.meta.url),'utf8'));
+    const observation=structuredEvidence({...e,extractorVersion:'local-e2e',sourceEvidence:{originalDate:e.evidence.fechaHoraISO,originalTime:e.evidence.hora,categoryContext:e.category}},runId,new Date().toISOString(),geography);
+    const persisted=JSON.parse(q(`${ingestClaims} select public.radarrisas_record_event_evidence_v1(${sqlJson(observation)});`));
+    if(persisted.status!=='inserted')throw new Error('Observación integral no insertada');
+    const link=JSON.parse(q(`${ingestClaims} select public.radarrisas_resolve_source_observation_v1('${runId}','${persisted.id}');`));
+    if(link.status!=='inserted' || link.candidate_id!==initial.id)throw new Error('Asociación integral inválida');
+    const batch=selectVerificationBatch([{id:initial.id,observationId:persisted.id,reviewStatus:'pending',performanceAt:`${sourceDate}T23:00:00Z`}]);
+    if(batch.items.length!==1 || batch.items[0].observationId!==persisted.id)throw new Error('Selección integral inválida');
+    let verified;
+    const verify=async pair=>{
+      const storedObservation=JSON.parse(q(`${autoClaims} select public.radarrisas_get_verification_observation_v1('${pair.observationId}');`));
+      const second=await fetchJson(fixtureUrl,{retries:0,timeoutMs:1000});
+      const compared=compareClubListing(storedObservation,second.json);
+      if(compared.result!=='verified')return {observationId:pair.observationId,result:compared.result,dryRun:false};
+      const verification={observation_id:pair.observationId,run_id:randomUUID(),checked_at:new Date().toISOString(),requested_url:observation.source_url,fetched_url:observation.source_url,verifier_version:'local-e2e',result:compared.result,attributes:compared.attributes,conflicts:compared.conflicts};
+      verified=JSON.parse(q(`${autoClaims} select public.radarrisas_record_source_verification_v1(${sqlJson(verification)});`));
+      q(`${autoClaims} select public.radarrisas_record_verified_ticket_link_v1('${verified.id}','${e.url}');`);
+      return {observationId:pair.observationId,verificationId:verified.id,result:compared.result,dryRun:false};
+    };
+    const gates=[];
+    const coordinator=await coordinateAssociated({pairs:[{candidateId:initial.id,observationId:persisted.id}],enabled:true,verify,save:async()=>{},publish:async(pair,proof)=>{
+    for(const [label,mode,enabled,sources] of [['disabled','HYBRID',false,{ 'Club San Miguel':true }],['manual','MANUAL',true,{ 'Club San Miguel':true }],['unauthorized','HYBRID',true,{}]]){
+      applySql(`update public.automatic_publishing_config set mode='${mode}',enabled=${enabled},authorized_sources=${sqlJson(sources)};`);
+      const rejected=JSON.parse(q(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${initial.id}','${persisted.id}','${verified.id}','${randomUUID()}');`));
+      if(rejected.status!=='blocked')throw new Error(`Control integral ${label} no bloqueó`);
+      gates.push({label,status:rejected.status,reasons:rejected.reasons});
+    }
+    if(q("select count(*) from public.events where comedian='QA Integración Local';")!=='0')throw new Error('Control bloqueado creó un evento');
+    applySql(`update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Club San Miguel":true}'::jsonb;`);
+    return JSON.parse(q(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${pair.candidateId}','${pair.observationId}','${proof.verificationId}','${runId}');`));
+    }});
+    fixtureServer.closeAllConnections();await new Promise(resolve=>fixtureServer.close(resolve));
+    const decision=coordinator[0];
+    if(decision.status!=='published')throw new Error(`Motor no publicó fixture integral: ${JSON.stringify(decision)}`);
+    const again=JSON.parse(q(`${ingestClaims} select public.radarrisas_ingest_source_candidate_v1(${sqlJson(payload)},false);`));
+    const replay=JSON.parse(q(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${initial.id}','${persisted.id}','${verified.id}','${runId}');`));
+    const totals=q(`select (select count(*) from public.events where comedian='QA Integración Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${initial.id}' and run_id='${runId}' and result='published');`);
+    if(again.id!==initial.id || again.status!=='existing_candidate' || replay.idempotent!==true || totals!=='1|1')throw new Error('La reejecución integral no fue idempotente');
+    console.log(JSON.stringify({scenario:'local_synthetic_pipeline',runId,candidateId:initial.id,observationId:persisted.id,verificationId:verified.id,gates,published:1,audit:1,replay:'idempotent',source:'controlled_fixture',database:'isolated_postgresql'}));
+    applySql(`update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
+  }
+  if (process.env.RADARRISAS_TEST_BOUND_VERIFICATION==='true') {
+    const id='77777777-0000-4000-8000-000000000041';
+    setupAutomaticRace(id,'bound-guard-fixture','QA Bound Guard');
+    const bound=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${id}'`]).stdout.trim().split('|');
+    if(bound.length!==2)throw new Error('Faltan identificadores de fixture vinculado');
+    const [obs,verification]=bound;
+    for(const [c,o,v] of [[id,'77777777-0000-4000-8000-000000000042',verification],[id,obs,'77777777-0000-4000-8000-000000000043'],['77777777-0000-4000-8000-000000000044',obs,verification]]) {
+      const denied=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${c}','${o}','${v}',gen_random_uuid());`);
+      if(denied.code===0 || !denied.stderr.includes('Vinculación o verificación no válida'))throw new Error('Aceptó una vinculación manipulada');
+    }
+    applySql(`update public.event_source_verifications set observation_hash='altered' where id='${verification}'`);
+    const wrongHash=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}',gen_random_uuid());`);
+    if(wrongHash.code===0 || !wrongHash.stderr.includes('Vinculación o verificación no válida'))throw new Error('Huella modificada aceptada');
+    applySql(`update public.event_source_verifications v set observation_hash=o.payload_hash from public.event_evidence_observations o where v.id='${verification}' and o.id=v.observation_id; update public.event_source_verifications set expires_at=clock_timestamp()-interval '1 second' where id='${verification}'`);
+    const expired=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}',gen_random_uuid());`);
+    if(expired.code===0 || !expired.stderr.includes('Vinculación o verificación no válida'))throw new Error('Verificación vencida aceptada');
+    applySql(`update public.event_source_verifications set expires_at=checked_at+interval '24 hours' where id='${verification}'`);
+    const concurrentMutation=executeAsync(`begin; update public.event_source_verifications set observation_hash='raced' where id='${verification}'; select pg_sleep(1); commit;`);
+    await new Promise(resolve=>setTimeout(resolve,200));
+    const raced=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}',gen_random_uuid());`);
+    const mutation=await concurrentMutation;
+    if(mutation.code!==0 || raced.code===0 || !raced.stderr.includes('Vinculación o verificación no válida'))throw new Error('Cambio concurrente no fue rechazado');
+    applySql(`update public.event_source_verifications v set observation_hash=o.payload_hash from public.event_evidence_observations o where v.id='${verification}' and o.id=v.observation_id`);
+    const noEvents=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select count(*) from public.events where comedian='QA Bound Guard'`]);
+    if(noEvents.stdout.trim()!=='0')throw new Error('Los rechazos crearon un evento');
+    const result=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
+    if(result.code!==0 || !result.stdout.includes('"status": "published"'))throw new Error(`Publicación vinculada falló: ${result.stderr} ${result.stdout}`);
+    const again=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
+    if(again.code!==0 || !again.stdout.includes('"idempotent": true'))throw new Error('Publicación vinculada no idempotente');
+    const audit=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select (select count(*) from public.events where comedian='QA Bound Guard'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${id}' and run_id='77777777-0000-4000-8000-000000000040' and result='published')`]);
+    if(audit.stdout.trim()!=='1|1')throw new Error('Publicación o auditoría duplicada');
+    if(process.env.RADARRISAS_TEST_BOUND_LOCKS==='true'){
+      // Hold the actual RPC's transaction open and measure an independent writer.
+      const holder=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); select pg_sleep(2); commit;`);
+      let held=false;
+      for(let attempt=0;attempt<30;attempt++){
+        const state=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='ShareLock' and granted"]);
+        if(Number(state.stdout.trim())>0){held=true;break;}
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      if(!held)throw new Error('No se observó el bloqueo de la RPC');
+      const started=Date.now();
+      const writer=executeAsync("update public.event_source_verifications set result=result where false;");
+      await new Promise(resolve=>setTimeout(resolve,200));
+      const waiting=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='RowExclusiveLock' and not granted"]);
+      const finished=await writer, elapsed=Date.now()-started, hold=await holder;
+      if(Number(waiting.stdout.trim())<1 || finished.code!==0 || hold.code!==0 || elapsed<500)throw new Error('La espera concurrente no fue observada correctamente');
+      console.log(`Bound publication locks: verification writer waited ${elapsed} ms while RPC transaction remained open`);
+      for(const volume of [250,1000,5000]){
+        const bench=await executeAsync(`begin; insert into public.event_candidates(comedian,show,event_date,event_time,venue,comuna) select 'Load fixture '||n,'Synthetic fixture '||n,current_date+90,'19:00','Synthetic venue','Providencia' from generate_series(1,${volume}) n; ${autoClaims} do $$ declare t timestamptz:=clock_timestamp(); r jsonb; begin r:=public.radarrisas_publish_bound_verification_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040'); raise notice 'bound_replay_ms=%',extract(epoch from clock_timestamp()-t)*1000; end $$; rollback;`);
+        if(bench.code!==0)throw new Error(`Medición local falló: ${bench.stderr}`);
+        const measurement=bench.stderr.match(/bound_replay_ms=([0-9.]+)/);
+        if(!measurement)throw new Error('Medición de tiempo no disponible');
+        console.log(`Bound publication idempotent replay: ${volume} synthetic extra candidates, ${measurement[1]} ms`);
+      }
+      // Small local samples only: these are not a production capacity estimate.
+      for(const volume of [250,1000,5000]){
+        const entries=[];
+        for(let i=1;i<=5;i++){
+          const candidate=`77777777-0000-4000-8001-${String(volume+i).padStart(12,'0')}`;
+          setupAutomaticRace(candidate,`new-load-${volume}-${i}`,`QA New Load ${volume} ${i}`);
+          const parts=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${candidate}'`]).stdout.trim().split('|');
+          if(parts.length!==2)throw new Error('Fixture de medición incompleto');
+          entries.push({candidate,observation:parts[0],verification:parts[1],runId:randomUUID()});
+        }
+        const calls=entries.map(x=>`t:=clock_timestamp(); r:=public.radarrisas_publish_bound_verification_v1('${x.candidate}','${x.observation}','${x.verification}','${x.runId}'); if r->>'status'<>'published' then raise exception 'Medición no publicada: %',r; end if; raise notice 'new_publication_ms=%',extract(epoch from clock_timestamp()-t)*1000;`).join('\n');
+        const measurement=await executeAsync(`begin; insert into public.event_candidates(comedian,show,event_date,event_time,venue,comuna) select 'Load fixture '||n,'Synthetic fixture '||n,current_date+90,'19:00','Synthetic venue','Providencia' from generate_series(1,${volume}) n; ${autoClaims} do $$ declare t timestamptz; r jsonb; begin ${calls} end $$; rollback;`);
+        if(measurement.code!==0)throw new Error(`Publicación de medición falló: ${measurement.stderr}`);
+        const samples=[...measurement.stderr.matchAll(/new_publication_ms=([0-9.]+)/g)].map(x=>Number(x[1])).sort((a,b)=>a-b);
+        if(samples.length!==5)throw new Error('Muestras de publicación insuficientes');
+        console.log(`Bound publication new: ${volume} synthetic extra candidates, n=5, median=${samples[2]} ms, p95=${samples[4]} ms, max=${samples[4]} ms`);
+      }
+    }
+  }
   const raceId='77777777-0000-4000-8000-000000000061';
   setupAutomaticRace(raceId,'qa-race-manual','QA Race Artist');
   const manualAuto=await Promise.all([

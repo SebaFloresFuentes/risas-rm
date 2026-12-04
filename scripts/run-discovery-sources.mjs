@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { assessDiscovery } from './lib/discovery-health.mjs';
+import { artifactDigest, newRun, recordReceipt } from './lib/pipeline-run.mjs';
 
 const sources = [
   ['Ticketplus', 'discover-ticketplus.mjs', 'ticketplus-discovered.json'],
@@ -13,6 +14,7 @@ const sources = [
 ];
 const base = new URL('../data/', import.meta.url);
 const startedAt = new Date().toISOString();
+let pipelineRun = newRun(new Date(startedAt));
 const results = [];
 for (const [name, script, file] of sources) {
   const start = Date.now();
@@ -35,9 +37,13 @@ for (const [name, script, file] of sources) {
   } catch { /* Error o salida ausente: nunca reutilizar un archivo anterior. */ }
   const scoped = name === 'PuntoTicket' && report ? { ...report, events: report.events?.filter(event => event.sourceId === 'puntoticket'), failures: (report.failures ?? []).filter(error => error.source === 'puntoticket') } : report;
   const assessment = assessDiscovery({ exitCode: result.code, timedOut: result.timeout, fresh: report !== null, report: scoped });
+  if (report !== null) {
+    const digest = artifactDigest(await readFile(new URL(file, base)));
+    pipelineRun = recordReceipt(pipelineRun, { runId: pipelineRun.runId, source: name, stage: 'discovery', status: assessment.status === 'success' && assessment.usable ? 'success' : 'partial', digest });
+  }
   const resumed = (name === 'Comedy Pass' && process.env.COMEDYPASS_RESUME === 'true') || (name === 'Ticketealo' && process.env.TICKETEALO_RESUME === 'true');
   results.push({ name, file, ...assessment, resumed, extractorVersion, durationMs: Date.now() - start, exitCode: result.code, timeout: result.timeout, found: scoped?.events?.length ?? null });
 }
-const manifest = { startedAt, finishedAt: new Date().toISOString(), sources: results };
+const manifest = { startedAt, finishedAt: new Date().toISOString(), sources: results, pipelineRun };
 await writeFile(new URL('discovery-source-manifest.json', base), JSON.stringify(manifest, null, 2) + '\n');
 console.table(results.map(({ name, status, found, errors, durationMs }) => ({ name, status, found, errors, durationMs })));

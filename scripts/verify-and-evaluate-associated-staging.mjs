@@ -1,0 +1,57 @@
+import { readFile, writeFile, rename, open, unlink } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { coordinateAssociated } from './lib/associated-coordinator.mjs';
+
+// This coordinator is staging-only and disabled by default. The verifier and
+// publishing RPC independently reload persisted observations and policy.
+const project='stckxqupsgcaifpwpshv', url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const email=process.env.SUPABASE_VERIFIER_EMAIL, password=process.env.SUPABASE_VERIFIER_PASSWORD, key=process.env.SUPABASE_PUBLISHABLE_KEY;
+const subject=process.env.RADARRISAS_VERIFIER_EXPECTED_SUB;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+if (url!==`https://${project}.supabase.co` || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT!==project || !email || !password || !key || !uuid.test(subject??'') || process.env.SUPABASE_AUTOMATION_EMAIL || process.env.SUPABASE_AUTOMATION_PASSWORD || process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Destino o identidad no autorizados');
+const input=JSON.parse(await readFile(new URL('../data/evidence-association-current.json',import.meta.url),'utf8'));
+if (!uuid.test(input.runId??'') || input.runId!==process.env.RADARRISAS_PIPELINE_RUN_ID || input.complete!==true || input.dryRun!==false || input.errors!==0 || !Array.isArray(input.results)) throw new Error('Asociación incompleta o de otra ejecución');
+const pairs=input.results.filter(r=>['inserted','existing'].includes(r.status));
+if (pairs.some(r=>!uuid.test(r.observationId??'') || !uuid.test(r.candidateId??'')) || new Set(pairs.map(r=>r.observationId)).size!==pairs.length || new Set(pairs.map(r=>r.candidateId)).size!==pairs.length) throw new Error('Identidades ambiguas');
+const enabled=process.env.RADARRISAS_PIPELINE_VERIFIER_WRITE_ENABLED==='true';
+// Disabled until persisted observation-to-candidate binding and recovery
+// have passed end-to-end integration; local receipts are not authorization.
+if (enabled) throw new Error('C.2 no está habilitada: falta validar la vinculación persistida y la recuperación integral');
+let results=[];
+const stateUrl=new URL('../data/verifier-pipeline-current.json',import.meta.url);
+const lockUrl=new URL('../data/verifier-pipeline-current.lock',import.meta.url);
+const lock=await open(lockUrl,'wx');
+try {
+if (enabled) {
+  try {
+    const previous=JSON.parse(await readFile(stateUrl,'utf8'));
+    if (previous.runId===input.runId) throw new Error('La ejecución ya se inició; reconciliar resultados antes de repetir');
+  } catch (error) { if (error.code!=='ENOENT') throw error; }
+}
+async function save() {
+  const tmp=new URL('../data/verifier-pipeline-current.json.tmp',import.meta.url);
+  await writeFile(tmp,JSON.stringify({runId:input.runId,complete:results.length===pairs.length,writeEnabled:enabled,results})+'\n',{mode:0o600});
+  await rename(tmp,stateUrl);
+}
+if (enabled) await save();
+results=await coordinateAssociated({pairs,enabled,save:async current=>{results=current;await save();},verify:async pair=>{
+  const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,pair.observationId],{encoding:'utf8',timeout:60000,maxBuffer:128000,env:{...process.env,RADARRISAS_VERIFIER_WRITE_ENABLED:enabled?'true':'false'}});
+  if (child.status!==0) throw new Error('Error de verificación');
+  return JSON.parse(child.stdout);
+},publish:async (pair,verification)=>{
+  // A timeout is an unknown outcome: never retry the publication blindly.
+    const auth=await fetch(`${url}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)});
+    const session=await auth.json();
+    if (!auth.ok || !session.access_token) throw new Error('auth');
+    const claims=JSON.parse(Buffer.from(session.access_token.split('.')[1],'base64url'));
+    if (claims.role!=='radarrisas_verifier' || claims.sub!==subject || claims.exp<=Date.now()/1000+30) throw new Error('identity');
+    if (!uuid.test(verification.verificationId ?? '')) throw new Error('verification_id');
+    const response=await fetch(`${url}/rest/v1/rpc/radarrisas_publish_bound_verification_v1`,{method:'POST',headers:{apikey:key,authorization:`Bearer ${session.access_token}`,'content-type':'application/json'},body:JSON.stringify({p_candidate_id:pair.candidateId,p_observation_id:pair.observationId,p_verification_id:verification.verificationId,p_run_id:input.runId}),signal:AbortSignal.timeout(15000)});
+    if (!response.ok) throw new Error(`http_${response.status}`);
+    const decision=await response.json();
+    if (!['published','review','blocked'].includes(decision.status)) throw new Error('decision');
+    return decision;
+}});
+console.log(JSON.stringify({runId:input.runId,writeEnabled:enabled,processed:results.length,unknown:results.filter(r=>r.status==='publication_outcome_unknown').length}));
+if(results.some(r=>['verification_error','invalid_verification_result','publication_outcome_unknown'].includes(r.status)))process.exitCode=1;
+} finally { await lock.close(); await unlink(lockUrl); }

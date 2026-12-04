@@ -2229,3 +2229,242 @@ GitHub apropiado; no se debe considerar ese token revocado sin confirmación.
 
 C.1 queda cerrada funcionalmente; la entrega C completa y el incidente OAuth
 permanecen abiertos. No se inició C.2 ni se modificó producción o `main`.
+
+### Incidente de sesión y OAuth: diagnóstico inicial
+
+El contexto registrado indica exposición potencial de datos temporales de la
+sesión del dashboard de Supabase y de un token del proveedor GitHub durante la
+redirección de autenticación. El dashboard confirmó el cierre de sesión, pero
+esto no demuestra la revocación del token GitHub. Su vigencia, permisos y
+nombre exacto de la autorización no se verificaron. No se volvió a consultar
+ni reproducir la salida sensible. El incidente continúa abierto.
+
+Una búsqueda por patrones comunes en el árbol de trabajo, el historial Git
+accesible y el respaldo C.1 no binario no produjo coincidencias. El directorio
+de sesiones locales esperado para el 4 de diciembre no estaba disponible y
+no pudo examinarse. La comprobación no cubre todos los
+formatos, logs de herramientas, archivos binarios ni ubicaciones externas;
+no acredita ausencia completa de exposición. No se modificaron evidencias ni
+autorizaciones. Una comprobación de solo lectura confirmó staging en MANUAL,
+apagado y sin fuentes; las tres ejecuciones comerciales recientes consultadas
+en GitHub finalizaron correctamente. No se probó ninguna escritura.
+
+GitHub admite revocación individual de credenciales expuestas mediante su API
+si el valor está disponible; la revocación desde Authorized OAuth Apps afecta
+la autorización y sus tokens. Debe identificarse primero la aplicación exacta
+y evaluar dependencias. No se solicitó ni almacenó el valor comprometido, y
+no se ha demostrado su invalidación. La cuenta propietaria debe decidir el
+procedimiento y autorizar expresamente cualquier revocación.
+
+La captura facilitada por el propietario muestra una aplicación OAuth llamada
+Supabase, desarrollada por supabase, con acceso de lectura a direcciones de
+correo. Es coherente con el inicio de sesión utilizado, pero no identifica por
+sí sola el token expuesto. El propietario decidió expresamente no revocar
+autorizaciones ni modificar credenciales. El incidente sigue abierto: no hay
+confirmación de que el token se haya invalidado o haya caducado. No se harán
+revocaciones ni cambios de credenciales sin nuevas instrucciones.
+
+Una nueva consulta de solo lectura al proyecto de staging
+`stckxqupsgcaifpwpshv` confirmó MANUAL, apagado y ninguna fuente autorizada.
+C.1 permanece cerrada funcionalmente en `e9f18d3`; C.2 no se ha iniciado y
+queda pendiente de instrucciones específicas del propietario.
+
+### C.2: avance local, integración todavía incompleta
+
+Se verificó staging mediante el manifiesto privado de C.1: 41 migraciones,
+última `202612010008`, 240 candidatas y 39 eventos; las huellas protegidas y
+ACL coinciden con la referencia. El motor permanece en MANUAL, apagado y sin
+fuentes. No se escribieron candidatos ni se cambió la configuración.
+
+El descubrimiento genera ahora una identidad de ejecución y recibos por fuente
+con huellas SHA-256 de los archivos obtenidos. La construcción de evidencia
+comprueba el recibo cuando existe y puede exigirlo mediante
+`RADARRISAS_REQUIRE_PIPELINE_RUN=true`; conserva compatibilidad con ejecuciones
+anteriores. `scripts/lib/pipeline-run.mjs` incorpora comprobación de etapas y
+selección determinista por lotes, con pruebas para artefactos de otra ejecución,
+dependencias incompletas, ambigüedades y reanudación. Estos componentes son
+parciales: todavía no enlazan de extremo a extremo el feed, las RPC, el
+verificador ni la publicación; el hash de un archivo no prueba la autenticidad
+de la fuente ni autoriza una publicación.
+
+La asociación previa `associate-evidence-staging.mjs` usa una cohorte y un
+identificador de ejecución fijados, por lo que no es apta para un flujo general.
+El verificador existente recibe identificadores explícitos y mantiene una
+identidad separada; la selección segura y la entrega de identificadores entre
+etapas aún deben conectarse sin permisos administrativos. La separación de
+entornos de GitHub y la comprobación transaccional definitiva deben conservarse.
+No se modificaron workflows ni cron. El incidente OAuth sigue abierto.
+
+La comparación informativa de 178 candidatas en tres modos terminó con 534
+comparaciones, cero divergencias y cero diferencias de motivos: por cada modo,
+133 revisión, 45 bloqueadas y cero elegibles. Son resultados informativos a
+`2026-12-04T16:56:07.879Z`, no decisiones efectivas de publicación. El artefacto
+privado se guardó en `parity-b2-g1lhnv/parity.json`, fuera del repositorio.
+
+Pasaron 97 pruebas unitarias, integración PostgreSQL y concurrencia, ESLint,
+TypeScript, build Webpack y actionlint. TypeScript encontró duplicados generados
+en `.next/types`; se apartó ese directorio a `/tmp/radarrisas-c2-next-types-Girpox`
+y se reconstruyó secuencialmente. C.2 no está terminada ni validada remotamente;
+no se creó commit de cierre. Cualquier prueba positiva con escrituras o nuevos
+fixtures en staging requiere autorización separada, como indicó el propietario.
+
+### C.2: asociación dinámica local (avance, sin cierre)
+
+La migración local `202612010009_resolve_source_observation.sql` resuelve una
+observación persistida de una ejecución concreta contra candidatas pendientes
+por fuente, identificador original y fecha y hora originales. Reutiliza la RPC
+de asociación existente; no usa la URL como identidad. Rechaza roles no
+autorizados o deshabilitados, y devuelve revisión, ausencia o ambigüedad sin
+asociar. El script de asociación consume ahora los identificadores devueltos
+por la persistencia y exige la misma ejecución; ya no utiliza la cohorte de
+178 ni el identificador fijo anterior. El archivo parcial de persistencia queda
+incompleto hasta registrar todos los resultados y ambos artefactos están
+excluidos de Git. La reejecución utiliza la idempotencia de las RPC existentes.
+
+La migración `009` y su prueba de permisos e idempotencia se aplicaron solo en
+PostgreSQL local aislado. No se ha aplicado en staging. Para un eventual
+rollback de `009`, previa autorización y comprobación de dependencias y
+sesiones, se debe preparar y probar una migración compensatoria que revoque la
+ejecución y retire únicamente la nueva función; no revierte ni elimina
+asociaciones o candidatas. No ejecutar este procedimiento en producción.
+
+La comparación de las referencias HYBRID de `2026-12-01T20:11:14.878Z` y
+`2026-12-04T16:56:07.879Z` muestra 24 cambios de revisión a bloqueo: los 24
+añaden `funcion_iniciada_o_finalizada`, conservan identificador de observación
+y contexto registrado, y ninguno tenía ese motivo en el resultado anterior.
+Esto es consistente con el cambio de instante; no demuestra por sí solo que
+no existieran otros cambios externos no reflejados en esos artefactos.
+
+El paso de las asociaciones al verificador y al motor, la prueba integrada
+completa desde descubrimiento y las pruebas positivas de publicación sintética
+del flujo nuevo aún están pendientes. Las pruebas de motor previas no son
+prueba integral de esta conexión. No se ejecutó ninguna escritura en staging,
+no se declaró cerrada C.2 ni se creó commit de cierre.
+
+### C.2: coordinador de verificación aún bloqueado preventivamente
+
+Se añadió `scripts/verify-and-evaluate-associated-staging.mjs` para consumir
+asociaciones de la ejecución actual, usar exclusivamente la identidad del
+verificador y llamar al verificador existente y a la RPC del motor. El modo
+de escritura permanece deliberadamente bloqueado: aún falta verificar en el
+servidor que la observación del recibo esté asociada al candidato indicado y
+que la verificación persistida empleada corresponda a esa asociación. Un
+archivo local no proporciona esa garantía. También falta comprobar de extremo
+a extremo recuperación, concurrencia y el resultado incierto antes de quitar
+el bloqueo. No se ejecutó ninguna publicación mediante este coordinador.
+
+En PostgreSQL local pasaron de nuevo las pruebas existentes del motor, permisos,
+concurrencia y asociación `009`; pasaron 97 unitarias. Esas regresiones no son
+una demostración integrada desde descubrimiento. No se aplicó `009` ni se
+escribió en staging. Los escenarios integrales y la publicación sintética del
+flujo nuevo siguen pendientes; C.2 permanece abierta y sin commit de cierre.
+
+### C.2: vinculación transaccional validada con fixture local
+
+Se preparó la migración local `202612010010_publish_bound_verification.sql`.
+La RPC nueva valida candidato, observación, enlace persistido, identidad de
+origen, verificación, hash, vigencia, conflictos y verificador habilitado.
+Usa el mismo advisory lock del motor y bloqueos compartidos sobre tablas de
+enlaces, verificaciones y principales durante la transacción; luego delega la
+decisión y auditoría en la RPC existente. Estos bloqueos abarcan tablas enteras:
+su impacto y riesgo de espera deben evaluarse antes de cualquier aplicación
+remota. No se modificaron ni aplicaron migraciones en staging.
+
+La prueba SQL local rechazó observación, verificación y candidato incorrectos,
+hash alterado, verificación vencida y una actualización concurrente de hash.
+Ninguno creó eventos. Con un fixture previamente preparado se publicó una
+función sintética y la repetición devolvió el resultado idempotente: un evento
+y una decisión de auditoría. Se verificaron permisos contra anónimo,
+authenticated e ingesta. Esto NO constituye la prueba integral desde
+descubrimiento; el candidato y la evidencia del fixture se preparan mediante
+una ayuda de pruebas. Persisten los escenarios integrales solicitados.
+
+El verificador devuelve ahora el identificador de la verificación persistida;
+el coordinador apunta a la nueva RPC, pero su escritura sigue bloqueada hasta
+demostrar la integración y recuperación de extremo a extremo. Pasaron 97
+unitarias, PostgreSQL local con permisos y concurrencia, ESLint, TypeScript,
+build Webpack, actionlint y `git diff --check`. C.2 permanece abierta; no se
+ha realizado ninguna escritura en staging ni publicación real. El incidente
+OAuth sigue abierto y no se alteraron credenciales.
+
+### C.2: primera cadena sintética local y medición de bloqueos
+
+Con `RADARRISAS_TEST_PIPELINE_E2E=true` el arnés crea una función inexistente a
+partir de un payload controlado con formato de Club San Miguel. Ejecuta el
+parser real y normalización compartida, ingesta por RPC, registro de evidencia,
+asociación `009`, selección por lotes, lectura de la observación mediante RPC
+de verificador, comparación independiente del payload mediante el adaptador,
+registro de verificación y enlace, y publicación mediante `010` y el motor.
+No se insertaron directamente los resultados intermedios. La fuente es un
+fixture leído dos veces en memoria, no un servicio HTTP ni una comprobación
+de red o DNS; la prueba invoca componentes y RPC desde el arnés, no el script
+coordinador operativo, cuya escritura permanece bloqueada.
+
+En la última ejecución local el run fue `61e41cd1-0d99-408f-8d29-e7fc7f4645a2`:
+se crearon una candidata, una observación, una asociación y una verificación;
+motor apagado, MANUAL y fuente no autorizada bloquearon con sus motivos. La
+configuración sintética permitida produjo un evento y una decisión publicada;
+la reingesta y repetición conservaron un evento y una decisión. Precio y
+disponibilidad del fixture eran desconocidos. Todo ocurrió en PostgreSQL Docker
+efímero; no se creó ningún registro en staging.
+
+`010` adquiere primero el advisory lock transaccional `19771024`, después
+`SHARE` sobre `event_evidence_links`, `event_source_verifications` y las dos
+tablas de principales; luego bloquea la candidata y el motor consulta la
+configuración bajo su propia protección. Los bloqueos duran hasta commit o
+rollback y `SHARE` entra en conflicto con escrituras `ROW EXCLUSIVE` en esas
+tablas. La publicación y la administración que usen el advisory lock también
+se serializan; la actualización comercial no toca esas tablas directamente,
+pero otros locks o transacciones podrían producir esperas indirectas. Un orden
+inverso en otra transacción podría provocar interbloqueo: no se ha descartado
+para todas las rutas. En una prueba local la escritura independiente de
+verificación esperó 1912 ms mientras se mantuvo abierta deliberadamente la
+transacción 2 s. Reejecuciones idempotentes con 250, 1000 y 5000 candidatas
+sintéticas adicionales tardaron respectivamente 4.709, 3.825 y 4.052 ms;
+no miden una publicación nueva ni permiten estimar producción.
+
+No se sustituyeron los bloqueos por locks de fila, que no impiden inserciones
+concurrentes de verificaciones. Su aceptabilidad de rendimiento no está
+demostrada y sigue pendiente una alternativa validada o medición más amplia.
+No se han cubierto todos los escenarios integrales negativos e inferidos, ni se
+ha habilitado el coordinador de staging. Se apartaron duplicados generados de
+`.next/types` a `/tmp/radarrisas-c2-types-cZQ8km` y se reconstruyó; no se
+eliminó código fuente. Las migraciones `009` y `010` siguen exclusivamente
+locales; C.2 y el incidente OAuth permanecen abiertos.
+
+### C.2: HTTP local y coordinación compartida (avance parcial)
+
+El arnés y el script de staging usan ahora la misma función de coordinación
+`scripts/lib/associated-coordinator.mjs` para las etapas de verificación y
+decisión. La prueba de integración usa callbacks locales y RPC reales en
+PostgreSQL aislado; no ejecuta el punto de entrada completo de GitHub Actions,
+la autenticación JWT real ni el script operativo de verificación. La escritura
+del coordinador de staging permanece bloqueada. No se han preparado workflows
+adicionales ni se ha ejecutado ninguno remotamente.
+
+Una fuente HTTP en loopback sirvió un payload de Club San Miguel en lecturas
+independientes de descubrimiento y verificación. La prueba local recorrió la
+coordinación compartida y produjo un evento, una decisión de auditoría y una
+reingesta idempotente; run `b774a912-34ac-42dc-bee5-467edc4ab284`. Motor
+apagado, MANUAL y fuente no autorizada bloquearon sin publicar. Una prueba
+HTTP separada comprobó 200, 503, timeout, JSON inválido y cambio contradictorio
+entre lecturas. Esta infraestructura usa `fetchJson` y `compareClubListing`,
+no la ruta de red endurecida `fetchOfficialSource`: no demuestra DNS fijado,
+restricciones SSRF ni redirecciones en el entorno sintético. No se debilitaron
+las protecciones de red operativas.
+
+Con 5 publicaciones sintéticas nuevas por volumen, en transacciones locales
+con los registros de carga insertados y sin concurrencia de publicación, la
+mediana/p95/máximo observados fueron 1.406/8.545/8.545 ms para 250 candidatas
+adicionales, 1.625/8.297/8.297 ms para 1000 y 2.321/8.189/8.189 ms para 5000.
+Solo son cinco muestras por volumen; p95 es el máximo de esta muestra pequeña,
+no un percentil estable ni una estimación de producción. Una escritura de
+verificación esperó 1919 ms mientras se mantuvo la transacción de publicación
+abierta deliberadamente 2 s. No se ha caracterizado todavía todo el tráfico,
+el rendimiento de lotes, el orden de todas las rutas ni descartado deadlocks.
+No se cambió `010` para relajar los bloqueos.
+
+Siguen pendientes el flujo completo por los puntos de entrada operativos,
+workflows, escenarios integrales inferidos y negativos, recuperación y pruebas
+de concurrencia exhaustivas. No se aplicaron `009` ni `010` en staging; C.2 y
+el incidente OAuth siguen abiertos.
