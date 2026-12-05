@@ -2873,6 +2873,16 @@ verificación inequívoca por vínculo persistido solo para revisión; las respu
 ausentes o ambiguas no autorizan reintentos ni publicación. Pruebas iniciales
 de PostgreSQL aislado y unitarias superadas; faltan pruebas entre procesos y
 despliegue SQL autorizado. El modo sintético sigue bloqueado remotamente.
+
+Fuente Vercel independiente desplegada y comprobada: dominio
+`radarrisas-c2-synthetic.vercel.app`, origen Drop, sin Git y sin variables
+propias ni compartidas. Respuestas HTTPS, contenido, noindex y lecturas
+independientes comprobadas. Añadido transporte sintético local limitado al
+proyecto staging, host y rutas exactos, conservando los controles existentes.
+La integración con RPC y guardia aún no está implementada y permanece bloqueada.
+GitHub confirma restricciones de rama en ambos entornos y aprobación para el
+verificador; Vercel confirma que RadarRisas sigue conectado al repositorio.
+No se puede garantizar el efecto del próximo push sin otra verificación.
 La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
 organizador en eventos públicos no incluidos; la integración PostgreSQL local
 confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.

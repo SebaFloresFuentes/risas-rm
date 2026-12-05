@@ -29,10 +29,10 @@ export async function resolveOfficialIpv4(host, resolver=dnsLookup, timeoutMs=10
   return ipv4[0];
 }
 
-export async function fetchOfficialSource(source, input, options={}) {
+async function fetchValidatedSource(input, validate, options={}) {
   const maxBytes=options.maxBytes ?? 1_500_000, timeoutMs=options.timeoutMs ?? 10000, maxRedirects=options.maxRedirects ?? 2;
   if (!Number.isInteger(maxBytes) || maxBytes<1 || maxBytes>2_000_000 || !Number.isInteger(timeoutMs) || timeoutMs<1 || timeoutMs>15000 || !Number.isInteger(maxRedirects) || maxRedirects<0 || maxRedirects>2) throw new Error('Límites inválidos');
-  let url=allowedSourceUrl(source,input);
+  let url=validate(input);
   for (let redirects=0; redirects<=maxRedirects; redirects++) {
     const address=await resolveOfficialIpv4(url.hostname,options.resolver,timeoutMs);
     const response=await new Promise((resolve,reject)=>{
@@ -54,10 +54,28 @@ export async function fetchOfficialSource(source, input, options={}) {
     });
     if (response.status>=300 && response.status<400) {
       if (!response.location || redirects===maxRedirects) throw new Error('Redirección no permitida');
-      url=allowedSourceUrl(source,new URL(response.location,url).href);
+      url=validate(new URL(response.location,url).href);
       continue;
     }
     return {...response,fetchedUrl:url.href};
   }
   throw new Error('Demasiadas redirecciones');
+}
+
+export async function fetchOfficialSource(source, input, options={}) {
+  return fetchValidatedSource(input,value=>allowedSourceUrl(source,value),options);
+}
+
+// This host is a separate, synthetic-only Vercel project. It is never added to
+// the official-source map, and requires an explicit staging identity and an
+// exact path; transport, DNS and redirect checks remain the same as above.
+export function allowedStagingSyntheticUrl(input, project) {
+  let url;
+  try { url=new URL(input); } catch { throw new Error('URL sintética inválida'); }
+  if(project!=='stckxqupsgcaifpwpshv' || url.protocol!=='https:' || url.hostname!=='radarrisas-c2-synthetic.vercel.app' || url.username || url.password || url.port || url.search || url.hash || !['/valid.json','/conflict.json','/missing.json','/ticket.html'].includes(url.pathname)) throw new Error('Destino sintético no autorizado');
+  return url;
+}
+
+export async function fetchStagingSyntheticSource(input, project, options={}) {
+  return fetchValidatedSource(input,value=>allowedStagingSyntheticUrl(value,project),options);
 }

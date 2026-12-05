@@ -2,7 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import https from 'node:https';
 import { EventEmitter } from 'node:events';
-import { allowedSourceUrl, fetchOfficialSource, publicIpv4, resolveOfficialIpv4 } from '../lib/independent-source-fetch.mjs';
+import { allowedSourceUrl, allowedStagingSyntheticUrl, fetchOfficialSource, fetchStagingSyntheticSource, publicIpv4, resolveOfficialIpv4 } from '../lib/independent-source-fetch.mjs';
+
+test('fuente sintética está limitada a staging, dominio y rutas exactos',async()=>{
+  const base='https://radarrisas-c2-synthetic.vercel.app';
+  assert.equal(allowedStagingSyntheticUrl(`${base}/valid.json`,'stckxqupsgcaifpwpshv').pathname,'/valid.json');
+  for(const url of [`${base}/valid.json?x=1`,`${base}/other`,`${base}.evil.test/valid.json`,'http://radarrisas-c2-synthetic.vercel.app/valid.json'])assert.throws(()=>allowedStagingSyntheticUrl(url,'stckxqupsgcaifpwpshv'));
+  assert.throws(()=>allowedStagingSyntheticUrl(`${base}/valid.json`,'jfvvawackvodlvhrcndl'));
+  assert.throws(()=>allowedSourceUrl('Club San Miguel',`${base}/valid.json`));
+  await assert.rejects(fetchStagingSyntheticSource(`${base}/valid.json`,'stckxqupsgcaifpwpshv',{resolver:async()=>[{family:4,address:'127.0.0.1'}]}),/DNS no público/);
+});
 
 test('solo HTTPS al dominio exacto y sin puertos ni credenciales',()=>{
   assert.equal(allowedSourceUrl('Ticketplus','https://www.ticketplus.cl/events/1').hostname,'www.ticketplus.cl');

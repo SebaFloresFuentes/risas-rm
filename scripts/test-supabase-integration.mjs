@@ -429,6 +429,12 @@ try {
       const recovered=await executeAsync(`${autoClaims} select public.radarrisas_recover_verification_binding_v1('${pipeline}','${id}','${obs}');`);
       const wrong=await executeAsync(`${autoClaims} select public.radarrisas_recover_verification_binding_v1(gen_random_uuid(),'${id}','${obs}');`);
       if(recovered.code!==0 || !recovered.stdout.includes('"status": "confirmed"') || !recovered.stdout.includes(verification) || wrong.code!==0 || !wrong.stdout.includes('"status": "binding_conflict"'))throw new Error(`Recuperación de verificación por vínculo incorrecta: ${recovered.stdout} ${recovered.stderr} / ${wrong.stdout} ${wrong.stderr}`);
+      for (const role of ['anon','authenticated','radarrisas_automation']) {
+        const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_recover_verification_binding_v1(uuid,uuid,uuid)','execute')`]);
+        if(allowed.stdout.trim()!=='f')throw new Error(`Acceso indebido a recuperación: ${role}`);
+      }
+      const duplicate=await executeAsync(`begin; insert into public.event_source_verifications(observation_id,observation_hash,performance_key,source,requested_url,fetched_url,checked_at,expires_at,verifier_version,run_id,verifier_user_id,result,attributes,conflicts) select observation_id,observation_hash,performance_key,source,requested_url,fetched_url,checked_at,expires_at,verifier_version,gen_random_uuid(),verifier_user_id,result,attributes,conflicts from public.event_source_verifications where id='${verification}'; ${autoClaims} select public.radarrisas_recover_verification_binding_v1('${pipeline}','${id}','${obs}'); rollback;`);
+      if(duplicate.code!==0 || !duplicate.stdout.includes('"status": "ambiguous"'))throw new Error('Verificaciones múltiples no quedaron ambiguas');
       const known=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}','${operation}');`);
       const missing=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}',gen_random_uuid());`);
       if(known.code!==0 || !known.stdout.includes('"status": "confirmed"') || !known.stdout.includes(verification) || missing.code!==0 || !missing.stdout.includes('"status": "unknown"'))throw new Error('Reconciliación de verificación incorrecta');
