@@ -2857,6 +2857,14 @@ y `verify-full`: staging sigue MANUAL, apagado, sin fuentes ni entradas en la
 allowlist. El paso de ingesta del workflow se fijó en dry-run para impedir que
 el parámetro de ejecución ingiera candidatos reales por accidente. Todavía no
 existe un flujo remoto sintético completo ni recuperación entre runners probada.
+Se preparó `fixtures/c2-synthetic-source` como fuente estática independiente,
+con formato de Club San Miguel y casos de fecha válida, contradicción y ausencia;
+no se desplegó ni se creó proyecto. El enlace de compra `example.invalid` es
+un marcador deliberadamente inválido, no evidencia. Para habilitar la prueba
+falta un dominio específico y una URL de compra de prueba verificable. La RPC
+012 exige el run ID de verificación: su pérdida con el checkpoint impide resolver
+la operación de forma segura. Siguen pendientes modo sintético operativo y
+recuperación persistente; nunca reintentar por ausencia de registro.
 La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
 organizador en eventos públicos no incluidos; la integración PostgreSQL local
 confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.
