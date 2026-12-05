@@ -2606,3 +2606,9 @@ un único evento y una única decisión de auditoría. La solicitud SQL de prueb
 continuó de manera independiente tras la muerte del proceso. No se probó el
 punto de entrada operativo completo ni se asume que el comportamiento de una
 red HTTP real sea idéntico. Ninguna escritura se ejecutó en staging.
+
+La prueba equivalente para verificación también terminó con SIGKILL al
+coordinador mientras la transacción de PostgreSQL local seguía abierta. La RPC
+012 devolvió unknown y, tras el commit de la operación independiente,
+confirmed para una sola verificación. La prueba usa una solicitud SQL local
+controlada; no sustituye la prueba pendiente del punto de entrada HTTP completo.

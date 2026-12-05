@@ -417,6 +417,32 @@ try {
           if(resumed.status!==0 || JSON.parse(resumed.stdout)[0]?.status!=='verification_confirmed_review')throw new Error('Reinicio no reconcilió verificación en PostgreSQL');
           console.log('Real process SIGKILL/restart: committed verification reconciled against isolated PostgreSQL; no retry or publication');
         } finally {rmSync(dir,{recursive:true,force:true});}
+        const verifyFlightDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-verify-inflight-'));
+        const verifyFlightFile=join(verifyFlightDir,'checkpoint.json');let verifyOwner;
+        try {
+          const flightVerifyCode=`import {writeFileSync} from 'node:fs';import {spawn} from 'node:child_process';import {coordinateAssociated} from ${JSON.stringify(moduleUrl)};
+            const data=${JSON.stringify(recoveryPayload)};await coordinateAssociated({pairs:[${JSON.stringify(pair)}],enabled:true,save:async x=>writeFileSync(${JSON.stringify(verifyFlightFile)},JSON.stringify(x),{mode:0o600}),verify:async p=>{data.run_id=p.verificationRunId;data.checked_at=new Date().toISOString();const sql="begin; "+${JSON.stringify(autoClaims)}+" select public.radarrisas_record_source_verification_v1('"+JSON.stringify(data).replaceAll("'","''")+"'::jsonb); select pg_sleep(2); commit;";const c=spawn('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{detached:true,stdio:['pipe','ignore','ignore']});c.stdin.end(sql);c.unref();setInterval(()=>{},1000);await new Promise(()=>{});},publish:async()=>{throw Error('unexpected publish')}});`;
+          verifyOwner=spawn(process.execPath,['--input-type=module','-e',flightVerifyCode],{stdio:'ignore'});
+          let locked=false;
+          for(let attempt=0;attempt<50;attempt++){
+            const state=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='RowExclusiveLock' and granted"]);
+            if(Number(state.stdout.trim())>0){locked=true;break;}await new Promise(resolve=>setTimeout(resolve,50));
+          }
+          if(!locked)throw new Error('No se inició verificación en vuelo');
+          verifyOwner.kill('SIGKILL');await once(verifyOwner,'exit');
+          const checkpointState=JSON.parse(readFileSync(verifyFlightFile,'utf8'))[0];
+          if(checkpointState?.status!=='verification_in_flight' || !checkpointState.verificationRunId)throw new Error('Falta checkpoint de verificación en vuelo');
+          const uncertain=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${pair.observationId}','${checkpointState.verificationRunId}');`);
+          if(uncertain.code!==0 || !uncertain.stdout.includes('"status": "unknown"'))throw new Error('Verificación en vuelo se consideró resuelta');
+          let confirmed=false;
+          for(let attempt=0;attempt<60;attempt++){
+            const answer=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${pair.observationId}','${checkpointState.verificationRunId}');`);
+            if(answer.code===0 && answer.stdout.includes('"status": "confirmed"')){confirmed=true;break;}await new Promise(resolve=>setTimeout(resolve,100));
+          }
+          const count=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select count(*) from public.event_source_verifications where observation_id='${pair.observationId}' and run_id='${checkpointState.verificationRunId}'`]);
+          if(!confirmed || count.stdout.trim()!=='1')throw new Error('Resultado tardío de verificación no fue único');
+          console.log('Real process SIGKILL during verification: unknown while in flight, later confirmed one verification');
+        } finally {if(verifyOwner && verifyOwner.exitCode===null && verifyOwner.signalCode===null)verifyOwner.kill('SIGKILL');rmSync(verifyFlightDir,{recursive:true,force:true});}
         const publishId='77777777-0000-4000-8000-000000000038',publicationRun='77777777-0000-4000-8000-000000000037';
         setupAutomaticRace(publishId,'publication-restart','QA Publication Restart');
         const linked=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${publishId}'`]).stdout.trim().split('|');
