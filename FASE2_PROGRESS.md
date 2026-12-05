@@ -2865,6 +2865,14 @@ falta un dominio específico y una URL de compra de prueba verificable. La RPC
 012 exige el run ID de verificación: su pérdida con el checkpoint impide resolver
 la operación de forma segura. Siguen pendientes modo sintético operativo y
 recuperación persistente; nunca reintentar por ausencia de registro.
+
+Continuación: proyecto Vercel independiente iniciado en cuenta Hobby, pendiente
+de MFA; todavía no se confirmó creación ni dominio. Añadida página de compra
+ficticia, sin transacciones ni formularios. La RPC local propuesta recupera una
+verificación inequívoca por vínculo persistido solo para revisión; las respuestas
+ausentes o ambiguas no autorizan reintentos ni publicación. Pruebas iniciales
+de PostgreSQL aislado y unitarias superadas; faltan pruebas entre procesos y
+despliegue SQL autorizado. El modo sintético sigue bloqueado remotamente.
 La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
 organizador en eventos públicos no incluidos; la integración PostgreSQL local
 confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.

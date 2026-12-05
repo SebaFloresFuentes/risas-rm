@@ -78,7 +78,7 @@ export async function reconcileAssociated({runId, results, lookup, save, now=()=
 
 // A confirmed verification may still lack its separately persisted ticket
 // attestation, so recovery routes it to review, never directly to publication.
-export async function reconcileVerifications({results, lookup, save, now=()=>new Date(), baseDelayMs=30000}) {
+export async function reconcileVerifications({results, lookup, lookupMissing, runId, save, now=()=>new Date(), baseDelayMs=30000}) {
   const updated=results.map(r=>({...r}));
   for(let i=0;i<updated.length;i++) {
     const row=updated[i];
@@ -87,6 +87,10 @@ export async function reconcileVerifications({results, lookup, save, now=()=>new
     let found;
     if(row.observationId && row.verificationRunId) {
       try { found=await lookup({observationId:row.observationId,verificationRunId:row.verificationRunId}); } catch { found={status:'unknown'}; }
+    } else if(row.observationId && row.candidateId && runId && lookupMissing) {
+      // A missing operation ID never permits a retry. The restricted server
+      // lookup may recover only an unambiguous persisted observation binding.
+      try { found=await lookupMissing({runId,candidateId:row.candidateId,observationId:row.observationId}); } catch { found={status:'unknown'}; }
     }
     if(found?.status==='confirmed' && found.verification_id && ['verified','mismatch','unavailable'].includes(found.result)) {
       updated[i]={...row,status:'verification_confirmed_review',verificationId:found.verification_id,verification:found.result,expiresAt:found.expires_at??null};
@@ -98,12 +102,12 @@ export async function reconcileVerifications({results, lookup, save, now=()=>new
 
 // Continue only pairs that have no checkpoint entry. Unknown operations are
 // retained for later reconciliation and never resent as a side effect.
-export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,verify,publish,save}) {
+export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,lookupMissingVerification,verify,publish,save}) {
   const key=p=>`${p.candidateId}/${p.observationId}`;
   if(!runId || pairs.some(p=>!p?.candidateId || !p?.observationId) || results.some(p=>!p?.candidateId || !p?.observationId) || new Set(pairs.map(key)).size!==pairs.length || new Set(pairs.map(p=>p.candidateId)).size!==pairs.length || new Set(pairs.map(p=>p.observationId)).size!==pairs.length || new Set(results.map(key)).size!==results.length)throw new Error('Identidades duplicadas o inválidas');
   const allowed=new Set(pairs.map(key));
   if(results.some(r=>!allowed.has(key(r))))throw new Error('Checkpoint no corresponde al lote');
-  let state=await reconcileVerifications({results,lookup:lookupVerification,save});
+  let state=await reconcileVerifications({results,lookup:lookupVerification,lookupMissing:lookupMissingVerification,runId,save});
   state=await reconcileAssociated({runId,results:state,lookup:lookupPublication,save});
   for(let i=0;i<state.length;i++) if(state[i].status==='published') {
     const row=state[i];

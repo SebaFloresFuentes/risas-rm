@@ -17,5 +17,6 @@ test('fuente sintética estática conserva identidad y fecha explícita sin secr
   assert.deepEqual(parseClubShows(missing),[]);
   assert.match(await readFile(new URL('robots.txt',base),'utf8'),/Disallow: \//);
   assert.match(await readFile(new URL('index.html',base),'utf8'),/noindex/);
-  assert.match(first.url,/^https:\/\/example\.invalid\//);
+  assert.equal(first.url,'https://radarrisas-c2-synthetic.vercel.app/ticket.html');
+  assert.match(await readFile(new URL('ticket.html',base),'utf8'),/COMPRA FICTICIA/);
 });

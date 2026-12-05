@@ -1,1 +1,1 @@
-[{"_id":"qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241","activo":true,"titulo":"PRUEBA SINTETICA NO PUBLICAR","fechaHoraISO":"2027-12-20T20:00:00","hora":"20:00","categoria":"Stand Up","urlDestino":"https://example.invalid/qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241"}]
+[{"_id":"qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241","activo":true,"titulo":"PRUEBA SINTETICA NO PUBLICAR","fechaHoraISO":"2027-12-20T20:00:00","hora":"20:00","categoria":"Stand Up","urlDestino":"https://radarrisas-c2-synthetic.vercel.app/ticket.html"}]

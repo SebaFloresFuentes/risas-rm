@@ -51,6 +51,23 @@ test('reconciliar verificación usa operación persistida y no autoriza publicac
   assert.deepEqual(replay,resolved);
 });
 
+test('recuperación sin identificador de verificación no reenvía ni publica',async()=>{
+  const pair={candidateId:'c',observationId:'o'}; let writes=0, saves=0;
+  const args={runId:'pipeline',pairs:[pair],results:[{...pair,status:'verification_outcome_unknown'}],
+    lookupVerification:async()=>{throw Error('no hay ID de operación');},
+    lookupPublication:async()=>({status:'unknown'}),
+    verify:async()=>{writes++;},publish:async()=>{writes++;},save:async()=>{saves++;}};
+  const unknown=await resumeAssociated({...args,lookupMissingVerification:async binding=>{
+    assert.deepEqual(binding,{runId:'pipeline',...pair});return {status:'unknown'};}});
+  assert.equal(unknown[0].status,'verification_outcome_unknown');
+  const recovered=await resumeAssociated({...args,results:[{...pair,status:'verification_in_flight'}],lookupMissingVerification:async()=>({status:'confirmed',verification_id:'v',result:'verified'})});
+  assert.equal(recovered[0].status,'verification_confirmed_review');
+  assert.equal(recovered[0].verificationId,'v');
+  const ambiguous=await resumeAssociated({...args,lookupMissingVerification:async()=>({status:'ambiguous'})});
+  assert.equal(ambiguous[0].status,'verification_outcome_unknown');
+  assert.equal(writes,0);assert.equal(saves,3);
+});
+
 test('reanudación conserva incertidumbre y procesa candidatas independientes',async()=>{
   const pairs=[{candidateId:'a',observationId:'1'},{candidateId:'b',observationId:'2'}];let sends=0;
   const results=[{...pairs[0],verificationRunId:'v1',status:'verification_outcome_unknown'}];

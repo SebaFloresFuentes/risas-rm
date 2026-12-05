@@ -159,6 +159,7 @@ try {
         if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
           applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
           applySql(await readFile(new URL('supabase/migrations/202612010012_reconcile_verification.sql',root),'utf8'));
+          applySql(await readFile(new URL('supabase/drafts/c2_recover_verification_by_observation.sql',root),'utf8'));
         }
         for (const role of ['anon','authenticated','radarrisas_automation']) {
           const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
@@ -424,6 +425,10 @@ try {
     const [obs,verification]=bound;
     if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
       const operation=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select run_id from public.event_source_verifications where id='${verification}'`]).stdout.trim();
+      const pipeline=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select run_id from public.event_evidence_observations where id='${obs}'`]).stdout.trim();
+      const recovered=await executeAsync(`${autoClaims} select public.radarrisas_recover_verification_binding_v1('${pipeline}','${id}','${obs}');`);
+      const wrong=await executeAsync(`${autoClaims} select public.radarrisas_recover_verification_binding_v1(gen_random_uuid(),'${id}','${obs}');`);
+      if(recovered.code!==0 || !recovered.stdout.includes('"status": "confirmed"') || !recovered.stdout.includes(verification) || wrong.code!==0 || !wrong.stdout.includes('"status": "binding_conflict"'))throw new Error(`Recuperación de verificación por vínculo incorrecta: ${recovered.stdout} ${recovered.stderr} / ${wrong.stdout} ${wrong.stderr}`);
       const known=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}','${operation}');`);
       const missing=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${obs}',gen_random_uuid());`);
       if(known.code!==0 || !known.stdout.includes('"status": "confirmed"') || !known.stdout.includes(verification) || missing.code!==0 || !missing.stdout.includes('"status": "unknown"'))throw new Error('Reconciliación de verificación incorrecta');

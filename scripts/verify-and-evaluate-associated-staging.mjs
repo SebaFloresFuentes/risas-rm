@@ -78,6 +78,7 @@ const publish=async(pair,verification)=>{
 if(previous){
   results=await resumeAssociated({runId:input.runId,pairs,results:previous.results,verify,publish,save:saveState,
     lookupVerification:row=>post('radarrisas_reconcile_verification_v1',{p_observation_id:row.observationId,p_run_id:row.verificationRunId}),
+    lookupMissingVerification:row=>post('radarrisas_recover_verification_binding_v1',{p_pipeline_run_id:row.runId,p_candidate_id:row.candidateId,p_observation_id:row.observationId}),
     lookupPublication:row=>post('radarrisas_reconcile_publication_v1',{p_candidate_id:row.candidateId,p_observation_id:row.observationId,p_verification_id:row.verificationId,p_run_id:row.runId})});
 } else results=await coordinateAssociated({pairs,enabled,save:saveState,verify,publish});
 console.log(JSON.stringify({runId:input.runId,writeEnabled:enabled,processed:results.length,unknown:results.filter(r=>r.status==='publication_outcome_unknown').length}));
