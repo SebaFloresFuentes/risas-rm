@@ -2752,3 +2752,15 @@ carreras. En cinco muestras de publicaciones nuevas por tamaño (250, 1000 y
 local reducida, no una caracterización de producción. `actionlint` 1.7.12
 volvió a pasar. La prueba integral de año inferido y la conexión de workflows
 siguen pendientes; C.2 no está cerrada y no hubo escrituras remotas.
+
+Continuación de workflows: se conectó la construcción de observaciones al
+workflow manual de descubrimiento, exigiendo la identidad y los recibos de la
+misma ejecución. El registro se invoca únicamente con escrituras desactivadas
+y se conserva el artefacto para inspección. Una prueba local verifica el orden,
+el bloqueo de escritura y la ausencia de credenciales de ingesta en ese paso;
+actionlint 1.7.12 pasa. No se cambió la frecuencia ni el workflow comercial.
+El modo dry-run no devuelve identificadores persistidos: asociación,
+verificación independiente y evaluación desde workflows continúan pendientes,
+así como los escenarios integrales de fecha inferida. No se ejecutó el workflow
+remotamente ni se escribió en staging o producción; C.2 y el incidente OAuth
+permanecen abiertos.

@@ -108,6 +108,17 @@ jobs:
           SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
         run: npm run automation:apply-sync
 
+      - name: Construir observaciones con procedencia de la ejecución
+        env:
+          RADARRISAS_REQUIRE_PIPELINE_RUN: 'true'
+        run: node scripts/build-source-evidence.mjs
+
+      - name: Planificar registro de observaciones sin escrituras
+        env:
+          RADARRISAS_WRITE_ENABLED: 'false'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+        run: node scripts/record-source-evidence-staging.mjs
+
       - name: Mostrar resumen
         run: |
           node -e '
@@ -137,6 +148,7 @@ jobs:
             data/supabase-sync-plan.json
             data/supabase-sync-result.json
             data/discovery-source-manifest.json
+            data/event-evidence-observations.json
             data/automation-report.json
           if-no-files-found: warn
           retention-days: 14
