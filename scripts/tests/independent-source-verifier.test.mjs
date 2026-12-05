@@ -17,6 +17,14 @@ test('herencia del catálogo es trazable y las contradicciones no verifican',()=
   assert.equal(compareClubListing(observation,[{...item,fechaHoraISO:'2029-12-11T22:00:00',hora:'22:00'}]).result,'mismatch');
   assert.equal(compareClubListing(observation,[{...item,categoria:'Música'}]).result,'mismatch');
 });
+test('la cartelera del Club sin fecha ISO completa no fabrica una verificación ni atestación de año',()=>{
+  const inferred={...observation,date_status:'inferred'};
+  const result=compareClubListing(inferred,[{...item,fechaHoraISO:null,fecha:'11 de diciembre'}]);
+  assert.equal(result.result,'unavailable');
+  assert.ok(result.conflicts.includes('required_source_fields_missing'));
+  assert.equal(result.yearEvidence,undefined);
+  assert.equal(result.ticketUrl,undefined);
+});
 test('error de red conserva desconocido y un dominio ajeno se rechaza',async()=>{
   assert.equal((await verifySourceObservation({source:'Ticketplus',source_url:'https://ticketplus.cl/events/1'},{resolver:async()=>[{family:4,address:'127.0.0.1'}]})).result,'unavailable');
   await assert.rejects(verifySourceObservation({...observation,source_url:'https://evil.example/'}));

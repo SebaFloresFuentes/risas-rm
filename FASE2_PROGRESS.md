@@ -2718,3 +2718,20 @@ GitHub Actions. Permanecen pendientes los escenarios integrales de inferencia,
 workflows, coordinación entre procesos y el control previo a staging. La
 publicación operativa sigue deshabilitada; C.2 y el incidente OAuth continúan
 abiertos. No se escribió en staging ni producción.
+
+Continuación: se recuperó `actionlint` 1.7.12 desde la release oficial, se
+contrastó el SHA-256 con su lista de checksums y el análisis de los workflows
+actuales terminó sin errores. La copia utilizada anteriormente estaba en un
+directorio temporal inexistente y no estaba en PATH. No se ejecutó un workflow
+remoto ni se considera terminada su integración local.
+
+La investigación de la prueba integral inferida encontró una incompatibilidad
+concreta: el adaptador usa Club San Miguel, cuya fixture y verificador esperan
+`fechaHoraISO` completa; si falta, `compareClubListing` devuelve `unavailable`.
+Además, `structuredEvidence` no registra `active_upcoming_listing` a partir de
+una cartelera. Se agregó una regresión para asegurar que una fecha incompleta
+no produzca una atestación de año ni de compra inventada. Queda pendiente
+conectar evidencia real de una cartelera de funciones próximas y ejecutar la
+cadena íntegra inferida en HYBRID y EXTENDED; no se presentan las pruebas SQL
+existentes como prueba integral del coordinador. No se usaron credenciales ni
+se escribieron datos remotos. El incidente OAuth y C.2 continúan abiertos.
