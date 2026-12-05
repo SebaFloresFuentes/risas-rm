@@ -1,6 +1,8 @@
-import { readFile, writeFile, rename, open, unlink } from 'node:fs/promises';
+import { readFile, writeFile, rename } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { coordinateAssociated } from './lib/associated-coordinator.mjs';
+import { coordinateAssociated, resumeAssociated } from './lib/associated-coordinator.mjs';
+import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
+import { fileURLToPath } from 'node:url';
 
 // This coordinator is staging-only and disabled by default. The verifier and
 // publishing RPC independently reload persisted observations and policy.
@@ -20,38 +22,56 @@ if (enabled) throw new Error('C.2 no está habilitada: falta validar la vinculac
 let results=[];
 const stateUrl=new URL('../data/verifier-pipeline-current.json',import.meta.url);
 const lockUrl=new URL('../data/verifier-pipeline-current.lock',import.meta.url);
-const lock=await open(lockUrl,'wx');
+const releaseLock=await acquireProcessFileLock(fileURLToPath(lockUrl));
 try {
+let previous=null;
 if (enabled) {
   try {
-    const previous=JSON.parse(await readFile(stateUrl,'utf8'));
-    if (previous.runId===input.runId) throw new Error('La ejecución ya se inició; reconciliar resultados antes de repetir');
+    const saved=JSON.parse(await readFile(stateUrl,'utf8'));
+    if (saved.runId===input.runId) {
+      if(saved.writeEnabled!==true || saved.expectedCount!==pairs.length || !Array.isArray(saved.results))throw new Error('Checkpoint incompatible');
+      previous=saved;
+    }
   } catch (error) { if (error.code!=='ENOENT') throw error; }
 }
 async function save() {
   const tmp=new URL('../data/verifier-pipeline-current.json.tmp',import.meta.url);
-  await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>!['verification_in_flight','verification_outcome_unknown','publication_in_flight','publication_outcome_unknown','verification_error','invalid_verification_result'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
+  await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>['published','review','blocked','dry_run'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
   await rename(tmp,stateUrl);
 }
-if (enabled) await save();
-results=await coordinateAssociated({pairs,enabled,save:async current=>{results=current;await save();},verify:async pair=>{
+if (enabled && !previous) await save();
+const saveState=async current=>{results=current;await save();};
+const verify=async pair=>{
   const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,pair.observationId],{encoding:'utf8',timeout:60000,maxBuffer:128000,env:{...process.env,RADARRISAS_VERIFIER_WRITE_ENABLED:enabled?'true':'false',...(pair.verificationRunId?{RADARRISAS_VERIFICATION_RUN_ID:pair.verificationRunId}:{})}});
   if (child.status!==0) throw new Error('Error de verificación');
   return JSON.parse(child.stdout);
-},publish:async (pair,verification)=>{
-  // A timeout is an unknown outcome: never retry the publication blindly.
+};
+const token=async()=>{
     const auth=await fetch(`${url}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:key,'content-type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)});
     const session=await auth.json();
     if (!auth.ok || !session.access_token) throw new Error('auth');
     const claims=JSON.parse(Buffer.from(session.access_token.split('.')[1],'base64url'));
     if (claims.role!=='radarrisas_verifier' || claims.sub!==subject || claims.exp<=Date.now()/1000+30) throw new Error('identity');
+    return session.access_token;
+};
+const post=async(name,body)=>{
+    const accessToken=await token();
+    const response=await fetch(`${url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:key,authorization:`Bearer ${accessToken}`,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error(`http_${response.status}`);
+    return response.json();
+};
+const publish=async(pair,verification)=>{
+    // A timeout is an unknown outcome: never retry publication blindly.
     if (!uuid.test(verification.verificationId ?? '')) throw new Error('verification_id');
-    const response=await fetch(`${url}/rest/v1/rpc/radarrisas_publish_bound_verification_v1`,{method:'POST',headers:{apikey:key,authorization:`Bearer ${session.access_token}`,'content-type':'application/json'},body:JSON.stringify({p_candidate_id:pair.candidateId,p_observation_id:pair.observationId,p_verification_id:verification.verificationId,p_run_id:input.runId}),signal:AbortSignal.timeout(15000)});
-    if (!response.ok) throw new Error(`http_${response.status}`);
-    const decision=await response.json();
+    const decision=await post('radarrisas_publish_bound_verification_v1',{p_candidate_id:pair.candidateId,p_observation_id:pair.observationId,p_verification_id:verification.verificationId,p_run_id:input.runId});
     if (!['published','review','blocked'].includes(decision.status)) throw new Error('decision');
     return decision;
-}});
+};
+if(previous){
+  results=await resumeAssociated({runId:input.runId,pairs,results:previous.results,verify,publish,save:saveState,
+    lookupVerification:row=>post('radarrisas_reconcile_verification_v1',{p_observation_id:row.observationId,p_run_id:row.verificationRunId}),
+    lookupPublication:row=>post('radarrisas_reconcile_publication_v1',{p_candidate_id:row.candidateId,p_observation_id:row.observationId,p_verification_id:row.verificationId,p_run_id:row.runId})});
+} else results=await coordinateAssociated({pairs,enabled,save:saveState,verify,publish});
 console.log(JSON.stringify({runId:input.runId,writeEnabled:enabled,processed:results.length,unknown:results.filter(r=>r.status==='publication_outcome_unknown').length}));
-if(results.some(r=>['verification_in_flight','verification_outcome_unknown','verification_error','invalid_verification_result','publication_outcome_unknown'].includes(r.status)))process.exitCode=1;
-} finally { await lock.close(); await unlink(lockUrl); }
+if(results.length!==pairs.length || results.some(r=>!['published','review','blocked','dry_run'].includes(r.status)))process.exitCode=1;
+} finally { await releaseLock(); }

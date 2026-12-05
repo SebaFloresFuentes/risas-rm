@@ -2559,3 +2559,33 @@ no publica ni marca completo el checkpoint en ese caso. Las pruebas unitarias
 comprueban que se guarda la intención antes de la llamada y que un fallo de
 checkpoint impide el envío. La reconciliación de verificaciones persistidas y
 el reinicio de lotes todavía no están implementados.
+
+Una prueba posterior empleó SIGKILL real tras confirmar una verificación en
+PostgreSQL local y antes de devolver la respuesta al coordinador. Una nueva
+instancia leyó el checkpoint y consultó la RPC 012: recuperó la verificación
+en revisión, sin reintento ni publicación. Otra prueba interrumpió un proceso
+tras confirmar la publicación; la nueva instancia consultó la RPC 011 y
+confirmó un único evento y una única decisión de auditoría. Ambas pruebas usan
+lógica compartida e infraestructura local; no ejecutan el punto de entrada
+operativo completo ni prueban muerte durante una transacción abierta. Ninguna
+migración se aplicó a staging.
+
+El punto de entrada operativo conserva un lock mediante archivo exclusivo:
+un SIGKILL impide ejecutar su `finally`, por lo que queda un lock obsoleto y
+el reinicio autónomo se detiene. Las pruebas de reinicio anteriores usaron la
+lógica compartida, no ese punto de entrada. Resolver el lock con exclusión
+mutua resistente a procesos muertos es imprescindible antes de integrar la
+reanudación operativa; no eliminar automáticamente un lock sin demostrar que
+no pertenece a otro proceso. Tampoco se debe marcar completo un lote cuya
+verificación recuperada sigue esperando atestaciones.
+
+El avance posterior sustituye el lock por archivo exclusivo por un `flock`
+POSIX gestionado por un ayudante de Python estándar: el archivo no se elimina,
+la exclusión pertenece al kernel y la tubería cierra el ayudante al morir el
+proceso. Una prueba local observó rechazo simultáneo y readquisición tras
+SIGKILL. El punto de entrada llama a `resumeAssociated` si existe un checkpoint
+de la misma ejecución, pero las escrituras operativas continúan bloqueadas y
+el punto de entrada completo todavía no se ha probado en el entorno aislado.
+La solución requiere Python 3 en el runner; debe verificarse expresamente antes
+de cualquier ejecución remota. Una verificación recuperada que requiere
+atestaciones mantiene el lote incompleto.

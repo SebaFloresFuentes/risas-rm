@@ -6,7 +6,7 @@ function retryState(row, now, baseDelayMs) {
   const delay=Math.min(3600000,baseDelayMs*2**Math.min(attempts-1,10));
   return {reconciliationAttempts:attempts,firstUncertainAt:first,lastReconcileAt:now.toISOString(),nextReconcileAt:new Date(now.getTime()+delay).toISOString(),persistentUncertainty:now.getTime()-Date.parse(first)>=86400000};
 }
-function retryDue(row, now) {return !row.nextReconcileAt || Date.parse(row.nextReconcileAt)<=now.getTime();}
+function retryDue(row, now) {const next=Date.parse(row.nextReconcileAt);return !row.nextReconcileAt || !Number.isFinite(next) || next<=now.getTime();}
 
 // The callbacks hold the separate technical identities and server-side checks.
 // This function never infers publication permission from local artifacts.
@@ -100,7 +100,7 @@ export async function reconcileVerifications({results, lookup, save, now=()=>new
 // retained for later reconciliation and never resent as a side effect.
 export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,verify,publish,save}) {
   const key=p=>`${p.candidateId}/${p.observationId}`;
-  if(new Set(pairs.map(key)).size!==pairs.length || new Set(results.map(key)).size!==results.length)throw new Error('Identidades duplicadas');
+  if(!runId || pairs.some(p=>!p?.candidateId || !p?.observationId) || results.some(p=>!p?.candidateId || !p?.observationId) || new Set(pairs.map(key)).size!==pairs.length || new Set(pairs.map(p=>p.candidateId)).size!==pairs.length || new Set(pairs.map(p=>p.observationId)).size!==pairs.length || new Set(results.map(key)).size!==results.length)throw new Error('Identidades duplicadas o inválidas');
   const allowed=new Set(pairs.map(key));
   if(results.some(r=>!allowed.has(key(r))))throw new Error('Checkpoint no corresponde al lote');
   let state=await reconcileVerifications({results,lookup:lookupVerification,save});

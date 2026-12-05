@@ -11,6 +11,9 @@ import { coordinateAssociated, reconcileAssociated } from './lib/associated-coor
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { fetchJson } from './lib/http-client.mjs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const root = new URL("../", import.meta.url);
 const container = `radarrisas-db-test-${randomUUID().slice(0, 8)}`;
@@ -379,6 +382,42 @@ try {
       if(committedVerification.code!==0 || !committedVerification.stdout.includes('"status": "inserted"'))throw new Error('Verificación no confirmó');
       const verificationAfter=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_verification_v1('${recoveryPayload.observation_id}','${recoveryPayload.run_id}');`);
       if(verificationAfter.code!==0 || !verificationAfter.stdout.includes('"status": "confirmed"'))throw new Error('No se reconcilió verificación confirmada');
+      if(process.env.RADARRISAS_TEST_PROCESS_RESTART==='true'){
+        const dir=mkdtempSync(join(tmpdir(),'radarrisas-c2-postgres-restart-'));
+        const checkpoint=join(dir,'checkpoint.json'), moduleUrl=new URL('./lib/associated-coordinator.mjs',import.meta.url).href;
+        const pair={candidateId:recoveryId,observationId:recoveryPayload.observation_id};
+        try {
+          const child=`import {writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {coordinateAssociated} from ${JSON.stringify(moduleUrl)};
+            const data=${JSON.stringify(recoveryPayload)};await coordinateAssociated({pairs:[${JSON.stringify(pair)}],enabled:true,save:async x=>writeFileSync(${JSON.stringify(checkpoint)},JSON.stringify(x),{mode:0o600}),verify:async p=>{data.run_id=p.verificationRunId;data.checked_at=new Date().toISOString();const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_record_source_verification_v1('"+JSON.stringify(data).replaceAll("'","''")+"'::jsonb);";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('write failed');process.kill(process.pid,'SIGKILL');},publish:async()=>{throw Error('unexpected publish')}});`;
+          const killed=run(process.execPath,['--input-type=module','-e',child],{allowFailure:true,timeout:10000});
+          if(killed.signal!=='SIGKILL')throw new Error('Proceso de prueba no terminó en punto requerido');
+          const saved=JSON.parse(readFileSync(checkpoint,'utf8'));
+          if(saved[0]?.status!=='verification_in_flight' || !saved[0]?.verificationRunId)throw new Error('Checkpoint de verificación ausente');
+          const restarted=`import {readFileSync,writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {resumeAssociated} from ${JSON.stringify(moduleUrl)};
+            const file=${JSON.stringify(checkpoint)},data=JSON.parse(readFileSync(file,'utf8'));const out=await resumeAssociated({runId:'local',pairs:[${JSON.stringify(pair)}],results:data,lookupPublication:async()=>({status:'unknown'}),lookupVerification:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_reconcile_verification_v1('"+x.observationId+"','"+x.verificationRunId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));},verify:async()=>{throw Error('unexpected retry')},publish:async()=>{throw Error('unexpected publish')},save:async x=>writeFileSync(file,JSON.stringify(x),{mode:0o600})});process.stdout.write(JSON.stringify(out));`;
+          const resumed=run(process.execPath,['--input-type=module','-e',restarted],{allowFailure:true,timeout:10000});
+          if(resumed.status!==0 || JSON.parse(resumed.stdout)[0]?.status!=='verification_confirmed_review')throw new Error('Reinicio no reconcilió verificación en PostgreSQL');
+          console.log('Real process SIGKILL/restart: committed verification reconciled against isolated PostgreSQL; no retry or publication');
+        } finally {rmSync(dir,{recursive:true,force:true});}
+        const publishId='77777777-0000-4000-8000-000000000038',publicationRun='77777777-0000-4000-8000-000000000037';
+        setupAutomaticRace(publishId,'publication-restart','QA Publication Restart');
+        const linked=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${publishId}'`]).stdout.trim().split('|');
+        const pubDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-publication-restart-'));
+        const pubFile=join(pubDir,'checkpoint.json'),pubPair={candidateId:publishId,observationId:linked[0]};
+        try {
+          const child=`import {writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {coordinateAssociated} from ${JSON.stringify(moduleUrl)};
+            await coordinateAssociated({pairs:[${JSON.stringify(pubPair)}],enabled:true,save:async x=>writeFileSync(${JSON.stringify(pubFile)},JSON.stringify(x),{mode:0o600}),verify:async()=>({observationId:${JSON.stringify(linked[0])},verificationId:${JSON.stringify(linked[1])},result:'verified',dryRun:false}),publish:async()=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_publish_bound_verification_v1('${publishId}','${linked[0]}','${linked[1]}','${publicationRun}');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0 || !r.stdout.includes('published'))throw Error('write failed');process.kill(process.pid,'SIGKILL');}});`;
+          const killed=run(process.execPath,['--input-type=module','-e',child],{allowFailure:true,timeout:10000});
+          if(killed.signal!=='SIGKILL' || JSON.parse(readFileSync(pubFile,'utf8'))[0]?.status!=='publication_in_flight')throw new Error('No se interrumpió publicación tras commit');
+          const restarted=`import {readFileSync,writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {resumeAssociated} from ${JSON.stringify(moduleUrl)};
+            const file=${JSON.stringify(pubFile)},data=JSON.parse(readFileSync(file,'utf8'));const out=await resumeAssociated({runId:${JSON.stringify(publicationRun)},pairs:[${JSON.stringify(pubPair)}],results:data,lookupVerification:async()=>({status:'unknown'}),lookupPublication:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_reconcile_publication_v1('"+x.candidateId+"','"+x.observationId+"','"+x.verificationId+"','"+x.runId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));},verify:async()=>{throw Error('unexpected retry')},publish:async()=>{throw Error('unexpected publish')},save:async x=>writeFileSync(file,JSON.stringify(x),{mode:0o600})});process.stdout.write(JSON.stringify(out));`;
+          const resumed=run(process.execPath,['--input-type=module','-e',restarted],{allowFailure:true,timeout:10000});
+          if(resumed.status!==0 || JSON.parse(resumed.stdout)[0]?.status!=='published')throw new Error('Reinicio no reconcilió publicación en PostgreSQL');
+          const totals=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select (select count(*) from public.events where comedian='QA Publication Restart'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${publishId}' and run_id='${publicationRun}')`]);
+          if(totals.stdout.trim()!=='1|1')throw new Error('Reinicio duplicó publicación o auditoría');
+          console.log('Real process SIGKILL/restart: committed publication reconciled against isolated PostgreSQL; one event and one audit');
+        } finally {rmSync(pubDir,{recursive:true,force:true});}
+      }
       const absent=await executeAsync(`${autoClaims} select public.radarrisas_reconcile_publication_v1('${id}','${obs}','${verification}','77777777-0000-4000-8000-000000000040');`);
       if(absent.code!==0 || !absent.stdout.includes('"status": "unknown"'))throw new Error('Ausencia se consideró certeza');
       for(const role of ['anon','authenticated','radarrisas_automation']){
