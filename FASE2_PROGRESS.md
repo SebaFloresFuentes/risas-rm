@@ -2735,3 +2735,20 @@ conectar evidencia real de una cartelera de funciones próximas y ejecutar la
 cadena íntegra inferida en HYBRID y EXTENDED; no se presentan las pruebas SQL
 existentes como prueba integral del coordinador. No se usaron credenciales ni
 se escribieron datos remotos. El incidente OAuth y C.2 continúan abiertos.
+
+En la continuación se comprobó el checkpoint existente de Comedy Pass: contiene
+fichas con día y mes y `year=null`, que `build-review-feed.mjs` entrega como
+fecha original a `structuredEvidence`. La prueba unitaria comprueba ahora que
+esa fecha se preserva y que no se crea una evidencia de función próxima sin
+datos adicionales. Una consulta pública puntual a la página regional mostró
+una cartelera, pero no confirmó que todas las fichas estén vigentes; no se
+usaron fechas de subida de imágenes como evidencia del año. No se procesó de
+nuevo el catálogo completo.
+
+La integración PostgreSQL aislada volvió a pasar, incluidas publicación
+sintética con fecha explícita, reingesta, SIGKILL, reconciliación, permisos y
+carreras. En cinco muestras de publicaciones nuevas por tamaño (250, 1000 y
+5000 candidatas sintéticas), las medianas fueron 1,49–2,44 ms; es una prueba
+local reducida, no una caracterización de producción. `actionlint` 1.7.12
+volvió a pasar. La prueba integral de año inferido y la conexión de workflows
+siguen pendientes; C.2 no está cerrada y no hubo escrituras remotas.

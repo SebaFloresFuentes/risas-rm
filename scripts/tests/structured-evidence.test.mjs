@@ -16,6 +16,9 @@ test('inferencia, conflictos y funciones con URL compartida se conservan', () =>
   const a = structuredEvidence({ ...base, source: 'Comedy Pass', dateStatus: 'inferred', issues: ['possible_match'], sourceEvidence: { originalDate: { day: 3, month: 1 } } }, '77777777-0000-4000-8000-000000000001', '2026-11-30T20:00:00Z');
   const b = structuredEvidence({ ...base, time: '22:00', source: 'Comedy Pass', dateStatus: 'inferred' }, '77777777-0000-4000-8000-000000000001', '2026-11-30T20:00:00Z');
   assert.equal(a.date_status, 'inferred'); assert.match(a.year_inference_method, /santiago/);
+  assert.deepEqual(JSON.parse(a.evidence.fields.original_date.value), { day: 3, month: 1 });
+  assert.equal(a.evidence.fields.original_date.status, 'confirmed');
+  assert.equal(a.evidence.fields.active_upcoming_listing, undefined);
   assert.equal(a.evidence.fields.year_inference_support.value, 'review_required');
   assert.deepEqual(a.evidence.conflicts, ['possible_match']); assert.notEqual(a.performance_key, b.performance_key);
 });
