@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { structuredEvidence } from './lib/structured-evidence.mjs';
-import { artifactDigest } from './lib/pipeline-run.mjs';
+import { artifactDigest, assertFeedRun } from './lib/pipeline-run.mjs';
 
 const base = new URL('../data/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('discovery-source-manifest.json', base), 'utf8'));
@@ -12,6 +12,7 @@ const usable = new Set(manifest.sources.filter(s => s.usable && s.status === 'su
 if (process.env.RADARRISAS_REQUIRE_PIPELINE_RUN === 'true' && !manifest.pipelineRun) throw new Error('Falta identidad de ejecución');
 if (manifest.pipelineRun) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(manifest.pipelineRun.runId ?? '') || !Array.isArray(manifest.pipelineRun.receipts)) throw new Error('Identidad de ejecución inválida');
+  assertFeedRun(feed,manifest.pipelineRun);
   for (const source of manifest.sources.filter(s => usable.has(s.name))) {
     const receipt = manifest.pipelineRun.receipts.find(r => r.source === source.name && r.stage === 'discovery');
     if (!receipt || receipt.runId !== manifest.pipelineRun.runId || receipt.status !== 'success' || !/^[a-z0-9-]+\.json$/.test(source.file ?? '') || receipt.digest !== artifactDigest(await readFile(new URL(source.file, base)))) throw new Error('Artefacto de descubrimiento inválido o modificado');

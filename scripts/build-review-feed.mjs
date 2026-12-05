@@ -258,6 +258,7 @@ const summary = {
 
 const output = {
   generatedAt: new Date().toISOString(),
+  pipelineRunId: manifest?.pipelineRun?.runId ?? null,
   todayChile: today,
   summary,
   events: results,

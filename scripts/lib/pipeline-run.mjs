@@ -16,6 +16,10 @@ export function artifactDigest(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+export function assertFeedRun(feed, run) {
+  if (!uuid.test(run?.runId ?? '') || feed?.pipelineRunId !== run.runId) throw new Error('La cartelera unificada pertenece a otra ejecución');
+}
+
 export function recordReceipt(run, receipt) {
   if (!uuid.test(run?.runId ?? '') || run.version !== 1 || !Array.isArray(run.receipts)) throw new Error('Ejecución inválida');
   if (receipt.runId !== run.runId || !pipelineSources.includes(receipt.source) || !stages.includes(receipt.stage) || !statuses.has(receipt.status) || !hash.test(receipt.digest ?? '')) throw new Error('Recibo inválido o perteneciente a otra ejecución');

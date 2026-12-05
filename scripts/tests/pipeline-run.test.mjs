@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artifactDigest, newRun, recordReceipt, selectVerificationBatch } from '../lib/pipeline-run.mjs';
+import { artifactDigest, assertFeedRun, newRun, recordReceipt, selectVerificationBatch } from '../lib/pipeline-run.mjs';
 
 test('recibos dependen de la misma ejecución y hash, con aislamiento por fuente', () => {
   const run = newRun(), digest = artifactDigest('actual');
@@ -11,6 +11,11 @@ test('recibos dependen de la misma ejecución y hash, con aislamiento por fuente
   assert.equal(recordReceipt(first, { runId: run.runId, source: 'Ticketplus', stage: 'normalization', status: 'success', inputDigest: digest, digest }).receipts.length, 2);
   const failed = recordReceipt(first, { runId: run.runId, source: 'PuntoTicket', stage: 'discovery', status: 'partial', digest });
   assert.throws(() => recordReceipt(failed, { runId: run.runId, source: 'PuntoTicket', stage: 'normalization', status: 'success', inputDigest: digest, digest }));
+});
+
+test('rechaza feeds antiguos, ausentes o con identidad diferente',()=>{
+  const run=newRun();assert.doesNotThrow(()=>assertFeedRun({pipelineRunId:run.runId},run));
+  assert.throws(()=>assertFeedRun({},run));assert.throws(()=>assertFeedRun({pipelineRunId:newRun().runId},run));
 });
 
 test('selección determinista y reanudable excluye identidades inseguras y verificaciones vigentes', () => {

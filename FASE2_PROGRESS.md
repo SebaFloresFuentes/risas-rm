@@ -2618,3 +2618,10 @@ recuperaron desde procesos nuevos mediante `resumeAssociated` y las RPC locales
 012 y 011 después de sus commits tardíos; se verificó unicidad y no se
 reintentaron escrituras. El coordinador de pruebas y el cliente SQL siguen
 siendo infraestructura local, no el ejecutor HTTP operativo completo.
+
+La cartelera unificada generada con manifiesto conserva ahora el identificador
+de la ejecución; el constructor de observaciones rechaza un feed de otra
+ejecución cuando existe el manifiesto nuevo. Las pruebas locales cubren feeds
+ausentes y antiguos. Esta comprobación de procedencia no autentica contenido
+externo ni concede permiso de publicación; siguen pendientes el encadenamiento
+de artefactos de todas las etapas y su integración con workflows.
