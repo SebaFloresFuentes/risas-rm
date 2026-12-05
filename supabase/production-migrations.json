@@ -1,0 +1,21 @@
+{
+  "status": "[I] según supabase/PRODUCTION_ACTIVATION.md y README (2026-11-25/26); verificar contra el historial real de producción antes de promover",
+  "project": "jfvvawackvodlvhrcndl",
+  "applied": [
+    "202611240000_production_public_schema.sql",
+    "202611250001_add_event_commercial_availability.sql",
+    "202611250002_add_automation_rpcs.sql",
+    "202611250003_harden_automation_privileges.sql",
+    "202611250004_add_automation_auth_hook.sql",
+    "202611250005_fix_legacy_archive_rpc.sql"
+  ],
+  "productionWorkflows": ["discover-events.yml", "verify-commercial.yml"],
+  "siteDirectories": ["app", "components", "lib"],
+  "siteFiles": ["proxy.ts"],
+  "reviewedDispatchers": [
+    {
+      "file": "scripts/lib/supabase-automation.mjs",
+      "justification": "callAutomationRpc recibe el nombre de sus llamadores; los nombres literales de esos llamadores se analizan por separado"
+    }
+  ]
+}
