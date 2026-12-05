@@ -61,7 +61,10 @@ test('etapas de escritura y verificación están conectadas pero bloqueadas en r
   }
   const verifier = workflow.slice(workflow.indexOf('\n  verify-associated:'));
   assert.match(verifier, /needs: discover/);
-  assert.match(verifier, /if: github\.ref == 'refs\/heads\/codex\/fase2-p0' && false/);
+  assert.match(verifier, /if: github\.ref == 'refs\/heads\/codex\/fase2-p0' && inputs\.c2_synthetic_run/);
+  assert.match(verifier, /RADARRISAS_C2_SYNTHETIC_ONLY: 'true'/);
+  assert.match(verifier, /risas-rm-verifier-\$\{\{ github\.run_number \}\}-\$\{\{ github\.run_attempt \}\}/);
+  assert.doesNotMatch(verifier, /RADARRISAS_RECOVER_LOST_CHECKPOINT/);
   assert.match(verifier, /environment: staging-verifier/);
   assert.match(verifier, /discovery-source-manifest\.json/);
   assert.match(verifier, /evidence-association-current\.json/);
@@ -77,4 +80,41 @@ test('el ingreso de cartelera pública permanece en dry-run incluso si se solici
   const step = workflow.slice(start, end);
   assert.match(step, /RADARRISAS_WRITE_ENABLED: 'false'/);
   assert.doesNotMatch(step, /inputs\.write_enabled|vars\.RADARRISAS_WRITE_ENABLED/);
+});
+
+const stepOf = (workflow, name) => {
+  const start = workflow.indexOf(`- name: ${name}`);
+  assert.ok(start >= 0, name);
+  const next = workflow.indexOf('\n      - name:', start + 1);
+  return workflow.slice(start, next < 0 ? undefined : next);
+};
+
+test('ruta sintética C.2: apagada por defecto, exclusiva de staging y aislada de la ruta real', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
+  const input = workflow.slice(workflow.indexOf('c2_synthetic_run:'), workflow.indexOf('permissions:'));
+  assert.match(input, /type: boolean/);
+  assert.match(input, /default: false/);
+  assert.match(workflow, /RADARRISAS_C2_SYNTHETIC_ONLY: \$\{\{ inputs\.c2_synthetic_run && 'true' \|\| 'false' \}\}/);
+  assert.match(workflow, /RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv/);
+  assert.match(stepOf(workflow, 'Ejecutar pruebas de extractores'), /RADARRISAS_C2_SYNTHETIC_ONLY: 'false'/);
+  assert.match(stepOf(workflow, 'Ingestar candidatos mediante RPC protegida'), /if: .*!inputs\.c2_synthetic_run/);
+  for (const name of ['Ingestar fixture sintética C.2', 'Registrar observación sintética C.2', 'Asociar observación sintética C.2']) {
+    const step = stepOf(workflow, name);
+    assert.match(step, /if: .*inputs\.c2_synthetic_run/);
+    assert.doesNotMatch(step, /!inputs\.c2_synthetic_run|inputs\.write_enabled/);
+    assert.match(step, /RADARRISAS_WRITE_ENABLED: 'true'/);
+  }
+  assert.match(stepOf(workflow, 'Ingestar fixture sintética C.2'), /RADARRISAS_CANDIDATES_ONLY: 'true'/);
+  // Only staging-scoped secrets may be referenced by this workflow.
+  const secrets = [...workflow.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
+  assert.ok(secrets.length > 0);
+  assert.deepEqual(secrets.filter((name) => !name.startsWith('STAGING_')), []);
+  assert.doesNotMatch(workflow, /\bschedule:|\bpush:|jfvvawackvodlvhrcndl|SERVICE_ROLE/);
+});
+
+test('los workflows productivos nunca activan el modo sintético C.2', () => {
+  for (const name of ['discover-events.yml', 'verify-commercial.yml']) {
+    const workflow = readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(workflow, /RADARRISAS_C2_SYNTHETIC_ONLY|c2_synthetic_run|stckxqupsgcaifpwpshv/, name);
+  }
 });

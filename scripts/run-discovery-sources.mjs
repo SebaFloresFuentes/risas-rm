@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { assessDiscovery } from './lib/discovery-health.mjs';
 import { artifactDigest, newRun, recordReceipt } from './lib/pipeline-run.mjs';
+import { c2SyntheticMode } from './lib/c2-synthetic.mjs';
 
-const sources = [
+const realSources = [
   ['Ticketplus', 'discover-ticketplus.mjs', 'ticketplus-discovered.json'],
   ['PuntoTicket', 'discover-multisource.mjs', 'multisource-discovered.json'],
   ['Comedy Pass', 'discover-comedypass.mjs', 'comedypass-discovered.json'],
@@ -12,6 +13,9 @@ const sources = [
   ['Ticketealo', 'discover-ticketealo.mjs', 'ticketealo-discovered.json'],
   ['Palermo Teatro Bar', 'discover-palermo.mjs', 'palermo-discovered.json'],
 ];
+// Explicit staging-only mode: the synthetic extractor replaces every real
+// source, so a synthetic run can never ingest the public listing.
+const sources = c2SyntheticMode() ? [['Club San Miguel', 'discover-c2-synthetic.mjs', 'club-san-miguel-discovered.json']] : realSources;
 const base = new URL('../data/', import.meta.url);
 const startedAt = new Date().toISOString();
 let pipelineRun = newRun(new Date(startedAt));

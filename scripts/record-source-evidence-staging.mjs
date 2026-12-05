@@ -1,9 +1,11 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { automationWritesEnabled, callAutomationRpc } from './lib/supabase-automation.mjs';
+import { assertOnlyC2, c2SyntheticMode, isExactC2Observation } from './lib/c2-synthetic.mjs';
 
 if (process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://stckxqupsgcaifpwpshv.supabase.co' || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT !== 'stckxqupsgcaifpwpshv') throw new Error('Solo se permite el proyecto de staging explícito');
 const data = JSON.parse(await readFile(new URL('../data/event-evidence-observations.json', import.meta.url), 'utf8'));
 if (!Array.isArray(data.observations) || !/^[0-9a-f-]{36}$/i.test(data.runId ?? '') || data.observations.some(o => o.run_id !== data.runId)) throw new Error('Archivo de observaciones o ejecución inválidos');
+if (c2SyntheticMode()) assertOnlyC2(data.observations, isExactC2Observation, 'observaciones a registrar');
 const counts = { planned: data.observations.length, inserted: 0, existing: 0, errors: 0, dryRun: !automationWritesEnabled() };
 const recorded = [];
 const output = new URL('../data/persisted-evidence-current.json', import.meta.url);

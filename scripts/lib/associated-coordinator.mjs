@@ -17,26 +17,42 @@ export async function recoverLostCheckpoint({runId,pairs,lookupPublication,looku
   const results=pairs.map(pair=>({...pair,status:'publication_outcome_unknown',reconciliation:'unknown'}));
   await save(results);
   for(let index=0;index<pairs.length;index++) {
-    const pair=pairs[index];
-    let decision;
-    try {decision=await lookupPublication({runId,...pair});} catch {decision={status:'unknown'};}
-    if(decision?.status==='confirmed' && ['published','review','blocked'].includes(decision.result)) {
-      results[index]={...pair,status:decision.result,verificationId:decision.verification_id,decisionId:decision.decision_id,eventId:decision.event_id??null,reconciled:true};
-    } else {
-      let verification;
-      try {verification=await lookupVerification({runId,...pair});} catch {verification={status:'unknown'};}
-      results[index]={...pair,status:'publication_outcome_unknown',verificationId:verification?.status==='confirmed'?verification.verification_id:undefined,reconciliation:decision?.status==='binding_conflict'?'binding_conflict':'unknown',verificationReconciliation:verification?.status??'unknown'};
-    }
+    results[index]=await recoverPair({runId,pair:pairs[index],lookupPublication,lookupVerification});
     await save(results);
   }
   return results;
 }
 
+// Read-only reconciliation of one pair against the persisted audit. Only a
+// confirmed decision is final; anything else stays uncertain for review.
+export async function recoverPair({runId,pair,lookupPublication,lookupVerification}) {
+  let decision;
+  try {decision=await lookupPublication({runId,...pair});} catch {decision={status:'unknown'};}
+  if(decision?.status==='confirmed' && ['published','review','blocked'].includes(decision.result)) {
+    return {...pair,status:decision.result,verificationId:decision.verification_id,decisionId:decision.decision_id,eventId:decision.event_id??null,reconciled:true};
+  }
+  let verification;
+  try {verification=await lookupVerification({runId,...pair});} catch {verification={status:'unknown'};}
+  return {...pair,status:'publication_outcome_unknown',verificationId:verification?.status==='confirmed'?verification.verification_id:undefined,reconciliation:decision?.status==='binding_conflict'?'binding_conflict':'unknown',verificationReconciliation:verification?.status??'unknown'};
+}
+
 // The callbacks hold the separate technical identities and server-side checks.
 // This function never infers publication permission from local artifacts.
-export async function coordinateAssociated({pairs, enabled, verify, publish, save}) {
+//
+// With `claim`, each pair is first claimed in the database for its pipeline
+// run. A pair that was already claimed (by an earlier runner, attempt or
+// interrupted execution) is only reconciled read-only and never resent; a
+// claim whose outcome is unknown is never followed by a request either.
+export async function coordinateAssociated({pairs, enabled, verify, publish, save, claim, runId, recoverPublication, recoverVerification}) {
   const results=[];
+  if(claim && (!runId || !recoverPublication || !recoverVerification)) throw new Error('La reclamación requiere ejecución y consultas de recuperación');
   for(const pair of pairs) {
+    if(enabled && claim) {
+      let claimed;
+      try { claimed=await claim({runId,...pair}); } catch { claimed={status:'unknown'}; }
+      if(claimed?.status==='already_claimed') { results.push({...(await recoverPair({runId,pair,lookupPublication:recoverPublication,lookupVerification:recoverVerification})),claim:'already_claimed'}); await save(results); continue; }
+      if(claimed?.status!=='claimed') { results.push({...pair,status:claimed?.status==='binding_conflict'?'claim_rejected':'claim_outcome_unknown'}); await save(results); continue; }
+    }
     const operation=enabled?{...pair,verificationRunId:randomUUID()}:pair;
     if(enabled) { results.push({...operation,status:'verification_in_flight'}); await save(results); }
     let verification;
@@ -126,7 +142,7 @@ export async function reconcileVerifications({results, lookup, lookupMissing, ru
 
 // Continue only pairs that have no checkpoint entry. Unknown operations are
 // retained for later reconciliation and never resent as a side effect.
-export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,lookupMissingVerification,verify,publish,save}) {
+export async function resumeAssociated({runId,pairs,results,lookupPublication,lookupVerification,lookupMissingVerification,verify,publish,save,claim,recoverPublication,recoverVerification}) {
   const key=p=>`${p.candidateId}/${p.observationId}`;
   if(!runId || pairs.some(p=>!p?.candidateId || !p?.observationId) || results.some(p=>!p?.candidateId || !p?.observationId) || new Set(pairs.map(key)).size!==pairs.length || new Set(pairs.map(p=>p.candidateId)).size!==pairs.length || new Set(pairs.map(p=>p.observationId)).size!==pairs.length || new Set(results.map(key)).size!==results.length)throw new Error('Identidades duplicadas o inválidas');
   const allowed=new Set(pairs.map(key));
@@ -149,6 +165,6 @@ export async function resumeAssociated({runId,pairs,results,lookupPublication,lo
   const done=new Set(state.map(key));
   const remaining=pairs.filter(p=>!done.has(key(p)));
   const prefix=state;
-  const next=await coordinateAssociated({pairs:remaining,enabled:true,verify,publish,save:async suffix=>save([...prefix,...suffix])});
+  const next=await coordinateAssociated({pairs:remaining,enabled:true,verify,publish,save:async suffix=>save([...prefix,...suffix]),claim,runId,recoverPublication,recoverVerification});
   return [...prefix,...next];
 }

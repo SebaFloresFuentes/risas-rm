@@ -7,12 +7,19 @@ import {
   candidateRpcPayload,
   observationRpcPayload,
 } from "./lib/supabase-automation.mjs";
+import { assertOnlyC2, c2SyntheticMode, isExactC2Candidate } from "./lib/c2-synthetic.mjs";
 
 const dataUrl = new URL("../data/", import.meta.url);
 const plan = JSON.parse(
   await readFile(new URL("supabase-sync-plan.json", dataUrl), "utf8")
 );
 const writeEnabled = automationWritesEnabled();
+// Synthetic staging runs may only ingest the exact fixture and never apply
+// commercial observations; anything else aborts before the first RPC.
+if (c2SyntheticMode()) {
+  assertOnlyC2((plan.candidateActions ?? []).map((action) => action.candidate), isExactC2Candidate, 'plan de ingesta');
+  if (process.env.RADARRISAS_CANDIDATES_ONLY !== 'true') throw new Error('Modo sintético C.2: se requiere RADARRISAS_CANDIDATES_ONLY=true');
+}
 const results = [];
 const errors = [];
 const historicalStatuses = ['archived_or_review', 'approved_or_review', 'rejected_or_review', 'existing_or_review'];

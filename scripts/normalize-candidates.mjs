@@ -5,6 +5,9 @@ import {
   normalizePrice,
   normalizeProvider,
 } from "./lib/event-normalization.mjs";
+import { C2_EDITORIAL_MARKER, c2SyntheticMode, isExactC2Event } from "./lib/c2-synthetic.mjs";
+
+const c2Synthetic = c2SyntheticMode();
 
 async function readJson(path) {
   return JSON.parse(
@@ -231,7 +234,9 @@ for (const event of feed.events) {
     source_id_verified: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) && Boolean(clean(event.sourceId)),
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
-    editorial_notes: `Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}`
+    // The staging fixture carries its marker first so the database guards can
+    // recognise it; only the exact fixture in explicit synthetic mode.
+    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}`
   };
 
   if (issues.length) {

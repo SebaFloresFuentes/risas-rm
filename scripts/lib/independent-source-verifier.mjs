@@ -2,7 +2,8 @@ import { parseClubShows } from './club-san-miguel.mjs';
 import { parsePalermoPage, normalizePalermoEvent } from './palermo.mjs';
 import { normalizeEventUrl, normalizeText, normalizeTime, chileDateTime } from './event-normalization.mjs';
 import * as cheerio from 'cheerio';
-import { allowedSourceUrl, fetchOfficialSource } from './independent-source-fetch.mjs';
+import { allowedSourceUrl, fetchOfficialSource, fetchStagingSyntheticSource } from './independent-source-fetch.mjs';
+import { C2_FIXTURE, c2SyntheticMode, isExactC2PersistedObservation } from './c2-synthetic.mjs';
 import { resolveVenue } from './evidence-assessment.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -112,7 +113,27 @@ export function comparePalermoItem(observation,item) {
   return {result:'verified',attributes:{...attrs,commune:venue.inherited.commune,region:'rm',evidence_excerpt:'Geografía: catálogo de recintos verificado'},ticketUrl:urls.length===1?urls[0]:null,yearEvidence:'explicit_year_from_source',conflicts:[]};
 }
 
+// Staging-only verification of the exact C.2 fixture. The synthetic host is
+// never an official source: it requires explicit synthetic mode, the staging
+// project and the exact persisted identity, and it never attests a year.
+async function verifyC2Synthetic(observation, options) {
+  const env=options.env ?? process.env;
+  if (!c2SyntheticMode(env) || !isExactC2PersistedObservation(observation)) throw new Error('Observación sintética no autorizada');
+  const read=options.syntheticFetch ?? ((url)=>fetchStagingSyntheticSource(url,env.RADARRISAS_EXPECTED_SUPABASE_PROJECT,options));
+  try {
+    const listing=await read(C2_FIXTURE.sourceUrl);
+    const compared=compareClubListing(observation,JSON.parse(listing.body));
+    const base={...compared,yearEvidence:undefined,fetchedUrl:listing.fetchedUrl};
+    if (compared.result!=='verified') return base;
+    if (compared.ticketUrl!==C2_FIXTURE.ticketUrl) return {...base,result:'mismatch',conflicts:['ticket_url_conflict'],ticketUrl:undefined};
+    const ticket=await read(C2_FIXTURE.ticketUrl);
+    if (!ticket.body.includes('COMPRA FICTICIA') || /<form\b/i.test(ticket.body)) return {...base,result:'unavailable',conflicts:['synthetic_ticket_page_unverified'],ticketUrl:undefined};
+    return base;
+  } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
+}
+
 export async function verifySourceObservation(observation, options={}) {
+  if (observation?.source_url===C2_FIXTURE.sourceUrl) return verifyC2Synthetic(observation,options);
   allowedSourceUrl(observation.source,observation.source_url);
   try {
     if(observation.source==='Club San Miguel'){

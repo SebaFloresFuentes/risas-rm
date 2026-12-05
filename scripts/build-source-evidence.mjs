@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { structuredEvidence } from './lib/structured-evidence.mjs';
 import { artifactDigest, assertFeedRun } from './lib/pipeline-run.mjs';
+import { assertOnlyC2, c2SyntheticMode, isExactC2Observation } from './lib/c2-synthetic.mjs';
 
 const base = new URL('../data/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('discovery-source-manifest.json', base), 'utf8'));
@@ -29,6 +30,7 @@ for (const item of extracted) {
 }
 // Never merge ambiguous source identities: quarantine every member of the collision.
 const observations = extracted.filter(item => counts.get(JSON.stringify([item.source, item.origin_key, item.performance_key])) === 1);
+if (c2SyntheticMode()) assertOnlyC2(observations, isExactC2Observation, 'observaciones');
 const output = { runId, observedAt: manifest.startedAt, missingTimestamps: selected.length - extracted.length, ambiguousIdentities: extracted.length - observations.length, missingOrIncompleteSources: manifest.sources.filter(s => !usable.has(s.name)).map(s => s.name), observations };
 const temporary = new URL('event-evidence-observations.json.tmp', base);
 await writeFile(temporary, JSON.stringify(output, null, 2) + '\n');

@@ -9,6 +9,11 @@ on:
         required: false
         type: boolean
         default: false
+      c2_synthetic_run:
+        description: "C.2: ejecutar solo la fixture sintética exacta con escrituras en staging (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +30,9 @@ jobs:
     env:
       RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
       RADARRISAS_C2_REMOTE_WRITES_BLOCKED: 'true'
+      # Only the exact synthetic fixture may be written; every stage fails
+      # closed on any other item and the database allowlist stays decisive.
+      RADARRISAS_C2_SYNTHETIC_ONLY: ${{ inputs.c2_synthetic_run && 'true' || 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -53,6 +61,8 @@ jobs:
         run: npm ci
 
       - name: Ejecutar pruebas de extractores
+        env:
+          RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
         run: npm test
 
       - name: Descubrir fuentes de manera independiente
@@ -93,11 +103,22 @@ jobs:
         run: npm run automation:plan-sync
 
       - name: Ingestar candidatos mediante RPC protegida
-        if: steps.supabase.outputs.available == 'true'
+        if: steps.supabase.outputs.available == 'true' && !inputs.c2_synthetic_run
         env:
           # Until an independently verified synthetic-only path exists, the
           # dispatch input must never ingest the public discovery feed.
           RADARRISAS_WRITE_ENABLED: 'false'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
+      - name: Ingestar fixture sintética C.2
+        if: steps.supabase.outputs.available == 'true' && inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
           RADARRISAS_CANDIDATES_ONLY: 'true'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
@@ -130,6 +151,27 @@ jobs:
 
       - name: Asociar observaciones persistidas (bloqueado)
         if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
+
+      - name: Registrar observación sintética C.2
+        if: inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      - name: Asociar observación sintética C.2
+        if: inputs.c2_synthetic_run
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
@@ -181,15 +223,18 @@ jobs:
           node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
 
   verify-associated:
-    name: Verificar y evaluar observaciones asociadas (bloqueado)
+    name: Verificar y evaluar observaciones asociadas (solo C.2 sintética)
     needs: discover
-    if: github.ref == 'refs/heads/codex/fase2-p0' && false
+    # Real observations stay unverifiable remotely. A re-run or a new runner
+    # reconciles through persistent database claims and never resends a pair.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
       RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'true'
     steps:
       - name: Descargar código de la ejecución
         uses: actions/checkout@v6
@@ -221,7 +266,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: risas-rm-verifier-${{ github.run_number }}
+          name: risas-rm-verifier-${{ github.run_number }}-${{ github.run_attempt }}
           path: data/verifier-pipeline-current.json
           if-no-files-found: warn
           retention-days: 14
