@@ -1,5 +1,7 @@
 # C.2 — seguimiento local
 
+> Histórico; estado vigente en [STATUS.md](STATUS.md).
+
 No aplicar migraciones ni escribir en staging; no tocar producción. El incidente OAuth continúa abierto. C.2 no está cerrada.
 
 | ID | Tarea y dependencias | Aceptación y pruebas | Estado / evidencia / impedimento |

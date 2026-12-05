@@ -1,5 +1,7 @@
 # Fase 2 P0 — avances locales
 
+> Histórico; estado vigente en [STATUS.md](STATUS.md).
+
 Rama: `codex/fase2-p0`. Producción no modificada.
 
 ## Comedy Pass
