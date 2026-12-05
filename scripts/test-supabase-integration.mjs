@@ -441,6 +441,10 @@ try {
           }
           const count=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select count(*) from public.event_source_verifications where observation_id='${pair.observationId}' and run_id='${checkpointState.verificationRunId}'`]);
           if(!confirmed || count.stdout.trim()!=='1')throw new Error('Resultado tardío de verificación no fue único');
+          const restartFlight=`import {readFileSync,writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {resumeAssociated} from ${JSON.stringify(moduleUrl)};
+            const file=${JSON.stringify(verifyFlightFile)},data=JSON.parse(readFileSync(file,'utf8'));const out=await resumeAssociated({runId:'local',pairs:[${JSON.stringify(pair)}],results:data,lookupPublication:async()=>({status:'unknown'}),lookupVerification:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_reconcile_verification_v1('"+x.observationId+"','"+x.verificationRunId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));},verify:async()=>{throw Error('unexpected retry')},publish:async()=>{throw Error('unexpected publish')},save:async x=>writeFileSync(file,JSON.stringify(x),{mode:0o600})});process.stdout.write(JSON.stringify(out));`;
+          const recoveredFlight=run(process.execPath,['--input-type=module','-e',restartFlight],{allowFailure:true,timeout:10000});
+          if(recoveredFlight.status!==0 || JSON.parse(recoveredFlight.stdout)[0]?.status!=='verification_confirmed_review')throw new Error('Reinicio no recuperó verificación tardía');
           console.log('Real process SIGKILL during verification: unknown while in flight, later confirmed one verification');
         } finally {if(verifyOwner && verifyOwner.exitCode===null && verifyOwner.signalCode===null)verifyOwner.kill('SIGKILL');rmSync(verifyFlightDir,{recursive:true,force:true});}
         const publishId='77777777-0000-4000-8000-000000000038',publicationRun='77777777-0000-4000-8000-000000000037';
@@ -488,6 +492,10 @@ try {
           }
           const totals=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select (select count(*) from public.events where comedian='QA Publication Inflight'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${flightId}' and run_id='${flightRun}')`]);
           if(!confirmed || totals.stdout.trim()!=='1|1')throw new Error('Resultado tardío no fue único');
+          const restartFlight=`import {readFileSync,writeFileSync} from 'node:fs';import {spawnSync} from 'node:child_process';import {resumeAssociated} from ${JSON.stringify(moduleUrl)};
+            const file=${JSON.stringify(flightFile)},data=JSON.parse(readFileSync(file,'utf8'));const out=await resumeAssociated({runId:${JSON.stringify(flightRun)},pairs:[${JSON.stringify(flightPair)}],results:data,lookupVerification:async()=>({status:'unknown'}),lookupPublication:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_reconcile_publication_v1('"+x.candidateId+"','"+x.observationId+"','"+x.verificationId+"','"+x.runId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));},verify:async()=>{throw Error('unexpected retry')},publish:async()=>{throw Error('unexpected publish')},save:async x=>writeFileSync(file,JSON.stringify(x),{mode:0o600})});process.stdout.write(JSON.stringify(out));`;
+          const recoveredFlight=run(process.execPath,['--input-type=module','-e',restartFlight],{allowFailure:true,timeout:10000});
+          if(recoveredFlight.status!==0 || JSON.parse(recoveredFlight.stdout)[0]?.status!=='published')throw new Error('Reinicio no recuperó publicación tardía');
           console.log('Real process SIGKILL during publication: unknown while transaction in flight, later confirmed one event and one audit');
         } finally {if(owner && owner.exitCode===null && owner.signalCode===null)owner.kill('SIGKILL');rmSync(flightDir,{recursive:true,force:true});}
       }

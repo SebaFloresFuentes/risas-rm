@@ -2612,3 +2612,9 @@ coordinador mientras la transacción de PostgreSQL local seguía abierta. La RPC
 012 devolvió unknown y, tras el commit de la operación independiente,
 confirmed para una sola verificación. La prueba usa una solicitud SQL local
 controlada; no sustituye la prueba pendiente del punto de entrada HTTP completo.
+
+En una repetición posterior, tanto la verificación como la publicación se
+recuperaron desde procesos nuevos mediante `resumeAssociated` y las RPC locales
+012 y 011 después de sus commits tardíos; se verificó unicidad y no se
+reintentaron escrituras. El coordinador de pruebas y el cliente SQL siguen
+siendo infraestructura local, no el ejecutor HTTP operativo completo.
