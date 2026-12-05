@@ -2839,6 +2839,14 @@ incidente y C.2 permanecen abiertos. La siguiente prueba positiva requiere
 autorización expresa adicional y una recuperación real sobre staging no se ha
 ensayado; la restauración verificada fue en infraestructura aislada.
 
+Transparencia sobre la primera exportación: utilizó la contraseña existente de
+PostgreSQL de staging con el modo TLS predeterminado de libpq, antes de
+configurar la CA de Supabase. No puede acreditarse la autenticación del
+servidor ni descartarse una eventual conexión sin TLS para ese primer intento.
+No hay evidencia de intercepción. La segunda exportación y las migraciones se
+hicieron con `verify-full`; no se cambió ni revocó la contraseña. Este riesgo
+debe revisarse separadamente antes de volver a utilizarla.
+
 Continuación de C.2: se corrigió la reanudación para que una interrupción al
 consultar la auditoría conserve la publicación como incierta y permita procesar
 otras candidatas, sin reenviar la operación incierta. Una discrepancia de
