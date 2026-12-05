@@ -26,3 +26,13 @@ test('lock impide simultaneidad y se libera tras SIGKILL sin eliminar el archivo
     await release();
   } finally { if(owner.exitCode===null && owner.signalCode===null)owner.kill('SIGKILL');rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('archivos de lock independientes no proporcionan exclusión distribuida',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'radarrisas-c2-separate-locks-'));
+  let first,second;
+  try {
+    first=await acquireProcessFileLock(join(dir,'runner-a'),{onLost:()=>{}});
+    second=await acquireProcessFileLock(join(dir,'runner-b'),{onLost:()=>{}});
+    assert.ok(first && second);
+  } finally {if(second)await second();if(first)await first();rmSync(dir,{recursive:true,force:true});}
+});

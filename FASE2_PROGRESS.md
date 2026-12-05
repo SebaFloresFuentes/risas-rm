@@ -2619,6 +2619,32 @@ recuperaron desde procesos nuevos mediante `resumeAssociated` y las RPC locales
 reintentaron escrituras. El coordinador de pruebas y el cliente SQL siguen
 siendo infraestructura local, no el ejecutor HTTP operativo completo.
 
+### C.2: atestaciones y alcance de los bloqueos locales
+
+El motor 006 exige que el enlace de compra corresponda a un registro de
+`event_verified_ticket_links` vinculado a una verificación independiente
+vigente. Esa atestación acredita que el verificador obtuvo ese enlace para la
+observación; no es un año confirmado ni autoriza publicación por sí sola.
+Cuando una verificación se recupera tras una interrupción podría haberse
+confirmado antes de guardar el enlace, de modo que debe permanecer en revisión
+hasta una comprobación autorizada de esa etapa. El coordinador preparado pasa
+ahora la opción de registrar el enlace solo cuando la escritura está habilitada
+y el verificador independiente devuelve un enlace; no inventa uno. El modo de
+escritura del coordinador permanece bloqueado.
+
+El motor recuperado 006 ya no exige `year_inferred`,
+`independent_year_support_missing` ni atestación anual por ausencia de año;
+mantiene los controles de fecha original, función próxima y antecedentes. La
+atestación opcional de año explícito es evidencia adicional para otros
+contextos, no un requisito de la inferencia autorizada. No se cambiaron las
+políticas temporales ni se aplicaron migraciones en staging.
+
+El `flock` POSIX protege procesos que comparten el mismo inodo y sistema de
+archivos; no coordina runners independientes. La integridad entre runners
+depende de las transacciones, RPC y bloqueos de PostgreSQL, además de la
+concurrencia configurada en GitHub. Continúa pendiente verificar el flujo
+operativo completo y las carreras distribuidas.
+
 La cartelera unificada generada con manifiesto conserva ahora el identificador
 de la ejecución; el constructor de observaciones rechaza un feed de otra
 ejecución cuando existe el manifiesto nuevo. Las pruebas locales cubren feeds
