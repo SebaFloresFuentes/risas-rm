@@ -295,11 +295,29 @@ try {
     if(!held)throw new Error('No se observó bloqueo de asociación');
     const started=Date.now();
     const writer=executeAsync("insert into public.event_candidates(comedian,show,event_date,event_time,venue,comuna) values('QA Lock Writer','QA Lock Show',current_date+90,'19:00','QA Venue','Providencia');");
+    const ver=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select id from public.event_source_verifications where observation_id='${parts[0]}'`]).stdout.trim();
+    const publishStarted=Date.now();
+    const publishWait=executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${candidate}','${parts[0]}','${ver}',gen_random_uuid());`).then(result=>({...result,elapsed:Date.now()-publishStarted}));
     await new Promise(resolve=>setTimeout(resolve,200));
     const waiting=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_candidates'::regclass and mode='RowExclusiveLock' and not granted"]);
-    const w=await writer,elapsed=Date.now()-started,h=await holder;
-    if(Number(waiting.stdout.trim())<1 || w.code!==0 || h.code!==0 || elapsed<500)throw new Error('Bloqueo de inserción en asociación no observado');
-    console.log(`Dynamic association locks: candidate insert waited ${elapsed} ms while association transaction remained open`);
+    const w=await writer,elapsed=Date.now()-started,p=await publishWait,h=await holder;
+    if(Number(waiting.stdout.trim())<1 || w.code!==0 || h.code!==0 || elapsed<500 || p.code!==0 || p.elapsed<500)throw new Error('Bloqueo de inserción o publicación en asociación no observado');
+    console.log(`Dynamic association locks: candidate insert waited ${elapsed} ms and bound publication ${p.elapsed} ms while association transaction remained open`);
+    const second='77777777-0000-4000-8000-000000000036';
+    setupAutomaticRace(second,'qa-link-reverse','QA Link Reverse');
+    const reverse=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select o.id,o.run_id,v.id from public.event_evidence_observations o join public.event_evidence_links l on l.observation_id=o.id join public.event_source_verifications v on v.observation_id=o.id where l.candidate_id='${second}'`]).stdout.trim().split('|');
+    const publishing=executeAsync(`begin; ${autoClaims} select public.radarrisas_publish_bound_verification_v1('${second}','${reverse[0]}','${reverse[2]}',gen_random_uuid()); select pg_sleep(2); commit;`);
+    let pubHeld=false;
+    for(let attempt=0;attempt<30;attempt++){
+      const state=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select count(*) from pg_locks where relation='public.event_source_verifications'::regclass and mode='ShareLock' and granted"]);
+      if(Number(state.stdout.trim())>0){pubHeld=true;break;}await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    if(!pubHeld)throw new Error('No se observó transacción de publicación');
+    const associationStarted=Date.now();
+    const association=await executeAsync(`set request.jwt.claims='{"sub":"${actor}","role":"radarrisas_automation"}'; set role radarrisas_automation; select public.radarrisas_resolve_source_observation_v1('${reverse[1]}','${reverse[0]}');`);
+    const associationElapsed=Date.now()-associationStarted, pub=await publishing;
+    if(association.code!==0 || pub.code!==0 || associationElapsed<500)throw new Error('Orden inverso de asociación y publicación falló');
+    console.log(`Bound publication held ~2s: dynamic association waited ${associationElapsed} ms without deadlock`);
   }
   if(process.env.RADARRISAS_TEST_PIPELINE_E2E==='true'){
     const sqlJson = value => `'${JSON.stringify(value).replaceAll("'","''")}'::jsonb`;

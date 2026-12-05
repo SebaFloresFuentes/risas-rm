@@ -2589,3 +2589,11 @@ el punto de entrada completo todavía no se ha probado en el entorno aislado.
 La solución requiere Python 3 en el runner; debe verificarse expresamente antes
 de cualquier ejecución remota. Una verificación recuperada que requiere
 atestaciones mantiene el lote incompleto.
+
+Una prueba adicional ejecutó `009` y `010` en sesiones PostgreSQL distintas en
+ambos órdenes. Al retener artificialmente la asociación durante dos segundos,
+la publicación esperó 1863 ms; al retener la publicación, la asociación esperó
+1917 ms. Ambas terminaron sin deadlock en esa ejecución local. Es una muestra,
+no una demostración de ausencia de interbloqueos en todas las rutas. Los
+escenarios con correcciones editoriales, ingesta y operaciones comerciales
+reales aún requieren más pruebas de concurrencia y repeticiones.
