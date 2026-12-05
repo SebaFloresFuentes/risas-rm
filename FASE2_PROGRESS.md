@@ -2597,3 +2597,12 @@ la publicación esperó 1863 ms; al retener la publicación, la asociación espe
 no una demostración de ausencia de interbloqueos en todas las rutas. Los
 escenarios con correcciones editoriales, ingesta y operaciones comerciales
 reales aún requieren más pruebas de concurrencia y repeticiones.
+
+La siguiente prueba local terminó con SIGKILL real el coordinador mientras la
+transacción de publicación permanecía abierta en PostgreSQL. El checkpoint
+conservó `publication_in_flight`; la consulta de reconciliación devolvió
+unknown mientras el commit seguía pendiente y, cuando este terminó, confirmó
+un único evento y una única decisión de auditoría. La solicitud SQL de prueba
+continuó de manera independiente tras la muerte del proceso. No se probó el
+punto de entrada operativo completo ni se asume que el comportamiento de una
+red HTTP real sea idéntico. Ninguna escritura se ejecutó en staging.
