@@ -2,7 +2,7 @@
 begin;
 create function private.radarrisas_is_exact_c2_fixture_v1(c public.event_candidates) returns boolean
 language sql stable security definer set search_path='' as $$
- select c.source_namespace='club-san-miguel' and c.source_record_id='qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'
+ select c.source_namespace='club san miguel' and c.source_record_id='qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'
  and c.source_url='https://radarrisas-c2-synthetic.vercel.app/valid.json'
  and c.ticket_url='https://radarrisas-c2-synthetic.vercel.app/ticket.html'
  and coalesce(c.editorial_notes,'') like 'SYNTHETIC STAGING FIXTURE%'
@@ -22,14 +22,14 @@ begin
  if changed=def then raise exception 'Definición de verificador inesperada'; end if;
  execute changed;
  select pg_get_functiondef('private.radarrisas_b3_guard_event_insert()'::regprocedure) into def;
- changed:=replace(def,'c.source_namespace=''ticketplus''', '(c.source_namespace=''ticketplus'' or (c.source_namespace=''club-san-miguel'' and c.source_record_id=''qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'' and c.ticket_url=''https://radarrisas-c2-synthetic.vercel.app/ticket.html''))');
+ changed:=replace(def,'c.source_namespace=''ticketplus''', '(c.source_namespace=''ticketplus'' or (c.source_namespace=''club san miguel'' and c.source_record_id=''qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'' and c.ticket_url=''https://radarrisas-c2-synthetic.vercel.app/ticket.html''))');
  if changed=def then raise exception 'Guardia de inserción inesperada'; end if;
  def:=changed;
  changed:=replace(def,'c.source_url like ''https://ticketplus.cl/events/qa-sandbox-%''', '(c.source_url like ''https://ticketplus.cl/events/qa-sandbox-%'' or (c.source_record_id=''qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'' and c.source_url=''https://radarrisas-c2-synthetic.vercel.app/valid.json''))');
  if changed=def then raise exception 'URL de guardia de inserción inesperada'; end if;
  execute changed;
  select pg_get_functiondef('private.radarrisas_b3_guard_candidate_approval()'::regprocedure) into def;
- changed:=replace(def,'new.source_url like ''https://ticketplus.cl/events/qa-sandbox-%''', '(new.source_url like ''https://ticketplus.cl/events/qa-sandbox-%'' or (new.source_record_id=''qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'' and new.source_namespace=''club-san-miguel'' and new.source_url=''https://radarrisas-c2-synthetic.vercel.app/valid.json'' and new.ticket_url=''https://radarrisas-c2-synthetic.vercel.app/ticket.html''))');
+ changed:=replace(def,'new.source_url like ''https://ticketplus.cl/events/qa-sandbox-%''', '(new.source_url like ''https://ticketplus.cl/events/qa-sandbox-%'' or (new.source_record_id=''qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'' and new.source_namespace=''club san miguel'' and new.source_url=''https://radarrisas-c2-synthetic.vercel.app/valid.json'' and new.ticket_url=''https://radarrisas-c2-synthetic.vercel.app/ticket.html''))');
  if changed=def then raise exception 'URL de guardia de aprobación inesperada'; end if;
  execute changed;
  select pg_get_functiondef('private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)'::regprocedure) into def;

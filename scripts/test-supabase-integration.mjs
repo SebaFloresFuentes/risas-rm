@@ -159,8 +159,17 @@ try {
         if(process.env.RADARRISAS_TEST_RECONCILIATION==='true'){
           applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
           applySql(await readFile(new URL('supabase/migrations/202612010012_reconcile_verification.sql',root),'utf8'));
-          applySql(await readFile(new URL('supabase/drafts/c2_recover_verification_by_observation.sql',root),'utf8'));
-          applySql(await readFile(new URL('supabase/drafts/c2_recover_publication_binding.sql',root),'utf8'));
+          applySql(await readFile(new URL('supabase/migrations/202612010014_verifier_claims_and_recovery.sql',root),'utf8'));
+          for(const role of ['anon','authenticated','service_role','radarrisas_automation'])for(const fn of ['radarrisas_claim_verification_v1','radarrisas_recover_publication_binding_v1','radarrisas_recover_verification_binding_v1']){
+            const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.${fn}(uuid,uuid,uuid)','execute')`]);
+            if(allowed.stdout.trim()!=='f')throw new Error(`Acceso indebido a ${fn}: ${role}`);
+          }
+          for(const role of ['anon','authenticated','radarrisas_automation','radarrisas_verifier']){
+            const table=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_table_privilege('${role}','private.radarrisas_verifier_claims','select,insert,update,delete')`]);
+            if(table.stdout.trim()!=='f')throw new Error(`Acceso indebido a reclamaciones: ${role}`);
+          }
+          const unauthorized=run('docker',['exec',container,'psql','-v','ON_ERROR_STOP=1','-qAt','-U','postgres','-c',`set request.jwt.claims='{"role":"radarrisas_automation","sub":"77777777-0000-4000-8000-000000000099"}'; select public.radarrisas_claim_verification_v1(gen_random_uuid(),gen_random_uuid(),gen_random_uuid());`],{allowFailure:true});
+          if(unauthorized.status===0 || !unauthorized.stderr.includes('Acceso no autorizado'))throw new Error('Reclamación aceptada sin verificador');
         }
         for (const role of ['anon','authenticated','radarrisas_automation']) {
           const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
@@ -337,7 +346,7 @@ try {
     const discovered=parseClubShows((await fetchJson(fixtureUrl,{retries:0,timeoutMs:1000})).json);
     if(discovered.length!==1 || discovered[0].date!==sourceDate)throw new Error('Descubrimiento sintético inválido');
     const e=discovered[0],runId=randomUUID();
-    const payload={source_namespace:'club-san-miguel',source_id:e.sourceId,source_id_verified:true,original_title:e.name,region_status:'rm',comedian:e.name,show:e.name,event_date:e.date,event_time:e.time,venue:e.venue,comuna:'San Miguel',ticket_provider:e.source,source_url:normalizeEventUrl(e.listingUrl),ticket_url:e.url};
+    const payload={source_namespace:'club san miguel',source_id:e.sourceId,source_id_verified:true,original_title:e.name,region_status:'rm',comedian:e.name,show:e.name,event_date:e.date,event_time:e.time,venue:e.venue,comuna:'San Miguel',ticket_provider:e.source,source_url:normalizeEventUrl(e.listingUrl),ticket_url:e.url};
     const initial=JSON.parse(q(`${ingestClaims} select public.radarrisas_ingest_source_candidate_v1(${sqlJson(payload)},false);`));
     if(initial.status!=='inserted' || !initial.id)throw new Error(`Ingesta integral falló: ${JSON.stringify(initial)}`);
     const geography=JSON.parse(await readFile(new URL('../data/rm-communes.json',import.meta.url),'utf8'));
@@ -405,26 +414,73 @@ try {
         console.log(JSON.stringify({scenario:'isolated_operational_entry',runId:environment.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,replay:'idempotent'}));
         if(process.env.RADARRISAS_TEST_LIVE_SYNTHETIC==='true'){
           const liveDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
-          const originalDefinitions=['public.radarrisas_record_source_verification_v1(jsonb)','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'].map(signature=>run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select pg_get_functiondef('${signature}'::regprocedure)`]).stdout);
+          const fixtureId='qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241';
+          const signatures=['public.radarrisas_record_source_verification_v1(jsonb)','private.radarrisas_b3_guard_event_insert()','private.radarrisas_b3_guard_candidate_approval()','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'];
+          const fingerprint=()=>q(`select string_agg(s||'='||md5(pg_get_functiondef(s::regprocedure))||'/'||coalesce(p.proacl::text,''),';' order by s) from unnest(array[${signatures.map(x=>`'${x}'`).join(',')}]) s join pg_proc p on p.oid=s::regprocedure;`);
+          const psqlFails=(sql,message)=>{const r=run('docker',['exec','-i',container,'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,allowFailure:true});if(r.status===0 || !r.stderr.includes(message))throw new Error(`No se rechazó (${message}): ${r.stderr}`);};
+          const stagingApply=await readFile(new URL('supabase/staging/c2_synthetic_apply.sql',root),'utf8'), stagingRemove=await readFile(new URL('supabase/staging/c2_synthetic_remove.sql',root),'utf8');
+          // Later local sections exercise the pre-013 engine and reapply 013 themselves.
+          const pre013=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',"select pg_get_functiondef('public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure)"]).stdout;
+          applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
+          applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
+          // R1 preconditions: engine closed, empty allowlist.
+          psqlFails(stagingApply,'El motor debe estar en MANUAL, apagado y sin fuentes');
+          applySql("update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}';");
+          const original=fingerprint();
+          applySql(stagingApply);
+          if(fingerprint()===original)throw new Error('El andamiaje no modificó las funciones previstas');
+          if(q("select count(*) from private.radarrisas_c2_original_defs;")!=='5')throw new Error('Definiciones originales no guardadas');
+          psqlFails(stagingApply,'Andamiaje C.2 ya aplicado');
+          if(q("select position('mvp_date_not_confirmed' in pg_get_functiondef('public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'::regprocedure))>0;")!=='t')throw new Error('Se perdió la protección 013');
           try {
-            applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
-            applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
-            applySql(await readFile(new URL('supabase/drafts/c2_synthetic_staging_domains.sql',root),'utf8'));
+            // R4: bounded enablement for the exact fixture only.
+            applySql("update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{\"Club San Miguel\":true}'::jsonb;");
             const liveEnv={...environment,RADARRISAS_C2_TEST_DIR:liveDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_LIVE_SOURCE:'true'};
-            const prior=q("select (select count(*) from public.event_candidates where source_record_id='qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'),(select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR');");
+            const prior=q(`select (select count(*) from public.event_candidates where source_record_id='${fixtureId}'),(select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR');`);
             if(prior!=='0|0')throw new Error('El fixture HTTPS ya existe');
             const result=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:liveEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
+            if(q(`select count(*) from private.radarrisas_b3_synthetic_allowlist;`)!=='1')throw new Error('R4 no dejó exactamente una fila en la allowlist');
             const replay=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:liveEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
-            const totals=q(`select (select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${result.candidateId}' and run_id='${liveEnv.RADARRISAS_C2_TEST_RUN_ID}');`);
-            if(result.ingestion!=='inserted' || result.publication!=='published' || !replay.replay || totals!=='1|1')throw new Error('Flujo HTTPS sintético no idempotente');
-            const denied=run('docker',['exec',container,'psql','-v','ON_ERROR_STOP=1','-U','postgres','-c',"insert into public.events(comedian,show,event_date,event_time,venue,comuna,slug) values('NO AUTORIZADO','NO AUTORIZADO',current_date+20,'20:00','Sala','Santiago','c2-denied-real');"],{allowFailure:true});
-            if(denied.status===0 || !denied.stderr.includes('B3: publicación fuera del inventario sintético'))throw new Error('La guardia permitió insertar un evento ajeno');
-            console.log('Flujo HTTPS sintético: descubrimiento a auditoría, un evento y una decisión; reejecución idempotente.');
+            // R6: a new runner without any checkpoint reconciles through the claim.
+            rmSync(join(liveDir,'state.json'),{force:true});
+            const fresh=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:liveEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
+            const totals=q(`select (select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${result.candidateId}' and run_id='${liveEnv.RADARRISAS_C2_TEST_RUN_ID}'),(select count(*) from public.event_source_verifications where observation_id='${result.observationId}'),(select count(*) from private.radarrisas_verifier_claims where pipeline_run_id='${liveEnv.RADARRISAS_C2_TEST_RUN_ID}');`);
+            const editorial=q(`select c.comedian||'|'||c.show||'|'||e.comedian||'|'||e.show from public.event_candidates c join public.events e on e.id=c.published_event_id where c.id='${result.candidateId}';`);
+            if(editorial!=='PRUEBA SINTETICA NO PUBLICAR|PRUEBA SINTETICA NO PUBLICAR|PRUEBA SINTETICA NO PUBLICAR|PRUEBA SINTETICA NO PUBLICAR')throw new Error(`Campos editoriales no conservados tras reingesta: ${editorial}`);
+            if(result.ingestion!=='inserted' || result.publication!=='published' || !replay.replay || fresh.replay || fresh.claim!=='already_claimed' || !fresh.reconciled || fresh.publication!=='published' || totals!=='1|1|1|1')throw new Error(`Flujo HTTPS sintético no idempotente: ${totals} ${JSON.stringify(fresh)}`);
+            // Exact identity: any other identifier, URL, namespace, marker or allowlist row is rejected.
+            const exact=q(`select string_agg(private.radarrisas_is_exact_c2_fixture_v1(jsonb_populate_record(c,v.patch::jsonb))::text,',' order by v.n) from public.event_candidates c, (values (1,'{}'),(2,'{"source_record_id":"qa-sandbox-92578a91-26bd-4b22-a508-b492d52d339b"}'),(3,'{"source_url":"https://radarrisas-c2-synthetic.vercel.app/conflict.json"}'),(4,'{"ticket_url":"https://radarrisas-c2-synthetic.vercel.app/other.html"}'),(5,'{"source_namespace":"ticketplus"}'),(6,'{"editorial_notes":"Título original: real"}'),(7,'{"id":"77777777-0000-4000-8000-0000000000c2"}')) v(n,patch) where c.id='${result.candidateId}';`);
+            if(exact!=='true,false,false,false,false,false,false')throw new Error(`Identidad sintética no exacta: ${exact}`);
+            const twin='77777777-0000-4000-8000-0000000000c3';
+            applySql(`insert into public.event_candidates select (jsonb_populate_record(c,'{"id":"${twin}","source_record_id":"qa-sandbox-92578a91-26bd-4b22-a508-b492d52d339b","discovery_key":"source:v1:c2-synthetic-twin","review_status":"pending","published_event_id":null,"reviewed_at":null,"reviewed_by":null}'::jsonb)).* from public.event_candidates c where c.id='${result.candidateId}'; insert into private.radarrisas_b3_synthetic_allowlist values ('${twin}','qa-sandbox-92578a91-26bd-4b22-a508-b492d52d339b','https://radarrisas-c2-synthetic.vercel.app/valid.json');`);
+            psqlFails(`update public.event_candidates set review_status='approved' where id='${twin}';`,'B3: aprobación fuera del inventario sintético');
+            psqlFails(`insert into public.events(comedian,show,event_date,event_time,venue,comuna,ticket_url,slug) select btrim(comedian),btrim(show),event_date,event_time,btrim(venue),btrim(comuna),ticket_url,'published-'||replace(id::text,'-','') from public.event_candidates where id='${twin}';`,'B3: publicación fuera del inventario sintético');
+            psqlFails("insert into public.events(comedian,show,event_date,event_time,venue,comuna,slug) values('NO AUTORIZADO','NO AUTORIZADO',current_date+20,'20:00','Sala','Santiago','c2-denied-real');",'B3: publicación fuera del inventario sintético');
+            // Existing-event isolation: no reactivation or public edit; commercial updates allowed.
+            const visible=q("select id from public.events where comedian='QA Operativo Local' and verified and archived_at is null;");
+            if(!visible)throw new Error('Falta evento visible de control');
+            psqlFails(`update public.events set show='Cambio no autorizado' where id='${visible}';`,'C2: activación o edición pública fuera de la fixture sintética');
+            psqlFails("update public.events set verified=true,archived_at=null where id=(select id from public.events where not verified or archived_at is not null limit 1);",'C2: activación o edición pública fuera de la fixture sintética');
+            applySql(`update public.events set price_from=4321 where id='${visible}'; update public.events set venue_address='Dirección sintética' where show='PRUEBA SINTETICA NO PUBLICAR';`);
+            console.log('Flujo HTTPS sintético: descubrimiento a auditoría, un evento, una verificación y una decisión; reejecución y runner nuevo sin checkpoint reconciliados sin reenvío; identidad exacta y aislamiento de eventos existentes.');
           } finally {rmSync(liveDir,{recursive:true,force:true});}
-          applySql("update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}'; update public.events set verified=false,archived_at=now() where show='PRUEBA SINTETICA NO PUBLICAR';");
-          for(const definition of originalDefinitions)applySql(definition);
-          applySql('drop function private.radarrisas_is_exact_c2_fixture_v1(public.event_candidates);');
+          // R7: emergency stop must leave MANUAL, disabled and no sources by itself.
+          psqlFails(stagingRemove,'Ejecute antes la parada de emergencia');
+          if(process.env.RADARRISAS_TEST_ADMIN_CENTER==='true'){
+            applySql(`set request.jwt.claims='{"role":"authenticated","sub":"88888888-0000-4000-8000-000000000011"}'; select public.radarrisas_admin_emergency_stop_v1();`);
+          } else applySql("update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}';");
+          if(q("select mode||'|'||enabled||'|'||authorized_sources::text from public.automatic_publishing_config;")!=='MANUAL|false|{}')throw new Error('La parada no dejó MANUAL, apagado y sin fuentes');
+          psqlFails(stagingRemove,'Vacíe antes la allowlist sintética');
+          const history=()=>q(`select (select count(*) from public.event_candidates where source_record_id='${fixtureId}'),(select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR'),(select count(*) from public.automatic_publishing_decisions d join public.event_candidates c on c.id=d.candidate_id where c.source_record_id='${fixtureId}'),(select count(*) from private.radarrisas_verifier_claims);`);
+          applySql("delete from private.radarrisas_b3_synthetic_allowlist; update public.events set verified=false,archived_at=now() where show='PRUEBA SINTETICA NO PUBLICAR';");
+          const kept=history();
+          applySql(stagingRemove);
+          if(fingerprint()!==original)throw new Error('La reversión no restauró definiciones y ACL idénticas');
+          if(q("select (select count(*) from pg_trigger where tgname='radarrisas_c2_guard_existing_event_visibility'),(to_regclass('private.radarrisas_c2_original_defs') is null),(to_regprocedure('private.radarrisas_is_exact_c2_fixture_v1(public.event_candidates)') is null);")!=='0|t|t')throw new Error('El andamiaje temporal no se retiró');
+          if(history()!==kept || kept.split('|').slice(0,3).join('|')!=='1|1|1')throw new Error(`Historial sintético no conservado: ${kept}`);
+          console.log('Andamiaje C.2 de staging: precondiciones, parada verificada, reversión idéntica por hash y ACL, historial conservado.');
           applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-remove.sql',root),'utf8'));
+          applySql(pre013);
           applySql("update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{\"Club San Miguel\":true}'::jsonb;");
         }
         const restartDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
@@ -438,6 +494,17 @@ try {
           if(!result.replay || result.publication!=='published' || restartCounts!=='1|1')throw new Error('Reinicio del punto de entrada no fue idempotente');
           console.log(JSON.stringify({scenario:'isolated_entry_restart_after_commit',runId:restartEnv.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,reconciled:true}));
         } finally {rmSync(restartDir,{recursive:true,force:true});}
+        const freshDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
+        try {
+          const freshEnv={...environment,RADARRISAS_C2_TEST_DIR:freshDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_CASE:'fresh_runner'};
+          const killed=run(process.execPath,[target,'--isolated-local'],{env:{...freshEnv,RADARRISAS_C2_TEST_INTERRUPT:'after_publication'},timeout:60000,allowFailure:true});
+          if(killed.signal!=='SIGKILL')throw new Error(`No se interrumpió el runner: ${killed.stderr}`);
+          rmSync(join(freshDir,'state.json'),{force:true}); // new runner: no local checkpoint
+          const result=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:freshEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
+          const counts=q(`select (select count(*) from public.events where comedian='QA Runner Nuevo'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${result.candidateId}' and run_id='${freshEnv.RADARRISAS_C2_TEST_RUN_ID}'),(select count(*) from public.event_source_verifications where observation_id='${result.observationId}');`);
+          if(result.replay || result.claim!=='already_claimed' || !result.reconciled || result.publication!=='published' || counts!=='1|1|1')throw new Error(`Runner nuevo reenvió o no reconcilió: ${counts} ${JSON.stringify(result)}`);
+          console.log(JSON.stringify({scenario:'new_runner_without_checkpoint_after_sigkill',runId:freshEnv.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,verifications:1,claim:'already_claimed',resent:0}));
+        } finally {rmSync(freshDir,{recursive:true,force:true});}
       } finally {rmSync(fixtureDir,{recursive:true,force:true});}
     }
     applySql(`update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
