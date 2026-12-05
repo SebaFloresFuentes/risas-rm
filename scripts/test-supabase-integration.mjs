@@ -847,6 +847,10 @@ try {
     if(check.stdout.trim()!=='t|f')throw new Error('Reaplicación o permisos inválidos');
     console.log('Restauración local de ambas funciones respaldadas y reaplicación de migración superadas.');
   }
+  if(process.env.RADARRISAS_TEST_MVP_DATE_GUARD==='true'){
+    if(process.env.RADARRISAS_TEST_BOUND_VERIFICATION!=='true' || process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT!=='true')throw new Error('Faltan dependencias de prueba del bloqueo MVP');
+    applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
+  }
   if(process.env.RADARRISAS_TEST_B3_GUARD==='true'){
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-test.sql',root),'utf8'));
@@ -855,14 +859,20 @@ try {
     applySql(`update public.event_candidates set editorial_notes='SYNTHETIC STAGING FIXTURE — NEVER TRANSFER TO PRODUCTION' where id='${guardedId}'; insert into private.radarrisas_b3_synthetic_allowlist select id,source_record_id,source_url from public.event_candidates where id='${guardedId}'; update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}';`);
     const guarded=await Promise.all([1,2].map(()=>executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${guardedId}',gen_random_uuid());`)));
     if(guarded.some(r=>r.code!==0) || guarded.filter(r=>r.stdout.includes('"status": "published"')).length!==1)throw new Error('Carrera de RPC bajo guardia no produjo una publicación');
+    if(process.env.RADARRISAS_TEST_BOUND_VERIFICATION==='true'){
+      const outsideId='bbbbbbbb-0000-4000-8000-000000000004';
+      setupAutomaticRace(outsideId,'qa-outside-bound-guard','QA Outside Bound Guard');
+      const ids=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select o.id,v.id from public.event_evidence_observations o join public.event_evidence_links l on l.observation_id=o.id join public.event_source_verifications v on v.observation_id=o.id where l.candidate_id='${outsideId}';`]).stdout.trim().split('|');
+      if(ids.length!==2)throw new Error('Fixture sin vinculación para guardia');
+      const rejected=await executeAsync(`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${outsideId}','${ids[0]}','${ids[1]}',gen_random_uuid());`);
+      if(rejected.code===0 || !rejected.stderr.includes('B3: publicación fuera del inventario sintético'))throw new Error('La RPC vinculada no quedó protegida por la allowlist');
+    }
     applySql(`update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}'; update public.events set verified=false,archived_at=now() where source_url='https://ticketplus.cl/events/qa-sandbox-guard-rpc';`);
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-remove.sql',root),'utf8'));
     console.log('Guardia B.3: aislamiento y permisos locales superados.');
   }
 
   if(process.env.RADARRISAS_TEST_MVP_DATE_GUARD==='true'){
-    if(process.env.RADARRISAS_TEST_BOUND_VERIFICATION!=='true' || process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT!=='true')throw new Error('Faltan dependencias de prueba del bloqueo MVP');
-    applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
     for(const [mode,id,suffix,route] of [
       ['HYBRID','bbbbbbbb-0000-4000-8000-000000000101','mvp-hybrid-direct','direct'],
       ['EXTENDED','bbbbbbbb-0000-4000-8000-000000000102','mvp-extended-direct','direct'],

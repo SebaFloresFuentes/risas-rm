@@ -2765,6 +2765,20 @@ así como los escenarios integrales de fecha inferida. No se ejecutó el workflo
 remotamente ni se escribió en staging o producción; C.2 y el incidente OAuth
 permanecen abiertos.
 
+Preparación de staging autorizada: Supabase CLI 3.4.0 y Docker disponibles.
+La procedencia de la credencial administrativa local de la CLI no pudo
+vincularse de forma verificable a una credencial independiente del incidente
+OAuth/sesión; por esa razón no se usó ni se estableció conexión remota. No se
+verificaron el estado ni la cohorte actuales, ni se creó un respaldo nuevo,
+aplicó migraciones o instaló la guardia en staging. La siguiente intervención
+necesaria es identificar una credencial administrativa existente de staging,
+independiente y no expuesta, y su canal local seguro sin compartir el secreto.
+La guardia sintética local también bloquea temporalmente aprobaciones manuales
+y altas de eventos no autorizadas. Se extendió la prueba local para ejecutarla
+después de 009–013 y verificar el rechazo de la RPC vinculada para una
+candidata fuera de la lista. No hubo cambios de credenciales, ni revocaciones,
+escrituras remotas, push o merge; el incidente OAuth sigue abierto.
+
 Continuación de C.2: se corrigió la reanudación para que una interrupción al
 consultar la auditoría conserve la publicación como incierta y permita procesar
 otras candidatas, sin reenviar la operación incierta. Una discrepancia de
