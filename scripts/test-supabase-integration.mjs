@@ -403,6 +403,30 @@ try {
         const counts=q(`select (select count(*) from public.events where comedian='QA Operativo Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${parsed.candidateId}' and run_id='${environment.RADARRISAS_C2_TEST_RUN_ID}');`);
         if(repeat.ingestion!=='existing_candidate' || repeat.observation!=='existing_observation' || !repeat.replay || counts!=='1|1')throw new Error('Punto de entrada no fue idempotente');
         console.log(JSON.stringify({scenario:'isolated_operational_entry',runId:environment.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,replay:'idempotent'}));
+        if(process.env.RADARRISAS_TEST_LIVE_SYNTHETIC==='true'){
+          const liveDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
+          const originalDefinitions=['public.radarrisas_record_source_verification_v1(jsonb)','private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)','public.radarrisas_publish_verified_candidate_v1(uuid,uuid)'].map(signature=>run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select pg_get_functiondef('${signature}'::regprocedure)`]).stdout);
+          try {
+            applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
+            applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
+            applySql(await readFile(new URL('supabase/drafts/c2_synthetic_staging_domains.sql',root),'utf8'));
+            const liveEnv={...environment,RADARRISAS_C2_TEST_DIR:liveDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_LIVE_SOURCE:'true'};
+            const prior=q("select (select count(*) from public.event_candidates where source_record_id='qa-sandbox-6b1026a1-5847-4fa1-b2cc-921ba1466241'),(select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR');");
+            if(prior!=='0|0')throw new Error('El fixture HTTPS ya existe');
+            const result=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:liveEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
+            const replay=JSON.parse(run(process.execPath,[target,'--isolated-local'],{env:liveEnv,timeout:60000}).stdout.trim().split('\n').at(-1));
+            const totals=q(`select (select count(*) from public.events where show='PRUEBA SINTETICA NO PUBLICAR'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${result.candidateId}' and run_id='${liveEnv.RADARRISAS_C2_TEST_RUN_ID}');`);
+            if(result.ingestion!=='inserted' || result.publication!=='published' || !replay.replay || totals!=='1|1')throw new Error('Flujo HTTPS sintético no idempotente');
+            const denied=run('docker',['exec',container,'psql','-v','ON_ERROR_STOP=1','-U','postgres','-c',"insert into public.events(comedian,show,event_date,event_time,venue,comuna,slug) values('NO AUTORIZADO','NO AUTORIZADO',current_date+20,'20:00','Sala','Santiago','c2-denied-real');"],{allowFailure:true});
+            if(denied.status===0 || !denied.stderr.includes('B3: publicación fuera del inventario sintético'))throw new Error('La guardia permitió insertar un evento ajeno');
+            console.log('Flujo HTTPS sintético: descubrimiento a auditoría, un evento y una decisión; reejecución idempotente.');
+          } finally {rmSync(liveDir,{recursive:true,force:true});}
+          applySql("update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}'; update public.events set verified=false,archived_at=now() where show='PRUEBA SINTETICA NO PUBLICAR';");
+          for(const definition of originalDefinitions)applySql(definition);
+          applySql('drop function private.radarrisas_is_exact_c2_fixture_v1(public.event_candidates);');
+          applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-remove.sql',root),'utf8'));
+          applySql("update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{\"Club San Miguel\":true}'::jsonb;");
+        }
         const restartDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
         try {
           const restartEnv={...environment,RADARRISAS_C2_TEST_DIR:restartDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_CASE:'restart'};

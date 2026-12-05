@@ -2891,6 +2891,15 @@ interrupción durante la recuperación conserva todas las parejas como inciertas
 La RPC es un borrador no aplicado. Sigue faltando el flujo sintético integral.
 En Vercel productivo, la URL y clave pública de Supabase están asignadas tanto
 a Production como Preview; no se revelaron valores ni se modificó configuración.
+
+Flujo sintético HTTPS local: el coordinador en PostgreSQL aislado realizó
+descubrimiento, ingesta, asociación, verificación independiente, publicación y
+auditoría con un evento y una decisión; repetición idempotente. Contradicción y
+ausencia fueron rechazadas por el comparador; 013 rechazó inferidas en pruebas
+separadas. El SQL de dominios/guardia es un borrador no aplicado remotamente;
+no demuestra todavía el workflow GitHub ni autoriza activarlo. La configuración
+Preview comparte variables públicas con Production y exige decisión explícita
+de aislamiento antes de cualquier push.
 La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
 organizador en eventos públicos no incluidos; la integración PostgreSQL local
 confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.
