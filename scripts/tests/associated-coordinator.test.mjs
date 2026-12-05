@@ -82,7 +82,23 @@ test('la reanudación comprueba publicaciones del checkpoint contra la auditorí
   let writes=0;
   const args={runId:'r',pairs:[pair],results,lookupVerification:async()=>({status:'unknown'}),verify:async()=>{writes++;},publish:async()=>{writes++;},save:async()=>{writes++;}};
   await assert.rejects(resumeAssociated({...args,lookupPublication:async()=>({status:'binding_conflict'})}),/Checkpoint contradice/);
-  await assert.rejects(resumeAssociated({...args,lookupPublication:async()=>{throw new Error('sin conexión');}}),/sin conexión/);
+  const uncertain=await resumeAssociated({...args,lookupPublication:async()=>{throw new Error('sin conexión');},save:async()=>{}});
+  assert.equal(uncertain[0].status,'publication_outcome_unknown');
+  const unknown=await resumeAssociated({...args,lookupPublication:async()=>({status:'unknown'}),save:async()=>{}});
+  assert.equal(unknown[0].status,'publication_outcome_unknown');
   const valid=await resumeAssociated({...args,lookupPublication:async binding=>{assert.deepEqual(binding,{runId:'r',candidateId:'c',observationId:'o',verificationId:'v'});return {status:'confirmed',result:'published'};}});
   assert.deepEqual(valid,results);assert.equal(writes,0);
+});
+
+test('fallo temporal de auditoría conserva incertidumbre sin detener candidatas independientes',async()=>{
+  const pairs=[{candidateId:'a',observationId:'1'},{candidateId:'b',observationId:'2'}];
+  const saved=[];let published=0;
+  const resumed=await resumeAssociated({runId:'r',pairs,results:[{...pairs[0],verificationId:'v1',status:'published'}],
+    lookupPublication:async()=>{throw new Error('sin conexión');},lookupVerification:async()=>({status:'unknown'}),
+    verify:async p=>({observationId:p.observationId,verificationId:'v2',result:'verified',dryRun:false}),
+    publish:async p=>{assert.equal(p.candidateId,'b');published++;return {status:'blocked'};},
+    save:async state=>{saved.push(structuredClone(state));}});
+  assert.deepEqual(resumed.map(r=>r.status),['publication_outcome_unknown','blocked']);
+  assert.equal(resumed[0].reconciliation,'audit_unavailable');assert.equal(published,1);
+  assert.equal(saved[0][0].status,'publication_outcome_unknown');
 });

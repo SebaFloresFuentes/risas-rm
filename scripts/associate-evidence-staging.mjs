@@ -8,6 +8,12 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 if (!uuid.test(data.runId ?? '') || data.complete !== true || !Array.isArray(data.observations) || data.observations.some(o => !uuid.test(o.id ?? '')) || new Set(data.observations.map(o => o.id)).size !== data.observations.length) throw new Error('Observaciones persistidas incompletas o inválidas');
 if (process.env.RADARRISAS_PIPELINE_RUN_ID !== data.runId) throw new Error('Ejecución no coincide');
 const summary={ runId:data.runId, dryRun:!automationWritesEnabled(), complete:false, results:[], errors:0 };
+if (!summary.dryRun && data.observations.length===0) {
+  summary.complete=true;
+  const tmp=new URL('../data/evidence-association-current.json.tmp',import.meta.url);
+  await writeFile(tmp,JSON.stringify(summary)+'\n',{mode:0o600});
+  await rename(tmp,new URL('../data/evidence-association-current.json',import.meta.url));
+}
 for (const item of data.observations) {
   if (summary.dryRun) { summary.results.push({ observationId:item.id, status:'dry_run' }); continue; }
   try {

@@ -2764,3 +2764,13 @@ verificación independiente y evaluación desde workflows continúan pendientes,
 así como los escenarios integrales de fecha inferida. No se ejecutó el workflow
 remotamente ni se escribió en staging o producción; C.2 y el incidente OAuth
 permanecen abiertos.
+
+Continuación de C.2: se corrigió la reanudación para que una interrupción al
+consultar la auditoría conserve la publicación como incierta y permita procesar
+otras candidatas, sin reenviar la operación incierta. Una discrepancia de
+identificadores sigue deteniendo el proceso. Además, la asociación de un lote
+vacío genera ahora un checkpoint completo sin consultar la base de datos. Las
+regresiones cubren ambos casos. Se documentó en `C2_TASKS.md` la preparación
+de una futura validación segura en staging; no constituye autorización para
+realizarla. Siguen pendientes la cadena completa de workflows y las pruebas
+integrales con año inferido; el motor remoto permanece bloqueado y C.2 abierta.
