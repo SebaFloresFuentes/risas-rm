@@ -68,3 +68,13 @@ test('etapas de escritura y verificación están conectadas pero bloqueadas en r
   assert.match(verifier, /verify-and-evaluate-associated-staging\.mjs/);
   assert.doesNotMatch(verifier, /STAGING_SUPABASE_AUTOMATION|SERVICE_ROLE/);
 });
+
+test('el ingreso de cartelera pública permanece en dry-run incluso si se solicita escritura', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/discover-events.yml', import.meta.url), 'utf8');
+  const start = workflow.indexOf('- name: Ingestar candidatos mediante RPC protegida');
+  const end = workflow.indexOf('\n      - name:', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const step = workflow.slice(start, end);
+  assert.match(step, /RADARRISAS_WRITE_ENABLED: 'false'/);
+  assert.doesNotMatch(step, /inputs\.write_enabled|vars\.RADARRISAS_WRITE_ENABLED/);
+});

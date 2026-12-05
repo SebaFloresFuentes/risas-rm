@@ -101,7 +101,9 @@ jobs:
       - name: Ingestar candidatos mediante RPC protegida
         if: steps.supabase.outputs.available == 'true'
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          # Until an independently verified synthetic-only path exists, the
+          # dispatch input must never ingest the public discovery feed.
+          RADARRISAS_WRITE_ENABLED: 'false'
           RADARRISAS_CANDIDATES_ONLY: 'true'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { readFile, writeFile, rename } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { readFile, writeFile, rename, realpath } from 'node:fs/promises';
+import { randomUUID, X509Certificate } from 'node:crypto';
 
 // Staging only. The temporary DB guard fails closed for all non-fixtures.
 const project='stckxqupsgcaifpwpshv', base=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -8,12 +8,15 @@ const adminEmail=process.env.SUPABASE_STAGING_ADMIN_EMAIL,adminPassword=process.
 const verifierEmail=process.env.SUPABASE_VERIFIER_EMAIL,verifierPassword=process.env.SUPABASE_VERIFIER_PASSWORD,dbPassword=process.env.RADARRISAS_STAGING_DB_PASSWORD;
 const inventoryPath=process.env.RADARRISAS_SYNTHETIC_INVENTORY, artifact=process.env.RADARRISAS_B3_ARTIFACT;
 const scenario=process.env.RADARRISAS_B3_SCENARIO??'same-candidate';
-if(process.env.RADARRISAS_B3_STAGING!=='true' || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT!==project || base!==`https://${project}.supabase.co` || !key || !adminEmail || !adminPassword || !verifierEmail || !verifierPassword || !dbPassword || process.env.SUPABASE_SERVICE_ROLE_KEY || adminEmail===verifierEmail || !['same-candidate','manual-race','duplicate-race','disable','deauthorize','editorial','historical','interruption'].includes(scenario) || !/^\/tmp\/radarrisas-motor-synthetic-[A-Za-z0-9]+\/inventory\.json$/.test(inventoryPath??'') || !artifact?.includes('/RadarRisas/Staging Backups/b3-fixtures-') || !new RegExp(`/${scenario}(?:-[a-z0-9]+)*\\.json$`).test(artifact))throw new Error('Destino, identidades o rutas no autorizadas');
+const caInput=process.env.RADARRISAS_STAGING_CA_PATH;
+if(process.env.RADARRISAS_B3_STAGING!=='true' || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT!==project || base!==`https://${project}.supabase.co` || !key || !adminEmail || !adminPassword || !verifierEmail || !verifierPassword || !dbPassword || !caInput?.startsWith('/') || caInput.includes(':') || process.env.SUPABASE_SERVICE_ROLE_KEY || adminEmail===verifierEmail || !['same-candidate','manual-race','duplicate-race','disable','deauthorize','editorial','historical','interruption'].includes(scenario) || !/^\/tmp\/radarrisas-motor-synthetic-[A-Za-z0-9]+\/inventory\.json$/.test(inventoryPath??'') || !artifact?.includes('/RadarRisas/Staging Backups/b3-fixtures-') || !new RegExp(`/${scenario}(?:-[a-z0-9]+)*\\.json$`).test(artifact))throw new Error('Destino, identidades o rutas no autorizadas');
+const caPath=await realpath(caInput);
+if(caPath.includes(':') || new X509Certificate(await readFile(caPath)).fingerprint256.replaceAll(':','').toLowerCase()!=='807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa')throw new Error('CA de staging no reconocida');
 const state=JSON.parse(await readFile(inventoryPath,'utf8'));
 if(state.project!==project || state.label!=='SYNTHETIC_STAGING_NEVER_PRODUCTION' || state.fixtures.length!==2 || state.fixtures.some(f=>!/^qa-sandbox-[0-9a-f-]{36}$/.test(f.sourceId) || f.sourceUrl!==`https://ticketplus.cl/events/${f.sourceId}` || !/^[0-9a-f-]{36}$/.test(f.candidateId??'') || !f.ticketVerified))throw new Error('Inventario sintético inválido');
-const conn=`host=aws-1-us-west-2.pooler.supabase.com port=5432 user=postgres.${project} dbname=postgres sslmode=require`;
+const conn=`host=aws-1-us-west-2.pooler.supabase.com port=5432 user=postgres.${project} dbname=postgres sslmode=verify-full sslrootcert=/run/radarrisas-ca.crt`;
 const env={...process.env,PGPASSWORD:dbPassword,PGCONNECT_TIMEOUT:'8'};
-const args=['run','--rm','-i','-e','PGPASSWORD','-e','PGCONNECT_TIMEOUT','postgres:17-alpine','psql',conn,'-X','-qAt','-v','ON_ERROR_STOP=1'];
+const args=['run','--rm','-i','-e','PGPASSWORD','-e','PGCONNECT_TIMEOUT','-v',`${caPath}:/run/radarrisas-ca.crt:ro`,'postgres:17-alpine','psql',conn,'-X','-qAt','-v','ON_ERROR_STOP=1'];
 function db(sql){const r=spawnSync('docker',[...args,'-c',sql],{encoding:'utf8',env,timeout:30000,maxBuffer:1024*1024});if(r.status!==0)throw new Error(`Consulta de staging rechazada: ${(r.stderr??'').slice(0,600)}`);return r.stdout.trim();}
 async function post(path,body,token,signal=AbortSignal.timeout(40000)){const response=await fetch(`${base}${path}`,{method:'POST',redirect:'error',headers:{apikey:key,'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body),signal});const data=await response.json();return {http:response.status,data};}
 async function patchNotes(id,notes,token){const response=await fetch(`${base}/rest/v1/event_candidates?id=eq.${id}`,{method:'PATCH',redirect:'error',headers:{apikey:key,authorization:`Bearer ${token}`,'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({editorial_notes:notes}),signal:AbortSignal.timeout(40000)});return {http:response.status,data:await response.json()};}

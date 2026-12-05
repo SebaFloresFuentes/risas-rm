@@ -852,8 +852,25 @@ try {
     applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
   }
   if(process.env.RADARRISAS_TEST_B3_GUARD==='true'){
+    if(process.env.RADARRISAS_TEST_C2_EVENT_UPDATE_GUARD==='true'){
+      applySql("insert into public.events(id,slug,comedian,show,event_date,event_time,venue,comuna,ticket_provider,ticket_url,verified,archived_at) values ('bbbbbbbb-0000-4000-8000-000000000201','qa-c2-hidden','QA Hidden','QA Hidden Show',current_date+30,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/qa-hidden',false,now()),('bbbbbbbb-0000-4000-8000-000000000202','qa-c2-visible','QA Visible','QA Visible Show',current_date+30,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/qa-visible',true,null),('bbbbbbbb-0000-4000-8000-000000000203','qa-c2-archived','QA Archived','QA Archived Show',current_date+30,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/qa-archived',true,now()),('bbbbbbbb-0000-4000-8000-000000000204','qa-c2-unverified','QA Unverified','QA Unverified Show',current_date+30,'20:00','Palermo Teatro Bar','Providencia','Ticketplus','https://ticketplus.cl/events/qa-unverified',false,null);");
+    }
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard.sql',root),'utf8'));
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-test.sql',root),'utf8'));
+    if(process.env.RADARRISAS_TEST_C2_EVENT_UPDATE_GUARD==='true'){
+      applySql(await readFile(new URL('supabase/drafts/c2_guard_existing_event_visibility.sql',root),'utf8'));
+      applySql(`do $$ begin
+        begin update public.events set verified=true,archived_at=null where id='bbbbbbbb-0000-4000-8000-000000000201'; raise exception 'Activación no bloqueada'; exception when insufficient_privilege then null; end;
+        begin update public.events set archived_at=null where id='bbbbbbbb-0000-4000-8000-000000000203'; raise exception 'Desarchivo no bloqueado'; exception when insufficient_privilege then null; end;
+        begin update public.events set verified=true where id='bbbbbbbb-0000-4000-8000-000000000204'; raise exception 'Verificación no bloqueada'; exception when insufficient_privilege then null; end;
+        begin update public.events set event_date=event_date+1 where id='bbbbbbbb-0000-4000-8000-000000000202'; raise exception 'Cambio de función no bloqueado'; exception when insufficient_privilege then null; end;
+        begin update public.events set show='QA cambio editorial' where id='bbbbbbbb-0000-4000-8000-000000000202'; raise exception 'Edición pública no bloqueada'; exception when insufficient_privilege then null; end;
+        begin update public.events set image_url='https://example.invalid/fixture.png' where id='bbbbbbbb-0000-4000-8000-000000000202'; raise exception 'Imagen pública no bloqueada'; exception when insufficient_privilege then null; end;
+        begin update public.events set featured=true where id='bbbbbbbb-0000-4000-8000-000000000202'; raise exception 'Destacado público no bloqueado'; exception when insufficient_privilege then null; end;
+        update public.events set price_from=1234 where id='bbbbbbbb-0000-4000-8000-000000000202';
+      end $$;`);
+      console.log('Guardia C.2 local: reactivación y cambio editorial bloqueados; actualización comercial conservada.');
+    }
     const guardedId='bbbbbbbb-0000-4000-8000-000000000003';
     setupAutomaticRace(guardedId,'qa-sandbox-guard-rpc','QA Guard Race');
     applySql(`update public.event_candidates set editorial_notes='SYNTHETIC STAGING FIXTURE — NEVER TRANSFER TO PRODUCTION' where id='${guardedId}'; insert into private.radarrisas_b3_synthetic_allowlist select id,source_record_id,source_url from public.event_candidates where id='${guardedId}'; update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}';`);
@@ -868,6 +885,7 @@ try {
       if(rejected.code===0 || !rejected.stderr.includes('B3: publicación fuera del inventario sintético'))throw new Error('La RPC vinculada no quedó protegida por la allowlist');
     }
     applySql(`update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}'; update public.events set verified=false,archived_at=now() where source_url='https://ticketplus.cl/events/qa-sandbox-guard-rpc';`);
+    if(process.env.RADARRISAS_TEST_C2_EVENT_UPDATE_GUARD==='true')applySql('drop trigger radarrisas_c2_guard_existing_event_visibility on public.events; drop function private.radarrisas_c2_guard_existing_event_visibility();');
     applySql(await readFile(new URL('supabase/tests/database/staging-concurrency-guard-remove.sql',root),'utf8'));
     console.log('Guardia B.3: aislamiento y permisos locales superados.');
   }

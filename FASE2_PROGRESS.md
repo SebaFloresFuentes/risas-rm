@@ -2847,6 +2847,44 @@ No hay evidencia de intercepción. La segunda exportación y las migraciones se
 hicieron con `verify-full`; no se cambió ni revocó la contraseña. Este riesgo
 debe revisarse separadamente antes de volver a utilizarla.
 
+El propietario informó que rotó la contraseña PostgreSQL de staging y la guardó
+en el Llavero. La comprobación `verify-full` quedó pendiente de autorización del
+Llavero; no se ha comprobado todavía la conectividad con la nueva contraseña.
+La guardia adicional permanece local y el incidente OAuth continúa abierto.
+
+Posteriormente se confirmó una conexión de solo lectura con la contraseña nueva
+y `verify-full`: staging sigue MANUAL, apagado, sin fuentes ni entradas en la
+allowlist. El paso de ingesta del workflow se fijó en dry-run para impedir que
+el parámetro de ejecución ingiera candidatos reales por accidente. Todavía no
+existe un flujo remoto sintético completo ni recuperación entre runners probada.
+La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
+organizador en eventos públicos no incluidos; la integración PostgreSQL local
+confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.
+Superadas 124 pruebas unitarias, ESLint, TypeScript, build Webpack, actionlint,
+integración PostgreSQL aislada con la guardia y `git diff --check`.
+
+Revisión de seguridad de la segunda etapa: la dependencia PostgreSQL de
+staging identificada en el repositorio es el runner B.3 y la entrada existente
+del Llavero; las identidades de GitHub Actions son cuentas Auth distintas. No
+se revisaron secretos externos y no se descartan otros consumidores. La API
+de gestión mediante PAT es independiente de la contraseña PostgreSQL, pero la
+ausencia de exposición de la credencial existente no está demostrada. No se
+usó ni cambió ninguna credencial; la rotación sigue sin autorización.
+
+El runner B.3 exige ahora CA reconocida y `sslmode=verify-full`. Se encontró
+que la guardia ya instalada no cubre actualizaciones de visibilidad de eventos
+existentes por un rol privilegiado; se preparó el borrador local
+`c2_guard_existing_event_visibility.sql` y sus pruebas sin aplicarlo en
+staging. Su alcance no impide que un administrador con control del esquema
+deshabilite triggers. La prueba positiva remota tampoco está lista: las URLs
+sintéticas existentes no son evidencia externa verificable, el helper antiguo
+genera una fecha inferida bloqueada por 013, y el runner anterior espera
+instalar y retirar una guardia que ahora debe permanecer instalada. Persisten
+los bloqueos de workflow/coordinador y la recuperación entre runners no está
+demostrada. Los IDs, secuencia, permisos, riesgos de Vercel, interrupciones y
+autorizaciones necesarias se registraron en `C2_TASKS.md`; no se ejecutó ninguna
+operación remota, push, merge o publicación. OAuth y C.2 siguen abiertos.
+
 Continuación de C.2: se corrigió la reanudación para que una interrupción al
 consultar la auditoría conserve la publicación como incierta y permita procesar
 otras candidatas, sin reenviar la operación incierta. Una discrepancia de
