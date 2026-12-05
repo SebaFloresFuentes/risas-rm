@@ -2687,3 +2687,11 @@ URLs y el `fetched_url` de la fixture representan una fuente sintética, no
 evidencia obtenida de una ticketera real. No se considera validación completa
 de los workflows. Siguen pendientes recuperación en esa rama, escenarios
 inferidos y negativos integrales, concurrencia distribuida y workflows.
+
+Una prueba adicional ejecutó el mismo archivo con `--isolated-local`, terminó
+ese proceso mediante SIGKILL después de confirmar una publicación y lo inició
+nuevamente con el mismo run y checkpoint. La nueva instancia consultó la RPC
+011 y recuperó una publicación con una sola auditoría; run sintético
+`7095e04d-e394-45f0-8836-e4a2f1ccf446`. No se trata de la rama HTTP normal de
+staging. El adaptador continuó limitado al Docker local etiquetado y no hubo
+escrituras remotas.

@@ -396,6 +396,17 @@ try {
         const counts=q(`select (select count(*) from public.events where comedian='QA Operativo Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${parsed.candidateId}' and run_id='${environment.RADARRISAS_C2_TEST_RUN_ID}');`);
         if(repeat.ingestion!=='existing_candidate' || repeat.observation!=='existing_observation' || !repeat.replay || counts!=='1|1')throw new Error('Punto de entrada no fue idempotente');
         console.log(JSON.stringify({scenario:'isolated_operational_entry',runId:environment.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,replay:'idempotent'}));
+        const restartDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
+        try {
+          const restartEnv={...environment,RADARRISAS_C2_TEST_DIR:restartDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_CASE:'restart'};
+          const terminated=run(process.execPath,[target,'--isolated-local'],{env:{...restartEnv,RADARRISAS_C2_TEST_INTERRUPT:'after_publication'},timeout:60000,allowFailure:true});
+          if(terminated.signal!=='SIGKILL')throw new Error(`No se interrumpió el ejecutor local tras publicar: ${terminated.stderr}`);
+          const recovered=run(process.execPath,[target,'--isolated-local'],{env:restartEnv,timeout:60000});
+          const result=JSON.parse(recovered.stdout.trim().split('\n').at(-1));
+          const restartCounts=q(`select (select count(*) from public.events where comedian='QA Reinicio Unico'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${result.candidateId}' and run_id='${restartEnv.RADARRISAS_C2_TEST_RUN_ID}');`);
+          if(!result.replay || result.publication!=='published' || restartCounts!=='1|1')throw new Error('Reinicio del punto de entrada no fue idempotente');
+          console.log(JSON.stringify({scenario:'isolated_entry_restart_after_commit',runId:restartEnv.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,reconciled:true}));
+        } finally {rmSync(restartDir,{recursive:true,force:true});}
       } finally {rmSync(fixtureDir,{recursive:true,force:true});}
     }
     applySql(`update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);

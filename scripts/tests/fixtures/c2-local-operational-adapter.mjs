@@ -33,15 +33,19 @@ const json=value=>`'${JSON.stringify(value).replaceAll("'","''")}'::jsonb`;
 const ingestor='77777777-0000-4000-8000-000000000099',verifier='77777777-0000-4000-8000-000000000088';
 const rpc=(role,sub,name,args)=>JSON.parse(q(role,sub,`select public.${name}(${args});`));
 const date=new Date(Date.parse(now)+46*86400000).toISOString().slice(0,10);
-const fixture=[{_id:'c2-operational-fixture',activo:true,titulo:'QA Operativo Local',fechaHoraISO:`${date}T20:00:00`,hora:'20:00',categoria:'Stand Up',urlDestino:'https://ticketealo.cl/evento/c2-operational-fixture'}];
+const fixtureCase=process.env.RADARRISAS_C2_TEST_CASE??'standard';
+if(!['standard','restart'].includes(fixtureCase) || !['','after_publication'].includes(process.env.RADARRISAS_C2_TEST_INTERRUPT??''))throw new Error('Caso local no autorizado');
+const fixtureId=fixtureCase==='restart'?'c2-operational-restart':'c2-operational-fixture';
+const title=fixtureCase==='restart'?'QA Reinicio Unico':'QA Operativo Local';
+const fixture=[{_id:fixtureId,activo:true,titulo:title,fechaHoraISO:`${date}T20:00:00`,hora:'20:00',categoria:'Stand Up',urlDestino:`https://ticketealo.cl/evento/${fixtureId}`}];
 const server=createServer((_req,res)=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(fixture));});
 server.listen(0,'127.0.0.1');await once(server,'listening');
 try {
   const endpoint=`http://127.0.0.1:${server.address().port}/shows`;
   const event=parseClubShows((await fetchJson(endpoint,{retries:0,timeoutMs:1000})).json)[0];
-  if(!event || event.sourceId!=='c2-operational-fixture')throw new Error('Descubrimiento inválido');
+  if(!event || event.sourceId!==fixtureId)throw new Error('Descubrimiento inválido');
   // The synthetic fixture provides a distinct source page for this function.
-  event.listingUrl='https://elclubsanmiguel.com/shows/c2-operational-fixture';
+  event.listingUrl=`https://elclubsanmiguel.com/shows/${fixtureId}`;
   const candidate={source_namespace:'club-san-miguel',source_id:event.sourceId,source_id_verified:true,original_title:event.name,region_status:'rm',comedian:event.name,show:event.name,event_date:event.date,event_time:event.time,venue:event.venue,comuna:'San Miguel',ticket_provider:event.source,source_url:normalizeEventUrl(event.listingUrl),ticket_url:event.url};
   const ingested=rpc('radarrisas_automation',ingestor,'radarrisas_ingest_source_candidate_v1',`${json(candidate)},false`);
   if(!['inserted','existing_candidate'].includes(ingested.status))throw new Error('Ingesta no confirmada');
@@ -67,7 +71,11 @@ try {
     rpc('radarrisas_verifier',verifier,'radarrisas_record_verified_ticket_link_v1',`'${verification.id}','${compared.ticketUrl}'`);
     return {observationId:operation.observationId,verificationId:verification.id,result:compared.result,dryRun:false};
   };
-  const publish=async(p,v)=>rpc('radarrisas_verifier',verifier,'radarrisas_publish_bound_verification_v1',`'${p.candidateId}','${p.observationId}','${v.verificationId}','${runId}'`);
+  const publish=async(p,v)=>{
+    const result=rpc('radarrisas_verifier',verifier,'radarrisas_publish_bound_verification_v1',`'${p.candidateId}','${p.observationId}','${v.verificationId}','${runId}'`);
+    if(process.env.RADARRISAS_C2_TEST_INTERRUPT==='after_publication')process.kill(process.pid,'SIGKILL');
+    return result;
+  };
   const lookupVerification=async r=>rpc('radarrisas_verifier',verifier,'radarrisas_reconcile_verification_v1',`'${r.observationId}','${r.verificationRunId}'`);
   const lookupPublication=async r=>rpc('radarrisas_verifier',verifier,'radarrisas_reconcile_publication_v1',`'${r.candidateId}','${r.observationId}','${r.verificationId}','${r.runId}'`);
   const results=previous?await resumeAssociated({runId,pairs:[pair],results:previous.results,lookupVerification,lookupPublication,verify,publish,save}):await coordinateAssociated({pairs:[pair],enabled:true,verify,publish,save});
