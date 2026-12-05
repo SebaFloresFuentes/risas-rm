@@ -2651,3 +2651,12 @@ ejecución cuando existe el manifiesto nuevo. Las pruebas locales cubren feeds
 ausentes y antiguos. Esta comprobación de procedencia no autentica contenido
 externo ni concede permiso de publicación; siguen pendientes el encadenamiento
 de artefactos de todas las etapas y su integración con workflows.
+
+En una medición PostgreSQL local posterior se sustituyeron las sentencias sin
+filas afectadas por actualizaciones sin cambio sobre filas sintéticas reales
+de verificación, enlace, candidata y evento. Con la transacción `010`
+retenida artificialmente unos dos segundos, verificación, enlace y edición de
+la misma candidata esperaron 1914, 1913 y 1908 ms; la actualización del evento
+terminó en 84 ms y la lectura de reconciliación en 79 ms. Esta prueba usa
+acceso privilegiado local, una sola muestra y no es una medición de producción
+ni prueba todas las RPC, rutas o interbloqueos.
