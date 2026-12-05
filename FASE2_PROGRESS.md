@@ -2784,3 +2784,17 @@ identidades Supabase ni habilita la publicación. Permanecen pendientes tanto
 la integración operativa completa como las pruebas de fecha inferida mediante
 el coordinador. La ejecución del intervalo de reintento vigente se repitió
 contra PostgreSQL local aislado; no se ha escrito en staging ni producción.
+
+Conexión local del workflow operativo: se añadieron los pasos de registro y
+asociación de observaciones con identidad de ingesta y un trabajo dependiente
+con identidad verificadora separada. El trabajo verifica run y conjuntos de
+IDs transferidos antes de invocar el coordinador transaccional existente; los
+checkpoints se contemplan como artefactos. Las nuevas escrituras siguen
+bloqueadas en el workflow y el coordinador conserva su bloqueo remoto. Un test
+ejecuta la comprobación de transferencia con datos sintéticos y rechaza IDs o
+runs distintos. Pasaron 121 pruebas unitarias, integración PostgreSQL aislada,
+ESLint, TypeScript, build Webpack, actionlint y `git diff --check`. No se
+ejecutó el workflow en GitHub ni se verificó la autenticación o la recuperación
+entre runners reales; la integración remota requiere autorización posterior y
+C.2 permanece abierta. No se trabajó en fechas inferidas ni se hicieron
+escrituras remotas. El incidente OAuth sigue abierto.
