@@ -2827,3 +2827,19 @@ Los casos positivos integrales inferidos siguen pendientes; las pruebas SQL
 sintéticas anteriores y el flujo integral de fecha explícita no los sustituyen.
 No se cambió el motor ni se efectuaron escrituras remotas. C.2 y el incidente
 OAuth siguen abiertos.
+
+Control previo MVP: se detectó que la configuración MANUAL y los bloqueos de
+workflow no bastan por sí solos si en el futuro se habilita temporalmente el
+motor: el rol verificador puede invocar directamente la RPC transaccional.
+Se preparó la migración incremental local `202612010013`, que retiene para
+revisión automática las observaciones con fecha no confirmada sin alterar la
+inferencia ni el evaluador informativo. En PostgreSQL local, fechas inferidas
+fueron retenidas en HYBRID y EXTENDED mediante ambas RPC; fechas explícitas se
+publicaron sintéticamente y la ruta vinculada fue idempotente. Se comprobaron
+permisos de roles no autorizados. La migración NO está aplicada en staging o
+producción y no se ha verificado el estado remoto actual en esta ejecución.
+Las migraciones 009–013, respaldos, aislamiento, autenticación independiente,
+transferencia y recuperación entre runners requieren las comprobaciones y
+autorizaciones descritas en `C2_TASKS.md`. La prueba positiva integral con año
+inferido se difiere, no se elimina de la política. Incidente OAuth y C.2
+permanecen abiertos.

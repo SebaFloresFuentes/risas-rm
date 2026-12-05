@@ -30,6 +30,7 @@ jobs:
       RADARRISAS_TEST_BOUND_LOCKS: 'true'
       RADARRISAS_TEST_PIPELINE_E2E: 'true'
       RADARRISAS_TEST_OPERATIONAL_ENTRY: 'true'
+      RADARRISAS_TEST_MVP_DATE_GUARD: 'true'
     steps:
       - name: Descargar código autorizado
         uses: actions/checkout@v6

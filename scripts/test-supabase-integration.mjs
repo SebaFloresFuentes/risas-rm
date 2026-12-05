@@ -860,6 +860,47 @@ try {
     console.log('Guardia B.3: aislamiento y permisos locales superados.');
   }
 
+  if(process.env.RADARRISAS_TEST_MVP_DATE_GUARD==='true'){
+    if(process.env.RADARRISAS_TEST_BOUND_VERIFICATION!=='true' || process.env.RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT!=='true')throw new Error('Faltan dependencias de prueba del bloqueo MVP');
+    applySql(await readFile(new URL('supabase/migrations/202612010013_hold_inferred_publication.sql',root),'utf8'));
+    for(const [mode,id,suffix,route] of [
+      ['HYBRID','bbbbbbbb-0000-4000-8000-000000000101','mvp-hybrid-direct','direct'],
+      ['EXTENDED','bbbbbbbb-0000-4000-8000-000000000102','mvp-extended-direct','direct'],
+      ['HYBRID','bbbbbbbb-0000-4000-8000-000000000103','mvp-hybrid-bound','bound'],
+      ['EXTENDED','bbbbbbbb-0000-4000-8000-000000000104','mvp-extended-bound','bound'],
+    ]){
+      applySql(`update public.automatic_publishing_config set mode='${mode}',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
+      setupAutomaticRace(id,suffix,`QA ${suffix}`,'inferred','confirmed','Providencia',20,true,'20:00','confirmed',false);
+      let sql=`select public.radarrisas_publish_verified_candidate_v1('${id}',gen_random_uuid());`;
+      if(route==='bound') {
+        const ids=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select o.id,v.id from public.event_evidence_observations o join public.event_evidence_links l on l.observation_id=o.id join public.event_source_verifications v on v.observation_id=o.id where l.candidate_id='${id}';`]).stdout.trim().split('|');
+        if(ids.length!==2)throw new Error('Fixture sin vinculación única');
+        sql=`select public.radarrisas_publish_bound_verification_v1('${id}','${ids[0]}','${ids[1]}',gen_random_uuid());`;
+      }
+      const result=await executeAsync(`${autoClaims} ${sql}`);
+      if(result.code!==0 || !result.stdout.includes('"status": "review"') || !result.stdout.includes('mvp_date_not_confirmed'))throw new Error(`El bloqueo MVP falló en ${mode}/${route}: ${result.stderr} ${result.stdout}`);
+      const count=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select count(*) from public.events where source_url='https://ticketplus.cl/events/${suffix}';`]);
+      if(count.stdout.trim()!=='0')throw new Error('Una función inferida fue publicada');
+    }
+    const explicit='bbbbbbbb-0000-4000-8000-000000000105';
+    setupAutomaticRace(explicit,'mvp-explicit','QA MVP Explicit');
+    const allowed=await executeAsync(`${autoClaims} select public.radarrisas_publish_verified_candidate_v1('${explicit}',gen_random_uuid());`);
+    if(allowed.code!==0 || !allowed.stdout.includes('"status": "published"'))throw new Error(`La fecha explícita no pudo publicarse: ${allowed.stderr} ${allowed.stdout}`);
+    const boundExplicit='bbbbbbbb-0000-4000-8000-000000000106', boundRun='bbbbbbbb-0000-4000-8000-000000000107';
+    setupAutomaticRace(boundExplicit,'mvp-explicit-bound','QA MVP Explicit Bound');
+    const boundIds=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select o.id,v.id from public.event_evidence_observations o join public.event_evidence_links l on l.observation_id=o.id join public.event_source_verifications v on v.observation_id=o.id where l.candidate_id='${boundExplicit}';`]).stdout.trim().split('|');
+    if(boundIds.length!==2)throw new Error('Fixture explícita sin vinculación única');
+    const boundSql=`${autoClaims} select public.radarrisas_publish_bound_verification_v1('${boundExplicit}','${boundIds[0]}','${boundIds[1]}','${boundRun}');`;
+    const boundOnce=await executeAsync(boundSql), boundTwice=await executeAsync(boundSql);
+    if(boundOnce.code!==0 || !boundOnce.stdout.includes('"status": "published"') || boundTwice.code!==0 || !boundTwice.stdout.includes('"idempotent": true'))throw new Error(`Fecha explícita vinculada no fue idempotente: ${boundOnce.stderr} ${boundTwice.stderr}`);
+    for(const role of ['anon','authenticated','radarrisas_automation']) {
+      const privileges=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_verified_candidate_v1(uuid,uuid)','execute'),has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute');`]);
+      if(privileges.stdout.trim()!=='f|f')throw new Error(`Acceso indebido a las RPC de publicación: ${role}`);
+    }
+    applySql("update public.automatic_publishing_config set mode='MANUAL',enabled=false,authorized_sources='{}';");
+    console.log('Bloqueo MVP: inferidas retenidas en ambas RPC y modos; fecha explícita publicada en PostgreSQL local.');
+  }
+
   console.log("Supabase integration: all local database assertions passed.");
   console.log("Concurrent approvals: exactly one publication succeeded.");
   console.log("Concurrent source ingestion: idempotency and shared URLs passed.");
