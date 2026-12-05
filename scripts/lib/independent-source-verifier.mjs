@@ -7,6 +7,28 @@ import { resolveVenue } from './evidence-assessment.mjs';
 import { readFileSync } from 'node:fs';
 
 const communes=Object.values(JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8')).provinces).flat();
+const spanishMonths=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// A public product can remain online after its performance. Extract the
+// partial date only from the primary product title, but never turn that fact
+// or a generic buy button into evidence that the performance is upcoming.
+export function inspectComedyPassPartialDate(observation, html) {
+  const $=cheerio.load(html);
+  const title=$('h1.product_title').first().text().trim() || $('h1').first().text().trim();
+  const canonical=normalizeEventUrl($('link[rel="canonical"]').first().attr('href'));
+  if (!canonical || canonical!==normalizeEventUrl(observation.source_url) || !title || normalizeText(title)!==normalizeText(observation.evidence?.fields?.title?.value)) return {result:'unavailable',attributes:{},conflicts:['primary_performance_not_unique']};
+  const dates=[...title.toLowerCase().matchAll(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(20\d{2}))?\b/g)];
+  const times=[...title.toLowerCase().matchAll(/\b([01]?\d|2[0-3])[:.]?([0-5]\d)\s*(?:hrs?\.?|horas?)\b/g)];
+  if (dates.length!==1 || times.length!==1) return {result:'unavailable',attributes:{},conflicts:['partial_date_or_time_ambiguous']};
+  const day=Number(dates[0][1]),month=spanishMonths.indexOf(dates[0][2])+1,year=dates[0][3]?Number(dates[0][3]):null,time=`${times[0][1].padStart(2,'0')}:${times[0][2]}`;
+  const valid=new Date(Date.UTC(2000,month-1,day));
+  if(valid.getUTCMonth()!==month-1 || valid.getUTCDate()!==day) return {result:'unavailable',attributes:{},conflicts:['partial_date_invalid']};
+  const attributes={title,event_time:time,evidence_excerpt:`Fecha original: ${day}/${month}; ${year===null?'año no indicado':`año ${year}`}; sin evidencia de vigencia`};
+  const date=String(observation.normalized_date ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !normalizeTime(observation.normalized_time)) return {result:'unavailable',attributes,conflicts:['observation_date_or_time_missing']};
+  if (Number(date.slice(5,7))!==month || Number(date.slice(8,10))!==day || (year!==null && Number(date.slice(0,4))!==year) || normalizeTime(observation.normalized_time)!==time) return {result:'mismatch',attributes,conflicts:['date_or_time_conflict']};
+  return {result:'unavailable',attributes,conflicts:['upcoming_performance_not_independently_established']};
+}
 
 // The verifier reads independently; no observed candidate text is used as
 // source evidence. Missing geography or identity never becomes confirmation.
@@ -113,6 +135,8 @@ export async function verifySourceObservation(observation, options={}) {
       return {result:'unavailable',attributes:{},conflicts:['performance_not_found_or_pagination_limit'],fetchedUrl:observation.source_url};
     }
     const response=await fetchOfficialSource(observation.source,observation.source_url,options);
-    return {...compareStructuredDetail(observation,response.body),fetchedUrl:response.fetchedUrl};
+    const structured=compareStructuredDetail(observation,response.body);
+    if(observation.source==='Comedy Pass' && structured.result==='unavailable' && observation.date_status==='inferred') return {...inspectComedyPassPartialDate(observation,response.body),fetchedUrl:response.fetchedUrl};
+    return {...structured,fetchedUrl:response.fetchedUrl};
   } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
 }

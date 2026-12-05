@@ -2798,3 +2798,15 @@ ejecutó el workflow en GitHub ni se verificó la autenticación o la recuperaci
 entre runners reales; la integración remota requiere autorización posterior y
 C.2 permanece abierta. No se trabajó en fechas inferidas ni se hicieron
 escrituras remotas. El incidente OAuth sigue abierto.
+
+Verificación parcial de Comedy Pass: se implementó un contraste independiente
+del producto primario, su URL canónica, título, día, mes y hora. Las fechas
+explícitas contradictorias se rechazan y se ignoran productos relacionados;
+si falta la fecha o la hora de la observación el resultado es desconocido. El
+resultado sigue siendo `unavailable` cuando la ficha no prueba que la función
+sea próxima: no se inventa vigencia ni una atestación de compra o de año. El
+fragmento de evidencia utiliza campos permitidos por la RPC de verificación.
+Esta mejora todavía no permite publicar una función inferida: no se dispone de
+una regla implementada y probada para acreditar su vigencia específica ni de
+los escenarios integrales positivos solicitados. C.2 y el incidente OAuth
+continúan abiertos; no se modificaron workflows ni entornos remotos.

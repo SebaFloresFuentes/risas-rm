@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareClubListing, compareStructuredDetail, comparePalermoItem, verifySourceObservation } from '../lib/independent-source-verifier.mjs';
+import { compareClubListing, compareStructuredDetail, comparePalermoItem, inspectComedyPassPartialDate, verifySourceObservation } from '../lib/independent-source-verifier.mjs';
 
 const observation={source:'Club San Miguel',source_url:'https://elclubsanmiguel.com/shows',source_record_id:'a1',normalized_date:'2029-12-11',normalized_time:'20:00',evidence:{fields:{title:{value:'Show de comedia'},venue:{value:'Club San Miguel'}}}};
 const item={_id:'a1',activo:true,titulo:'Show de comedia',categoria:'Stand Up',fechaHoraISO:'2029-12-11T20:00:00',hora:'20:00',urlDestino:'https://example.com/show',comuna:'San Miguel',region:'Región Metropolitana'};
@@ -47,4 +47,19 @@ test('Palermo exige identidad, fecha y hora de la ficha',()=>{
   const o={source_record_id:'abc',source_url:'https://www.palermoteatrobar.cl/event/show-1',normalized_date:'2029-12-11',normalized_time:'20:00',evidence:{fields:{title:{value:'Show de comedia'}}}};
   assert.equal(comparePalermoItem(o,item).result,'verified');
   assert.equal(comparePalermoItem({...o,normalized_time:'22:00'},item).result,'mismatch');
+});
+test('Comedy Pass contrasta día y mes sin atribuir vigencia ni año explícito',()=>{
+  const url='https://comedypass.online/tienda/show-prueba/';
+  const title='Show de comedia 5 enero 20:00 hrs';
+  const o={source_url:url,normalized_date:'2027-01-05',normalized_time:'20:00',date_status:'inferred',evidence:{fields:{title:{value:title}}}};
+  const html=`<link rel="canonical" href="${url}"><h1 class="product_title">${title}</h1><section class="related"><h2>Otro show 6 enero 21:00 hrs</h2></section>`;
+  const result=inspectComedyPassPartialDate(o,html);
+  assert.equal(result.result,'unavailable');assert.match(result.attributes.evidence_excerpt,/5\/1; año no indicado/);
+  assert.deepEqual(Object.keys(result.attributes).sort(),['event_time','evidence_excerpt','title']);
+  assert.deepEqual(result.conflicts,['upcoming_performance_not_independently_established']);assert.equal(result.ticketUrl,undefined);
+  assert.equal(inspectComedyPassPartialDate({...o,normalized_date:'2027-01-06'},html).result,'mismatch');
+  assert.equal(inspectComedyPassPartialDate({...o,normalized_date:null},html).result,'unavailable');
+  assert.equal(inspectComedyPassPartialDate({...o,source_url:url+'otra'},html).result,'unavailable');
+  const explicit=html.replaceAll(title,'Show de comedia 5 enero 2026 20:00 hrs');
+  assert.equal(inspectComedyPassPartialDate({...o,evidence:{fields:{title:{value:'Show de comedia 5 enero 2026 20:00 hrs'}}}},explicit).result,'mismatch');
 });
