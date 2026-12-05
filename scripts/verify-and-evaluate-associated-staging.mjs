@@ -1,6 +1,6 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { coordinateAssociated, resumeAssociated } from './lib/associated-coordinator.mjs';
+import { coordinateAssociated, resumeAssociated, recoverLostCheckpoint } from './lib/associated-coordinator.mjs';
 import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -47,7 +47,7 @@ async function save() {
   await writeFile(tmp,JSON.stringify({runId:input.runId,expectedCount:pairs.length,complete:results.length===pairs.length && results.every(r=>['published','review','blocked','dry_run'].includes(r.status)),writeEnabled:enabled,results})+'\n',{mode:0o600});
   await rename(tmp,stateUrl);
 }
-if (enabled && !previous) await save();
+if (enabled && !previous && process.env.RADARRISAS_RECOVER_LOST_CHECKPOINT!=='true') await save();
 const saveState=async current=>{results=current;await save();};
 const verify=async pair=>{
   const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,pair.observationId],{encoding:'utf8',timeout:60000,maxBuffer:128000,env:{...process.env,RADARRISAS_VERIFIER_WRITE_ENABLED:enabled?'true':'false',RADARRISAS_VERIFIER_ATTEST_TICKET_LINK:enabled?'true':'false',RADARRISAS_VERIFIER_ATTEST_YEAR:'false',...(pair.verificationRunId?{RADARRISAS_VERIFICATION_RUN_ID:pair.verificationRunId}:{})}});
@@ -75,7 +75,11 @@ const publish=async(pair,verification)=>{
     if (!['published','review','blocked'].includes(decision.status)) throw new Error('decision');
     return decision;
 };
-if(previous){
+if(enabled && !previous && process.env.RADARRISAS_RECOVER_LOST_CHECKPOINT==='true') {
+  results=await recoverLostCheckpoint({runId:input.runId,pairs,save:saveState,
+    lookupPublication:row=>post('radarrisas_recover_publication_binding_v1',{p_pipeline_run_id:row.runId,p_candidate_id:row.candidateId,p_observation_id:row.observationId}),
+    lookupVerification:row=>post('radarrisas_recover_verification_binding_v1',{p_pipeline_run_id:row.runId,p_candidate_id:row.candidateId,p_observation_id:row.observationId})});
+} else if(previous){
   results=await resumeAssociated({runId:input.runId,pairs,results:previous.results,verify,publish,save:saveState,
     lookupVerification:row=>post('radarrisas_reconcile_verification_v1',{p_observation_id:row.observationId,p_run_id:row.verificationRunId}),
     lookupMissingVerification:row=>post('radarrisas_recover_verification_binding_v1',{p_pipeline_run_id:row.runId,p_candidate_id:row.candidateId,p_observation_id:row.observationId}),

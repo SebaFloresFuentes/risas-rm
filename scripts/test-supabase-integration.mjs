@@ -160,6 +160,7 @@ try {
           applySql(await readFile(new URL('supabase/migrations/202612010011_reconcile_publication.sql',root),'utf8'));
           applySql(await readFile(new URL('supabase/migrations/202612010012_reconcile_verification.sql',root),'utf8'));
           applySql(await readFile(new URL('supabase/drafts/c2_recover_verification_by_observation.sql',root),'utf8'));
+          applySql(await readFile(new URL('supabase/drafts/c2_recover_publication_binding.sql',root),'utf8'));
         }
         for (const role of ['anon','authenticated','radarrisas_automation']) {
           const allowed=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select has_function_privilege('${role}','public.radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)','execute')`]);
@@ -496,9 +497,10 @@ try {
           if(recoveredFlight.status!==0 || JSON.parse(recoveredFlight.stdout)[0]?.status!=='verification_confirmed_review')throw new Error('Reinicio no recuperó verificación tardía');
           console.log('Real process SIGKILL during verification: unknown while in flight, later confirmed one verification');
         } finally {if(verifyOwner && verifyOwner.exitCode===null && verifyOwner.signalCode===null)verifyOwner.kill('SIGKILL');rmSync(verifyFlightDir,{recursive:true,force:true});}
-        const publishId='77777777-0000-4000-8000-000000000038',publicationRun='77777777-0000-4000-8000-000000000037';
+        const publishId='77777777-0000-4000-8000-000000000038';
         setupAutomaticRace(publishId,'publication-restart','QA Publication Restart');
         const linked=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select l.observation_id,v.id from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id where l.candidate_id='${publishId}'`]).stdout.trim().split('|');
+        const publicationRun=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select run_id from public.event_evidence_observations where id='${linked[0]}'`]).stdout.trim();
         const pubDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-publication-restart-'));
         const pubFile=join(pubDir,'checkpoint.json'),pubPair={candidateId:publishId,observationId:linked[0]};
         try {
@@ -510,6 +512,9 @@ try {
             const file=${JSON.stringify(pubFile)},data=JSON.parse(readFileSync(file,'utf8'));const out=await resumeAssociated({runId:${JSON.stringify(publicationRun)},pairs:[${JSON.stringify(pubPair)}],results:data,lookupVerification:async()=>({status:'unknown'}),lookupPublication:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_reconcile_publication_v1('"+x.candidateId+"','"+x.observationId+"','"+x.verificationId+"','"+x.runId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));},verify:async()=>{throw Error('unexpected retry')},publish:async()=>{throw Error('unexpected publish')},save:async x=>writeFileSync(file,JSON.stringify(x),{mode:0o600})});process.stdout.write(JSON.stringify(out));`;
           const resumed=run(process.execPath,['--input-type=module','-e',restarted],{allowFailure:true,timeout:10000});
           if(resumed.status!==0 || JSON.parse(resumed.stdout)[0]?.status!=='published')throw new Error('Reinicio no reconcilió publicación en PostgreSQL');
+          const lost=`import {spawnSync} from 'node:child_process';import {recoverLostCheckpoint} from ${JSON.stringify(moduleUrl)};const out=await recoverLostCheckpoint({runId:'${publicationRun}',pairs:[${JSON.stringify(pubPair)}],save:async()=>{},lookupVerification:async()=>({status:'unknown'}),lookupPublication:async x=>{const sql=${JSON.stringify(autoClaims)}+" select public.radarrisas_recover_publication_binding_v1('"+x.runId+"','"+x.candidateId+"','"+x.observationId+"');";const r=spawnSync('docker',['exec','-i',${JSON.stringify(container)},'psql','-qAt','-v','ON_ERROR_STOP=1','-U','postgres'],{input:sql,encoding:'utf8'});if(r.status!==0)throw Error('read failed');return JSON.parse(r.stdout.trim().split('\\n').at(-1));}});process.stdout.write(JSON.stringify(out));`;
+          const lostResult=run(process.execPath,['--input-type=module','-e',lost],{allowFailure:true,timeout:10000});
+          if(lostResult.status!==0 || JSON.parse(lostResult.stdout)[0]?.status!=='published')throw new Error(`Recuperación sin checkpoint falló: ${lostResult.stderr}`);
           const totals=run('docker',['exec',container,'psql','-qAt','-U','postgres','-c',`select (select count(*) from public.events where comedian='QA Publication Restart'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${publishId}' and run_id='${publicationRun}')`]);
           if(totals.stdout.trim()!=='1|1')throw new Error('Reinicio duplicó publicación o auditoría');
           console.log('Real process SIGKILL/restart: committed publication reconciled against isolated PostgreSQL; one event and one audit');

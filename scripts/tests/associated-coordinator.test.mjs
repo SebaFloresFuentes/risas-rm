@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coordinateAssociated, reconcileAssociated, reconcileVerifications, resumeAssociated } from '../lib/associated-coordinator.mjs';
+import { coordinateAssociated, reconcileAssociated, reconcileVerifications, resumeAssociated, recoverLostCheckpoint } from '../lib/associated-coordinator.mjs';
+
+test('sin checkpoint completo solo reconcilia y deja inciertas las ausencias',async()=>{
+  const pairs=[{candidateId:'a',observationId:'one'},{candidateId:'b',observationId:'two'}]; let saved=0;
+  const result=await recoverLostCheckpoint({runId:'run',pairs,save:async()=>{saved++;},lookupPublication:async p=>p.candidateId==='a'?{status:'confirmed',result:'published',decision_id:'d',verification_id:'v'}:{status:'unknown'},lookupVerification:async()=>({status:'ambiguous'})});
+  assert.equal(result[0].status,'published');assert.equal(result[1].status,'publication_outcome_unknown');assert.equal(result[1].verificationReconciliation,'ambiguous');assert.equal(saved,3);
+  await assert.rejects(recoverLostCheckpoint({runId:'run',pairs:[pairs[0],pairs[0]],save:async()=>{},lookupPublication:async()=>{},lookupVerification:async()=>{}}),/Identidades inválidas/);
+});
+
+test('interrupción durante recuperación no convierte candidatas no visitadas en nuevas',async()=>{
+  const pairs=[{candidateId:'a',observationId:'one'},{candidateId:'b',observationId:'two'}];let snapshot, writes=0;
+  await assert.rejects(recoverLostCheckpoint({runId:'run',pairs,save:async state=>{if(snapshot)throw Error('interrupción');snapshot=structuredClone(state);},lookupPublication:async()=>({status:'unknown'}),lookupVerification:async()=>({status:'unknown'})}),/interrupción/);
+  const resumed=await resumeAssociated({runId:'run',pairs,results:snapshot,lookupPublication:async()=>({status:'unknown'}),lookupVerification:async()=>({status:'unknown'}),save:async()=>{},verify:async()=>{writes++;},publish:async()=>{writes++;}});
+  assert.deepEqual(resumed.map(x=>x.status),['publication_outcome_unknown','publication_outcome_unknown']);assert.equal(writes,0);
+});
 
 test('verificación no concluyente o manipulada nunca invoca publicación',async()=>{
   const pairs=[{observationId:'one',candidateId:'a'},{observationId:'two',candidateId:'b'}];

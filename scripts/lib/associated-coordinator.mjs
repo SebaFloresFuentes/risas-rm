@@ -8,6 +8,30 @@ function retryState(row, now, baseDelayMs) {
 }
 function retryDue(row, now) {const next=Date.parse(row.nextReconcileAt);return !row.nextReconcileAt || !Number.isFinite(next) || next<=now.getTime();}
 
+// Recovery after losing the entire runner checkpoint is read-only. An absent
+// committed decision cannot prove that an earlier request cannot still commit.
+export async function recoverLostCheckpoint({runId,pairs,lookupPublication,lookupVerification,save}) {
+  if(!runId || !Array.isArray(pairs) || pairs.some(p=>!p.candidateId || !p.observationId) || new Set(pairs.map(p=>p.candidateId)).size!==pairs.length || new Set(pairs.map(p=>p.observationId)).size!==pairs.length) throw new Error('Identidades inválidas');
+  // Record every pair as uncertain before reading: a second crash during
+  // recovery must never make an unvisited pair look like a fresh operation.
+  const results=pairs.map(pair=>({...pair,status:'publication_outcome_unknown',reconciliation:'unknown'}));
+  await save(results);
+  for(let index=0;index<pairs.length;index++) {
+    const pair=pairs[index];
+    let decision;
+    try {decision=await lookupPublication({runId,...pair});} catch {decision={status:'unknown'};}
+    if(decision?.status==='confirmed' && ['published','review','blocked'].includes(decision.result)) {
+      results[index]={...pair,status:decision.result,verificationId:decision.verification_id,decisionId:decision.decision_id,eventId:decision.event_id??null,reconciled:true};
+    } else {
+      let verification;
+      try {verification=await lookupVerification({runId,...pair});} catch {verification={status:'unknown'};}
+      results[index]={...pair,status:'publication_outcome_unknown',verificationId:verification?.status==='confirmed'?verification.verification_id:undefined,reconciliation:decision?.status==='binding_conflict'?'binding_conflict':'unknown',verificationReconciliation:verification?.status??'unknown'};
+    }
+    await save(results);
+  }
+  return results;
+}
+
 // The callbacks hold the separate technical identities and server-side checks.
 // This function never infers publication permission from local artifacts.
 export async function coordinateAssociated({pairs, enabled, verify, publish, save}) {

@@ -2883,6 +2883,14 @@ La integración con RPC y guardia aún no está implementada y permanece bloquea
 GitHub confirma restricciones de rama en ambos entornos y aprobación para el
 verificador; Vercel confirma que RadarRisas sigue conectado al repositorio.
 No se puede garantizar el efecto del próximo push sin otra verificación.
+
+Recuperación de checkpoint completo preparada localmente con consulta restringida
+por vínculo persistido y sin reenvío: prueba de reinicio independiente sin leer
+checkpoint reconcilió una publicación/decisión en PostgreSQL aislado; una
+interrupción durante la recuperación conserva todas las parejas como inciertas.
+La RPC es un borrador no aplicado. Sigue faltando el flujo sintético integral.
+En Vercel productivo, la URL y clave pública de Supabase están asignadas tanto
+a Production como Preview; no se revelaron valores ni se modificó configuración.
 La guardia local también rechaza cambios de imagen, destacado, slug, dirección y
 organizador en eventos públicos no incluidos; la integración PostgreSQL local
 confirmó bloqueo de imagen y destacado y conservación de cambios comerciales.
