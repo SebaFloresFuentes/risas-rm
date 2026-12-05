@@ -2774,3 +2774,13 @@ regresiones cubren ambos casos. Se documentó en `C2_TASKS.md` la preparación
 de una futura validación segura en staging; no constituye autorización para
 realizarla. Siguen pendientes la cadena completa de workflows y las pruebas
 integrales con año inferido; el motor remoto permanece bloqueado y C.2 abierta.
+
+Se añadió el workflow manual `c2-isolated-local.yml` para ejecutar la suite
+sintética existente en un PostgreSQL desechable, restringida a la rama de
+desarrollo y sin secretos ni disparadores automáticos. Sus guardas tienen una
+prueba y actionlint valida su sintaxis. Es infraestructura de validación, no la
+cadena operativa completa: no se ha ejecutado remotamente y no conecta las
+identidades Supabase ni habilita la publicación. Permanecen pendientes tanto
+la integración operativa completa como las pruebas de fecha inferida mediante
+el coordinador. La ejecución del intervalo de reintento vigente se repitió
+contra PostgreSQL local aislado; no se ha escrito en staging ni producción.

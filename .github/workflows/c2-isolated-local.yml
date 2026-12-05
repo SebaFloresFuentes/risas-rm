@@ -1,0 +1,53 @@
+name: RadarRisas - C.2 integración aislada
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radarrisas-c2-isolated-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  synthetic-pipeline:
+    if: github.ref == 'refs/heads/codex/fase2-p0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RADARRISAS_TEST_B3_GUARD: 'true'
+      RADARRISAS_TEST_SHARED_EVALUATOR_DRAFT: 'true'
+      RADARRISAS_TEST_ORIGINAL_DATE_FIX: 'true'
+      RADARRISAS_TEST_EXPLICIT_YEAR_FIX: 'true'
+      RADARRISAS_TEST_RECOVERY_CYCLE: 'true'
+      RADARRISAS_TEST_ADMIN_CENTER: 'true'
+      RADARRISAS_TEST_ADMIN_CONFLICT_DRAFT: 'true'
+      RADARRISAS_TEST_DYNAMIC_ASSOCIATION: 'true'
+      RADARRISAS_TEST_BOUND_VERIFICATION: 'true'
+      RADARRISAS_TEST_RECONCILIATION: 'true'
+      RADARRISAS_TEST_PROCESS_RESTART: 'true'
+      RADARRISAS_TEST_BOUND_LOCKS: 'true'
+      RADARRISAS_TEST_PIPELINE_E2E: 'true'
+      RADARRISAS_TEST_OPERATIONAL_ENTRY: 'true'
+    steps:
+      - name: Descargar código autorizado
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Ejecutar pruebas unitarias
+        run: npm test
+      - name: Ejecutar flujo sintético y recuperación en PostgreSQL aislado
+        run: npm run test:supabase
+      - name: Resumir alcance
+        if: always()
+        run: |
+          echo 'La ejecución utiliza HTTP sintético y PostgreSQL desechable, sin credenciales Supabase.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No valida el transporte remoto ni habilita publicación o escrituras en staging.' >> "$GITHUB_STEP_SUMMARY"
