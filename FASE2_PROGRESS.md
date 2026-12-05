@@ -2695,3 +2695,26 @@ nuevamente con el mismo run y checkpoint. La nueva instancia consultó la RPC
 `7095e04d-e394-45f0-8836-e4a2f1ccf446`. No se trata de la rama HTTP normal de
 staging. El adaptador continuó limitado al Docker local etiquetado y no hubo
 escrituras remotas.
+
+### C.2 — integridad del checkpoint y validación local (2026-12-05)
+
+El coordinador verifica contra la auditoría persistida que una publicación
+marcada como terminada en un checkpoint corresponda al mismo run, candidata,
+observación y verificación. Si la consulta falla o los vínculos discrepan,
+detiene la reanudación sin repetir la publicación. Las pruebas comprueban un
+checkpoint alterado y su rechazo, tanto con dobles unitarios como con las RPC
+en PostgreSQL local. La prueba de integración volvió a confirmar publicación
+sintética única, reingesta idempotente y recuperación tras SIGKILL. Las pruebas
+de bloqueos mostraron contención esperable durante una transacción retenida
+deliberadamente; no deben interpretarse como latencia normal ni como prueba
+exhaustiva contra interbloqueos.
+
+Resultado local: 114 pruebas unitarias, integración PostgreSQL, ESLint,
+TypeScript, build Webpack y `git diff --check` satisfactorios. `actionlint` no
+está instalado en el entorno actual, por lo que no se ha repetido. La rama
+`--isolated-local` sigue siendo un adaptador con autenticación y transporte
+simulados; no demuestra los contratos HTTP ni la orquestación completa de
+GitHub Actions. Permanecen pendientes los escenarios integrales de inferencia,
+workflows, coordinación entre procesos y el control previo a staging. La
+publicación operativa sigue deshabilitada; C.2 y el incidente OAuth continúan
+abiertos. No se escribió en staging ni producción.

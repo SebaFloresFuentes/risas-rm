@@ -11,7 +11,7 @@ import { coordinateAssociated, reconcileAssociated } from './lib/associated-coor
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { fetchJson } from './lib/http-client.mjs';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -391,6 +391,11 @@ try {
         const first=run(process.execPath,[target,'--isolated-local'],{env:environment,timeout:60000});
         const parsed=JSON.parse(first.stdout.trim().split('\n').at(-1));
         if(parsed.ingestion!=='inserted' || parsed.publication!=='published' || parsed.replay)throw new Error('Punto de entrada no publicó');
+        const stateFile=join(fixtureDir,'state.json'),originalState=readFileSync(stateFile,'utf8'),tampered=JSON.parse(originalState);
+        tampered.results[0].verificationId=randomUUID();writeFileSync(stateFile,JSON.stringify(tampered));
+        const forged=run(process.execPath,[target,'--isolated-local'],{env:environment,timeout:60000,allowFailure:true});
+        if(forged.status===0 || !forged.stderr.includes('Checkpoint contradice la auditoría persistida'))throw new Error('Checkpoint manipulado aceptado');
+        writeFileSync(stateFile,originalState);
         const second=run(process.execPath,[target,'--isolated-local'],{env:environment,timeout:60000});
         const repeat=JSON.parse(second.stdout.trim().split('\n').at(-1));
         const counts=q(`select (select count(*) from public.events where comedian='QA Operativo Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${parsed.candidateId}' and run_id='${environment.RADARRISAS_C2_TEST_RUN_ID}');`);

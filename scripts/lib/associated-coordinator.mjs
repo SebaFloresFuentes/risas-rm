@@ -105,6 +105,11 @@ export async function resumeAssociated({runId,pairs,results,lookupPublication,lo
   if(results.some(r=>!allowed.has(key(r))))throw new Error('Checkpoint no corresponde al lote');
   let state=await reconcileVerifications({results,lookup:lookupVerification,save});
   state=await reconcileAssociated({runId,results:state,lookup:lookupPublication,save});
+  for(const row of state) if(row.status==='published') {
+    if(!row.verificationId)throw new Error('Checkpoint de publicación sin verificación');
+    const confirmed=await lookupPublication({runId,candidateId:row.candidateId,observationId:row.observationId,verificationId:row.verificationId});
+    if(confirmed?.status!=='confirmed' || confirmed.result!=='published')throw new Error('Checkpoint contradice la auditoría persistida');
+  }
   const done=new Set(state.map(key));
   const remaining=pairs.filter(p=>!done.has(key(p)));
   const prefix=state;

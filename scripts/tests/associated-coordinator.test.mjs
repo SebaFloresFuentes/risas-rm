@@ -75,3 +75,14 @@ test('resultado incierto no se repite y no detiene el siguiente candidato',async
   const result=await coordinateAssociated({pairs,enabled:true,verify:async p=>({observationId:p.observationId,verificationId:'verification',result:'verified',dryRun:false}),publish:async()=>{calls++;assert.equal(checkpoints.at(-1),'publication_in_flight');if(calls===1)throw new Error('timeout');return {status:'blocked'};},save:async entries=>{checkpoints.push(entries.at(-1).status);}});
   assert.equal(calls,2);assert.deepEqual(result.map(r=>r.status),['publication_outcome_unknown','blocked']);
 });
+
+test('la reanudación comprueba publicaciones del checkpoint contra la auditoría persistida',async()=>{
+  const pair={candidateId:'c',observationId:'o'};
+  const results=[{...pair,verificationId:'v',status:'published'}];
+  let writes=0;
+  const args={runId:'r',pairs:[pair],results,lookupVerification:async()=>({status:'unknown'}),verify:async()=>{writes++;},publish:async()=>{writes++;},save:async()=>{writes++;}};
+  await assert.rejects(resumeAssociated({...args,lookupPublication:async()=>({status:'binding_conflict'})}),/Checkpoint contradice/);
+  await assert.rejects(resumeAssociated({...args,lookupPublication:async()=>{throw new Error('sin conexión');}}),/sin conexión/);
+  const valid=await resumeAssociated({...args,lookupPublication:async binding=>{assert.deepEqual(binding,{runId:'r',candidateId:'c',observationId:'o',verificationId:'v'});return {status:'confirmed',result:'published'};}});
+  assert.deepEqual(valid,results);assert.equal(writes,0);
+});
