@@ -2779,6 +2779,66 @@ después de 009–013 y verificar el rechazo de la RPC vinculada para una
 candidata fuera de la lista. No hubo cambios de credenciales, ni revocaciones,
 escrituras remotas, push o merge; el incidente OAuth sigue abierto.
 
+Continuación de preparación: los metadatos locales muestran entradas
+independientes de CLI y PostgreSQL creadas antes del incidente y no modificadas
+desde entonces; no se mostró ningún valor. Consultas de solo lectura dirigidas
+al proyecto staging confirmaron MANUAL/apagado/sin fuentes, 240 candidatas,
+39 eventos, 238 observaciones, 28 decisiones y migraciones hasta 008. Las
+huellas de 14 tablas coincidieron con la referencia; las identidades de ingesta
+y verificación no son compartidas. El repositorio sigue enlazado a producción,
+por lo que la referencia staging explícita es obligatoria.
+
+Se generó el respaldo privado `c2-before-RZD74k/staging.dump` para los esquemas
+`public`, `private`, `auth` y `supabase_migrations`, protegido 0700/0600. Se
+restauró en PostgreSQL aislado con y sin grants: 18 tablas, definición del
+motor y permisos seleccionados coincidieron. Las migraciones 009–013 y la
+guardia sintética se aplicaron únicamente a la copia; no se alteró la cohorte.
+Se eliminó el contenedor desechable y se conservó el respaldo. No incluye otros
+esquemas o servicios; la restauración no reprodujo propietarios exactos.
+
+Incidencia: la posterior comprobación de PostgreSQL directo con `verify-full`
+falló por una cadena de certificados no confiable. El dump se había realizado
+con TLS por defecto y no demuestra autenticación completa del servidor; las
+18 huellas comparadas con la API HTTPS solo corroboran esas tablas. Se detuvo
+el procedimiento antes de ejecutar migraciones o guardia en staging. Además,
+se identificó un informe de versiones antiguas de la CLI sobre posible
+rotación de un rol temporal incluso en `db query`; no se ha demostrado si la
+versión usada o estas consultas produjeron ese efecto. No se cambiaron
+deliberadamente credenciales ni autorizaciones, pero no se afirma ausencia de
+ese posible efecto. Se debe aclarar TLS y el comportamiento de la CLI antes de
+continuar. El incidente OAuth y C.2 siguen abiertos.
+
+Actualización posterior de preparación de staging: Supabase utiliza una CA
+propia para el pooler. Con su certificado público validado se estableció
+`verify-full` y se generó `c2-before-RZD74k/staging-verified.dump`, SHA-256
+`d465832b078ed5535ce5482f1e394814e365f37e31576c06db2153bca9bbba59`, fuera
+del repositorio con permisos 0700/0600. La copia de `public`, `private`,
+`auth` y `supabase_migrations` se restauró con grants en PostgreSQL aislado;
+18 tablas coincidieron. No se restauraron propietarios originales y quedan
+fuera otros esquemas y servicios. La copia contiene información sensible.
+
+En una única sesión de staging, con TLS verificado y bloqueo del motor, se
+aplicaron y registraron atómicamente las migraciones 009–013 y se instaló la
+protección temporal de lista sintética vacía. Cada historial se comparó con las
+sentencias del separador oficial de CLI 3.4.0. El estado final es MANUAL,
+apagado y sin fuentes; 240 candidatas, 39 eventos, 238 observaciones y 28
+decisiones. Catorce huellas coinciden con la referencia. Las dos guardias están
+habilitadas y coinciden con las probadas en la copia aislada; las seis tablas
+comprobadas conservan RLS. Los roles anónimo, autenticado e ingesta fueron
+rechazados por ambas RPC de publicación en transacciones de solo lectura. No se
+publicó ni se modificó ninguna candidata real. La prueba funcional de la
+guardia se efectuó solo en local; en staging se comprobaron definición, ACL y
+triggers. El contenedor restaurado fue eliminado y el respaldo conservado.
+
+La guardia también bloquea aprobaciones manuales y altas no autorizadas en
+staging. No se ejecutaron workflows remotos ni se habilitaron el motor o las
+fuentes. El código de CLI 3.4.0 confirma que la ruta de `db query` por
+referencia usa la API de gestión y no inicializa el rol temporal de los informes
+de versiones antiguas. No se usó ni revocó el OAuth GitHub afectado; el
+incidente y C.2 permanecen abiertos. La siguiente prueba positiva requiere
+autorización expresa adicional y una recuperación real sobre staging no se ha
+ensayado; la restauración verificada fue en infraestructura aislada.
+
 Continuación de C.2: se corrigió la reanudación para que una interrupción al
 consultar la auditoría conserve la publicación como incierta y permita procesar
 otras candidatas, sin reenviar la operación incierta. Una discrepancia de
