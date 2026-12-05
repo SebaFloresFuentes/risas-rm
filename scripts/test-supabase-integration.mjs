@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 
 const root = new URL("../", import.meta.url);
 const container = `radarrisas-db-test-${randomUUID().slice(0, 8)}`;
+const localLabel = randomUUID();
 const image = "postgres:17-alpine";
 const password = "radarrisas-local-test";
 
@@ -46,7 +47,7 @@ function applySql(sql) {
 
 try {
   run("docker", [
-    "run", "--detach", "--rm", "--name", container,
+    "run", "--detach", "--rm", "--name", container, "--label", `radarrisas.c2.isolated=${localLabel}`,
     "--env", `POSTGRES_PASSWORD=${password}`, image,
   ]);
 
@@ -376,6 +377,27 @@ try {
     const totals=q(`select (select count(*) from public.events where comedian='QA Integración Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${initial.id}' and run_id='${runId}' and result='published');`);
     if(again.id!==initial.id || again.status!=='existing_candidate' || replay.idempotent!==true || totals!=='1|1')throw new Error('La reejecución integral no fue idempotente');
     console.log(JSON.stringify({scenario:'local_synthetic_pipeline',runId,candidateId:initial.id,observationId:persisted.id,verificationId:verified.id,gates,published:1,audit:1,replay:'idempotent',source:'controlled_fixture',database:'isolated_postgresql'}));
+    if(process.env.RADARRISAS_TEST_OPERATIONAL_ENTRY==='true'){
+      const fixtureDir=mkdtempSync(join(tmpdir(),'radarrisas-c2-isolated-'));
+      const environment={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:tmpdir(),RADARRISAS_C2_TEST_CONTAINER:container,RADARRISAS_C2_TEST_LABEL:localLabel,RADARRISAS_C2_TEST_DIR:fixtureDir,RADARRISAS_C2_TEST_RUN_ID:randomUUID(),RADARRISAS_C2_TEST_NOW:new Date().toISOString()};
+      const target='scripts/verify-and-evaluate-associated-staging.mjs';
+      try {
+        const before=q("select (select count(*) from public.event_candidates where source_record_id='c2-operational-fixture'),(select count(*) from public.events where comedian='QA Operativo Local');");
+        if(before!=='0|0')throw new Error('La función sintética ya existe');
+        for(const forbidden of [{NEXT_PUBLIC_SUPABASE_URL:'https://stckxqupsgcaifpwpshv.supabase.co'},{NEXT_PUBLIC_SUPABASE_URL:'https://jfvvawackvodlvhrcndl.supabase.co'},{SUPABASE_SERVICE_ROLE_KEY:'dummy'},{DOCKER_HOST:'tcp://example.invalid:2375'}]){
+          const denied=run(process.execPath,[target,'--isolated-local'],{env:{...environment,...forbidden},timeout:10000,allowFailure:true});
+          if(denied.status===0 || !denied.stderr.includes('Configuración local rechazada'))throw new Error('El adaptador no rechazó destino o credencial prohibida');
+        }
+        const first=run(process.execPath,[target,'--isolated-local'],{env:environment,timeout:60000});
+        const parsed=JSON.parse(first.stdout.trim().split('\n').at(-1));
+        if(parsed.ingestion!=='inserted' || parsed.publication!=='published' || parsed.replay)throw new Error('Punto de entrada no publicó');
+        const second=run(process.execPath,[target,'--isolated-local'],{env:environment,timeout:60000});
+        const repeat=JSON.parse(second.stdout.trim().split('\n').at(-1));
+        const counts=q(`select (select count(*) from public.events where comedian='QA Operativo Local'),(select count(*) from public.automatic_publishing_decisions where candidate_id='${parsed.candidateId}' and run_id='${environment.RADARRISAS_C2_TEST_RUN_ID}');`);
+        if(repeat.ingestion!=='existing_candidate' || repeat.observation!=='existing_observation' || !repeat.replay || counts!=='1|1')throw new Error('Punto de entrada no fue idempotente');
+        console.log(JSON.stringify({scenario:'isolated_operational_entry',runId:environment.RADARRISAS_C2_TEST_RUN_ID,published:1,audit:1,replay:'idempotent'}));
+      } finally {rmSync(fixtureDir,{recursive:true,force:true});}
+    }
     applySql(`update public.automatic_publishing_config set mode='HYBRID',enabled=true,authorized_sources='{"Ticketplus":true}'::jsonb;`);
   }
   if (process.env.RADARRISAS_TEST_BOUND_VERIFICATION==='true') {

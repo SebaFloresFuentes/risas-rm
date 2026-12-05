@@ -2660,3 +2660,30 @@ la misma candidata esperaron 1914, 1913 y 1908 ms; la actualización del evento
 terminó en 84 ms y la lectura de reconciliación en 79 ms. Esta prueba usa
 acceso privilegiado local, una sola muestra y no es una medición de producción
 ni prueba todas las RPC, rutas o interbloqueos.
+
+### C.2: punto de entrada con adaptador local aislado
+
+El ejecutable `verify-and-evaluate-associated-staging.mjs` acepta ahora
+`--isolated-local` mediante un adaptador de prueba separado. Este exige un
+socket Docker Unix, un contenedor PostgreSQL efímero con nombre, imagen y etiqueta
+aleatoria esperados, directorio temporal aislado y ausencia de variables de
+credenciales Supabase; rechaza URLs de staging y producción, claves y Docker
+remoto. No modifica la ruta de staging, cuya escritura sigue bloqueada.
+
+Con ese punto de entrada y una cartelera HTTP sintética local se verificó que
+la función no existía y se ejecutaron parser, normalización, RPC reales de
+ingesta y evidencia, asociación, comparación independiente, verificación,
+enlace de compra, motor 010 y auditoría. El run
+`40be56c4-47d2-40a9-b372-936fd60a33f8` produjo un evento y una decisión; la
+segunda invocación encontró candidata y observación existentes y conservó un
+evento y una auditoría. Se probaron rechazos de configuración prohibida con
+el resto de parámetros locales válidos. Todo ocurrió en PostgreSQL Docker local.
+
+Limitación importante: `--isolated-local` entra en un adaptador de pruebas que
+compone las etapas y usa PostgreSQL mediante Docker/psql; comparte el motor,
+parsers y coordinador, pero no ejecuta la rama normal de autenticación y
+transporte del ejecutor de staging ni los scripts operativos previos. Las
+URLs y el `fetched_url` de la fixture representan una fuente sintética, no
+evidencia obtenida de una ticketera real. No se considera validación completa
+de los workflows. Siguen pendientes recuperación en esa rama, escenarios
+inferidos y negativos integrales, concurrencia distribuida y workflows.

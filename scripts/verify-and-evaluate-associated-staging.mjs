@@ -4,6 +4,14 @@ import { coordinateAssociated, resumeAssociated } from './lib/associated-coordin
 import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
 import { fileURLToPath } from 'node:url';
 
+// The isolated adapter validates a local Docker socket, a disposable test
+// container and its unique label before it can invoke any database operation.
+// It is intentionally separate from the staging authorization path.
+if(process.argv[2]==='--isolated-local') {
+  await import('./tests/fixtures/c2-local-operational-adapter.mjs');
+  process.exit(0);
+}
+
 // This coordinator is staging-only and disabled by default. The verifier and
 // publishing RPC independently reload persisted observations and policy.
 const project='stckxqupsgcaifpwpshv', url=process.env.NEXT_PUBLIC_SUPABASE_URL;
