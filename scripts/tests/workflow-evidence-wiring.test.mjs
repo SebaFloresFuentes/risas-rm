@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
 test('descubrimiento construye evidencia de la misma ejecución sin habilitar escrituras de evidencia', () => {
-  const workflow = readFileSync(new URL('../../.github/workflows/discover-events.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
   const build = workflow.indexOf('node scripts/build-source-evidence.mjs');
   const record = workflow.indexOf('node scripts/record-source-evidence-staging.mjs');
   const artifact = workflow.indexOf('data/event-evidence-observations.json');
@@ -21,7 +21,7 @@ test('descubrimiento construye evidencia de la misma ejecución sin habilitar es
 });
 
 test('la transferencia del workflow acepta identificadores vinculados y rechaza mezclas', () => {
-  const workflow = readFileSync(new URL('../../.github/workflows/discover-events.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
   const command = workflow.split('\n').find(line => line.includes('Identificadores de observación no coinciden'))?.trim();
   assert.ok(command);
   const dir=mkdtempSync(join(tmpdir(),'radarrisas-workflow-contract-'));
@@ -51,7 +51,7 @@ test('workflow sintético usa pruebas aisladas sin secretos ni disparadores auto
 });
 
 test('etapas de escritura y verificación están conectadas pero bloqueadas en remoto', () => {
-  const workflow = readFileSync(new URL('../../.github/workflows/discover-events.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
   assert.match(workflow, /RADARRISAS_C2_REMOTE_WRITES_BLOCKED: 'true'/);
   for (const name of ['Registrar observaciones persistentes (bloqueado)', 'Asociar observaciones persistidas (bloqueado)']) {
     const start = workflow.indexOf(`- name: ${name}`);
@@ -70,7 +70,7 @@ test('etapas de escritura y verificación están conectadas pero bloqueadas en r
 });
 
 test('el ingreso de cartelera pública permanece en dry-run incluso si se solicita escritura', () => {
-  const workflow = readFileSync(new URL('../../.github/workflows/discover-events.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
   const start = workflow.indexOf('- name: Ingestar candidatos mediante RPC protegida');
   const end = workflow.indexOf('\n      - name:', start + 1);
   assert.ok(start >= 0 && end > start);

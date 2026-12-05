@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+// Guards against a promotion that silently disables production automation or
+// points a workflow at the wrong Supabase project.
+const dir = new URL('../../.github/workflows/', import.meta.url);
+const read = (name) => readFileSync(new URL(name, dir), 'utf8');
+const PRODUCTION_REF = 'jfvvawackvodlvhrcndl';
+const STAGING_REF = 'stckxqupsgcaifpwpshv';
+const PRODUCTION = {
+  'discover-events.yml': ['17 12 * * *'],
+  'verify-commercial.yml': ['41 */3 * * *', '13 * * * *'],
+};
+const STAGING_ONLY = ['staging-discover-events.yml', 'staging-verify-commercial.yml', 'verify-source-staging.yml', 'c2-isolated-local.yml'];
+const crons = (text) => [...text.matchAll(/^\s*-\s*cron:\s*"([^"]+)"/gm)].map((m) => m[1]);
+const jobIfs = (text) => [...text.matchAll(/^ {4}if:\s*(.+)$/gm)].map((m) => m[1].trim());
+const productionSecretRefs = /secrets\.(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_PUBLISHABLE_KEY|SUPABASE_AUTOMATION_EMAIL|SUPABASE_AUTOMATION_PASSWORD|SUPABASE_SERVICE_ROLE_KEY)\b/;
+
+test('todos los workflows están clasificados como producción o staging', () => {
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
+  assert.deepEqual(files, [...Object.keys(PRODUCTION), ...STAGING_ONLY].sort());
+});
+
+for (const [name, expectedCrons] of Object.entries(PRODUCTION)) {
+  test(`${name}: conserva la automatización productiva`, () => {
+    const text = read(name);
+    assert.deepEqual(crons(text), expectedCrons, 'frecuencias productivas');
+    assert.match(text, /^\s*schedule:/m);
+    assert.match(text, /^\s*workflow_dispatch:/m);
+    assert.deepEqual(jobIfs(text), ["github.ref == 'refs/heads/main'"], 'cada job productivo se limita a main');
+    assert.match(text, /vars\.RADARRISAS_WRITE_ENABLED/, 'interruptor de escrituras productivo');
+    assert.doesNotMatch(text, new RegExp(STAGING_REF), 'no apunta a staging');
+    assert.doesNotMatch(text, /environment:\s*staging/);
+    assert.doesNotMatch(text, /secrets\.STAGING_/);
+    assert.doesNotMatch(text, /codex\/fase2-p0/);
+    assert.doesNotMatch(text, /SERVICE_ROLE/);
+  });
+
+  test(`${name}: valida el proyecto de producción antes de cualquier paso`, () => {
+    const text = read(name);
+    const steps = text.split(/\n {6}- name: /).slice(1);
+    assert.match(steps[0], /^Validar proyecto Supabase de producción/);
+    assert.ok(steps[0].includes(`"https://${PRODUCTION_REF}.supabase.co"`));
+    assert.match(steps[0], /exit 1/);
+  });
+}
+
+for (const name of STAGING_ONLY) {
+  test(`${name}: es manual, aislado y sin secretos productivos`, () => {
+    const text = read(name);
+    assert.deepEqual(crons(text), [], 'staging no tiene cron');
+    assert.doesNotMatch(text, /^\s*schedule:/m);
+    assert.doesNotMatch(text, new RegExp(PRODUCTION_REF));
+    assert.doesNotMatch(text, productionSecretRefs);
+    assert.doesNotMatch(text, /vars\.RADARRISAS_WRITE_ENABLED/);
+    const ifs = jobIfs(text);
+    assert.ok(ifs.length > 0 && ifs.every((cond) => cond.includes("github.ref == 'refs/heads/codex/fase2-p0'")), 'cada job se limita a la rama de desarrollo');
+    assert.doesNotMatch(text, /refs\/heads\/main/);
+  });
+}
+
+test('todo workflow que usa credenciales de escritura declara su proyecto esperado', () => {
+  for (const name of [...Object.keys(PRODUCTION), ...STAGING_ONLY]) {
+    const text = read(name);
+    if (!/AUTOMATION_PASSWORD|VERIFIER_PASSWORD/.test(text)) continue;
+    const ref = name in PRODUCTION ? PRODUCTION_REF : STAGING_REF;
+    assert.ok(text.includes(`https://${ref}.supabase.co`) || text.includes(`RADARRISAS_EXPECTED_SUPABASE_PROJECT: ${ref}`), `${name} debe fijar ${ref}`);
+  }
+});
+
+test('los nombres y grupos de concurrencia de staging no colisionan con producción', () => {
+  const group = (t) => t.match(/concurrency:\s*\n\s*group:\s*(\S+)/)?.[1];
+  const prodGroups = Object.keys(PRODUCTION).map((n) => group(read(n)));
+  for (const name of ['staging-discover-events.yml', 'staging-verify-commercial.yml']) {
+    const text = read(name);
+    assert.match(text, /^name: "\[staging\] /m);
+    assert.ok(!prodGroups.includes(group(text)));
+  }
+});

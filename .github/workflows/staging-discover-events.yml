@@ -1,0 +1,227 @@
+
+name: "[staging] RadarRisas - Descubrimiento de eventos"
+
+on:
+  workflow_dispatch:
+    inputs:
+      write_enabled:
+        description: "Ejecutar RPC de ingesta (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: risas-rm-discovery-staging
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Buscar funciones de comedia
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    environment: staging
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_C2_REMOTE_WRITES_BLOCKED: 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Validar destino y credenciales de staging
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          STAGING_SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          [ "$STAGING_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || { echo 'Destino staging inválido'; exit 1; }
+          [ -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_EMAIL" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_PASSWORD" ] || { echo 'Faltan credenciales de staging'; exit 1; }
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas de extractores
+        run: npm test
+
+      - name: Descubrir fuentes de manera independiente
+        env:
+          TICKETMASTER_API_KEY: ''
+        run: node scripts/run-discovery-sources.mjs
+
+      - name: Unificar cartelera
+        env:
+          RADARRISAS_REQUIRE_SOURCE_MANIFEST: 'true'
+        run: node scripts/build-review-feed.mjs
+
+      - name: Comprobar acceso público de Supabase
+        id: supabase
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Supabase no configurado: se conservará el artefacto de descubrimiento sin plan de ingesta."
+          fi
+
+      - name: Auditar y normalizar candidatos
+        if: steps.supabase.outputs.available == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run automation:normalize
+
+      - name: Preparar sincronización dry-run
+        if: steps.supabase.outputs.available == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run automation:plan-sync
+
+      - name: Ingestar candidatos mediante RPC protegida
+        if: steps.supabase.outputs.available == 'true'
+        env:
+          # Until an independently verified synthetic-only path exists, the
+          # dispatch input must never ingest the public discovery feed.
+          RADARRISAS_WRITE_ENABLED: 'false'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
+      - name: Construir observaciones con procedencia de la ejecución
+        env:
+          RADARRISAS_REQUIRE_PIPELINE_RUN: 'true'
+        run: node scripts/build-source-evidence.mjs
+
+      - name: Planificar registro de observaciones sin escrituras
+        env:
+          RADARRISAS_WRITE_ENABLED: 'false'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      # The write branches are wired but intentionally unreachable until a
+      # separately reviewed change authorizes remote C.2 testing.
+      - name: Registrar observaciones persistentes (bloqueado)
+        if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      - name: Asociar observaciones persistidas (bloqueado)
+        if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
+
+      - name: Mostrar resumen
+        run: |
+          node -e '
+          const d = require("./data/unified-review-feed.json");
+          console.log("Resumen de RadarRisas:", d.summary);
+          '
+
+      - name: Generar informe estructurado
+        if: always()
+        run: node scripts/automation-report.mjs discovery
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: |
+            data/ticketplus-discovered.json
+            data/multisource-discovered.json
+            data/comedypass-discovered.json
+            data/club-san-miguel-discovered.json
+            data/ticketealo-discovered.json
+            data/palermo-discovered.json
+            data/unified-review-feed.json
+            data/audited-review-feed.json
+            data/normalized-candidates.json
+            data/supabase-sync-plan.json
+            data/supabase-sync-result.json
+            data/discovery-source-manifest.json
+            data/event-evidence-observations.json
+            data/persisted-evidence-current.json
+            data/evidence-association-current.json
+            data/automation-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Señalar cobertura incompleta
+        if: always()
+        run: |
+          node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
+
+  verify-associated:
+    name: Verificar y evaluar observaciones asociadas (bloqueado)
+    needs: discover
+    if: github.ref == 'refs/heads/codex/fase2-p0' && false
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar artefactos de esta ejecución
+        uses: actions/download-artifact@v7
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: data
+      - name: Verificar procedencia y evaluar mediante el coordinador
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_PIPELINE_VERIFIER_WRITE_ENABLED: 'true'
+        run: |
+          node -e 'const m=require("./data/discovery-source-manifest.json"), o=require("./data/event-evidence-observations.json"), p=require("./data/persisted-evidence-current.json"), a=require("./data/evidence-association-current.json"); if (!m.pipelineRun || m.pipelineRun.runId!==o.runId || p.runId!==o.runId || a.runId!==o.runId || !p.complete || !a.complete || a.dryRun || a.errors || !Array.isArray(o.observations) || !Array.isArray(p.observations) || !Array.isArray(a.results) || o.observations.length!==p.observations.length) throw Error("Procedencia o asociación inválida"); const ids=p.observations.map(x=>x.id).sort(), linked=a.results.map(x=>x.observationId).sort(); if (ids.length!==linked.length || new Set(ids).size!==ids.length || ids.some((id,i)=>id!==linked[i])) throw Error("Identificadores de observación no coinciden");'
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-and-evaluate-associated-staging.mjs
+      - name: Conservar resumen y checkpoint
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-verifier-${{ github.run_number }}
+          path: data/verifier-pipeline-current.json
+          if-no-files-found: warn
+          retention-days: 14
