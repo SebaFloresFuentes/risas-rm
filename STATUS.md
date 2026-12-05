@@ -30,9 +30,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [I] Migraciones 001–013 de diciembre aplicadas (009–013 el 2026-12-05 con `verify-full`); guardia sintética con allowlist vacía (también bloquea aprobaciones manuales en staging); motor MANUAL, apagado, sin fuentes; 240 candidatas, 39 eventos. Contraseña PostgreSQL rotada y verificada. |
+| Staging `stckxqupsgcaifpwpshv` | [I] Migraciones 001–013 de diciembre aplicadas; 014 y `supabase/staging/*` **no aplicadas** (009–013 el 2026-12-05 con `verify-full`); guardia sintética con allowlist vacía (también bloquea aprobaciones manuales en staging); motor MANUAL, apagado, sin fuentes; 240 candidatas, 39 eventos. Contraseña PostgreSQL rotada y verificada. |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
-| Local | [C] 151 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 sin errores (2026-12-05). |
+| Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
 ## Workflows [C]
 
@@ -40,7 +40,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | --- | --- | --- |
 | `discover-events.yml` | Producción | cron `17 12 * * *` + manual; job limitado a `main` |
 | `verify-commercial.yml` | Producción | cron `41 */3 * * *` y `13 * * * *` + manual; job limitado a `main` |
-| `staging-discover-events.yml` | Staging | solo manual en `codex/fase2-p0`; bloqueos C.2 intactos |
+| `staging-discover-events.yml` | Staging | solo manual en `codex/fase2-p0`; ruta real con escrituras bloqueadas; entrada `c2_synthetic_run` (falsa por defecto) para la fixture sintética exacta y el job verificador |
 | `staging-verify-commercial.yml` | Staging | solo manual en `codex/fase2-p0` |
 | `verify-source-staging.yml`, `c2-isolated-local.yml` | Staging / local | solo `codex/fase2-p0` |
 
@@ -76,18 +76,118 @@ Ninguna migración de la rama se asume aplicable a producción.
 | Recuperación de emergencia de staging | `202612010005`, `006` | Exclusivas de staging (no repetir); producción necesitaría una secuencia consolidada |
 | Centro de control y conflictos | `202612010007`, `008` | Por decidir (necesarias para `/admin/control`) |
 | C.2: asociación, publicación vinculada, reconciliación, bloqueo de inferidas | `202612010009`–`013` | Por decidir; 013 obligatoria si se habilita el motor |
-| Borradores `supabase/drafts/*` y guardias `supabase/tests/database/staging-*` | — | Exclusivos de staging/local; nunca en producción |
+| C.2: reclamaciones persistentes del verificador y recuperación de solo lectura | `202612010014` | Solo staging (R1); necesaria para el motor si se promueve |
+| Andamiaje temporal C.2 | `supabase/staging/c2_synthetic_{apply,enable,remove}.sql` | Solo staging, fuera de `migrations/`; protegido por `staging-sql-isolation.test.mjs` |
+| Borradores `supabase/drafts/*` y guardias `supabase/tests/database/staging-*` | — | Exclusivos de staging/local; nunca en producción. `c2_recover_*` quedan sustituidos por 014 y `c2_synthetic_staging_domains.sql` / `c2_guard_existing_event_visibility.sql` por `supabase/staging/c2_synthetic_apply.sql` (se conservan como antecedente) |
 
 ## C.2 — publicación automática
 
 | Componente | Estado |
 | --- | --- |
-| Observaciones, asociación, verificador independiente, motor, auditoría, reconciliación | [C] Código y pruebas unitarias; [I] RPC 009–013 instaladas en staging |
-| Cadena sintética con HTTPS real | [C] Código de `addf87f`; [I] ejecutada en PostgreSQL local con autenticación y RPC simuladas (`--isolated-local`). **No es una prueba integral.** El informe de Codex de `65fbfc7` era anterior a ese commit |
-| Workflow → Supabase staging → motor → auditoría | Pendiente: escrituras bloqueadas (`RADARRISAS_C2_REMOTE_WRITES_BLOCKED=true`, job verificador `&& false`, `throw` en el coordinador) |
-| Recuperación entre runners | Pendiente: checkpoint local al runner; borradores `c2_recover_*` sin instalar |
-| Año inferido | Bloqueado por `202612010013` (decisión vigente) |
-| Aislamiento de Vercel Preview | Pendiente: [I] Preview comparte URL/anon key de producción |
+| Observaciones, asociación, verificador independiente, motor, auditoría, reconciliación | [C] Código y pruebas; [I] RPC 009–013 instaladas en staging |
+| Modo sintético exacto (`RADARRISAS_C2_SYNTHETIC_ONLY`) | [C] Descubrimiento, ingesta, evidencia, registro, verificador y coordinador fallan cerrado ante cualquier elemento distinto de la fixture exacta (namespace `club san miguel`, ID, URL de origen y de compra); exige proyecto staging. La allowlist de la BD sigue siendo la autorización definitiva |
+| Recuperación entre runners | [C] Reclamación persistente por (ejecución, observación) antes de enviar nada (014); una pareja ya reclamada solo se concilia en lectura y nunca se reenvía, con independencia de `run_attempt`. Probado con SIGKILL y runner nuevo sin checkpoint |
+| Cadena local integral | [C] PostgreSQL aislado: candidata con la forma real (ingesta incompleta, clasificación v3), paso editorial R4, verificador de producción en modo sintético contra HTTPS real, publicación única, reejecución y runner nuevo idempotentes, reversión idéntica por hash y ACL. **No sustituye la ejecución en staging (R1–R7)** |
+| Workflow → Supabase staging → motor → auditoría | Pendiente de R1–R7 (no autorizadas) |
+| Año inferido | Bloqueado por `202612010013`; retenido en HYBRID y EXTENDED en ambas RPC [C] |
+| Vercel | [C] `vercel.json` desactiva despliegues de `codex/fase2-p0` desde `11397d3` (también en el remoto); [I] efectividad pendiente de comprobar en el panel (R2) |
+
+### Hallazgos del bloque 2 [C]
+
+- La normalización deja sin confirmar el cómico de los títulos de Club San
+  Miguel (`comedian_not_confirmed`): la candidata se ingiere como incompleta,
+  su historial es siempre `possible_match` y el motor la retiene
+  (`identity_ambiguous`, `required_editorial_fields`). Es el comportamiento
+  conservador correcto, pero implica que hoy **ninguna candidata incompleta
+  puede publicarse automáticamente sin un paso editorial**. Para C.2 ese paso
+  es `c2_synthetic_enable.sql` (R4). Para el lanzamiento debe decidirse qué
+  fuentes producen identidad completa o cómo se confirma editorialmente.
+- La ingesta incompleta antepone `Título original:` a las notas, por lo que la
+  marca sintética deja de ser prefijo (las guardias B.3 lo exigen). R4 la
+  restituye solo para la fixture exacta; las guardias no se relajaron.
+- `radarrisas_get_verification_observation_v1` no devuelve `ticket_url`; el
+  verificador sintético usa la identidad persistida (fuente, ID, URL) y exige
+  la URL de compra exacta en la propia fuente.
+
+## Procedimiento remoto definitivo R1–R7 (ninguna etapa autorizada)
+
+Cada etapa requiere autorización explícita y separada del propietario. Canal
+SQL: `psql` con `sslmode=verify-full` y la contraseña rotada, siempre contra
+`stckxqupsgcaifpwpshv` (nunca `supabase db push`, nunca el `supabase/` local
+enlazado a producción). Ante cualquier desviación: parada de emergencia,
+conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
+
+**R1 — Preparar staging.**
+1. Respaldo externo (directorio 0700) y registro de conteos (240 candidatas,
+   39 eventos [I]), huella de campos editoriales de la cohorte real, md5 y ACL
+   de las cinco funciones que parchea `c2_synthetic_apply.sql`, configuración
+   del motor, allowlist e historial de migraciones.
+2. Aplicar `supabase/migrations/202612010014_verifier_claims_and_recovery.sql`
+   (`-v ON_ERROR_STOP=1`) y registrarla en el historial como 009–013.
+3. Aplicar `supabase/staging/c2_synthetic_apply.sql`. Falla cerrado si el
+   motor no está en MANUAL, apagado y sin fuentes, si la allowlist no está
+   vacía, si falta 013 o 014, o si algún punto de parche no aparece
+   exactamente una vez.
+4. Verificar: 5 definiciones guardadas, ACL sin cambios, 013 presente, RPC de
+   014 sin `EXECUTE` para `anon`, `authenticated` ni `radarrisas_automation`,
+   y rechazo anónimo de las RPC administrativas.
+
+**R2 — Vercel, entornos y push.**
+1. Comprobar en el panel de Vercel (lectura) que no existe ningún despliegue
+   de `codex/fase2-p0` posterior a `11397d3`. Si existiera, el propietario
+   añade un *Ignored Build Step* limitado a la rama
+   (`test "$VERCEL_GIT_COMMIT_REF" = "codex/fase2-p0"`: sale 0 y omite la
+   compilación solo en esa rama), sin tocar producción.
+2. Comprobar que los entornos de GitHub `staging` y `staging-verifier` solo
+   contienen secretos de staging no relacionados con el incidente OAuth, y que
+   `staging-verifier` exige aprobación manual.
+3. Push únicamente de `codex/fase2-p0`; confirmar después que Vercel no creó
+   ningún despliegue.
+
+**R3 — Ejecución A (crea la candidata; motor apagado).** Ejecutar
+`staging-discover-events.yml` en `codex/fase2-p0` con `c2_synthetic_run=true`
+y `write_enabled=false`. Esperado: una fuente sintética en el manifiesto, una
+candidata `pending` exacta, una observación registrada y asociada.
+**Rechazar** la aprobación del entorno `staging-verifier`, de modo que no se
+verifique ni publique nada. Anotar el `candidate_id` y los identificadores de
+ejecución.
+
+**R4 — Paso editorial y habilitación acotada.**
+1. `psql ... -v candidate_id=<id> -f supabase/staging/c2_synthetic_enable.sql`.
+   Comprueba que no existe otra candidata, evento ni registro coincidente,
+   confirma la identidad editorial, deja la marca como prefijo, emite las notas
+   originales (conservarlas en el registro de R4) e inserta la única fila de la
+   allowlist.
+2. Mediante `radarrisas_admin_update_config_v1` (o `/admin/control`):
+   HYBRID, activado, única fuente `Club San Miguel`.
+
+**R5 — Ejecución B.** Nuevo despacho con `c2_synthetic_run=true` y aprobación
+de `staging-verifier`. Esperado: ingesta `existing_candidate` (sin tocar los
+campos editoriales), observación nueva asociada a la misma candidata,
+reclamación `claimed`, verificación `verified` (sin atestación de año),
+decisión `published`: exactamente un evento nuevo y una decisión auditada.
+
+**R6 — Recuperación entre runners.** Re-ejecutar solo el job verificador de B
+(runner nuevo, sin checkpoint). Esperado: reclamación `already_claimed`,
+publicación confirmada en lectura, 0 verificaciones y 0 decisiones nuevas.
+[I] La descarga del artefacto de descubrimiento en un reintento de job se
+confirma en esta etapa; si fallara, el job termina sin enviar nada.
+
+**R7 — Cierre.**
+1. `radarrisas_admin_emergency_stop_v1` y comprobar que deja por sí sola
+   MANUAL, apagado y fuentes vacías; si no, restaurarlo explícitamente con
+   `radarrisas_admin_update_config_v1` y registrar la discrepancia.
+2. Vaciar la allowlist y ocultar el evento sintético (`verified=false`,
+   `archived_at=now()`), sin borrar candidatas, observaciones,
+   verificaciones, reclamaciones, decisiones ni auditoría.
+3. Aplicar `supabase/staging/c2_synthetic_remove.sql`: exige motor cerrado y
+   allowlist vacía, restaura las definiciones originales y verifica md5 y ACL.
+4. Comparar conteos y huella editorial de la cohorte real con R1, comprobar
+   que no hay identidades fechadas duplicadas y el rechazo anónimo de las RPC
+   administrativas; actualizar este archivo con los identificadores y
+   resultados (sin secretos).
+
+Criterio de cierre de C.2: R3–R7 completadas con evidencia registrada aquí.
 
 ## Contradicciones documentales resueltas
 
@@ -113,10 +213,10 @@ Ninguna migración de la rama se asume aplicable a producción.
 
 ## Próximos bloques (no autorizados todavía)
 
-1. Cierre de C.2 en staging: ruta sintética remota explícita, recuperación entre
-   runners basada en la BD, una ejecución integral del workflow y restauración a
-   MANUAL/apagado.
-2. Aislamiento de Vercel Preview.
+1. Cierre de C.2 en staging: ejecución de R1–R7 (código y pruebas locales
+   listos en el bloque 2).
+2. Decidir la vía de identidad completa o confirmación editorial para
+   candidatas incompletas (requisito para la publicación automática real).
 3. Promoción a producción: decidir la clasificación de migraciones, respaldo,
    verificación del historial real, aplicación por lotes, comprobador en verde,
    merge a `main` con workflows separados.
