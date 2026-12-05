@@ -2810,3 +2810,20 @@ Esta mejora todavía no permite publicar una función inferida: no se dispone de
 una regla implementada y probada para acreditar su vigencia específica ni de
 los escenarios integrales positivos solicitados. C.2 y el incidente OAuth
 continúan abiertos; no se modificaron workflows ni entornos remotos.
+
+Consulta pública acotada sobre vigencia: el menú y encabezado de la página
+regional de Comedy Pass identifican una cartelera geográfica, no un contrato
+explícito de próximas funciones. La tienda general se presenta como tienda y
+no se encontró en sus encabezados una garantía equivalente. Un enlace de una
+ficha del 1 de diciembre previamente guardada respondió 404; una observación
+no basta para deducir una política de expiración. Ticketéalo ofrece un
+calendario y sus datos estructurados utilizados por el extractor incluyen año;
+Club San Miguel usa `fechaHoraISO` y Palermo fecha completa. Se agregó una
+regresión que comprueba que un encabezado genérico de próximos espectáculos en
+productos relacionados no acredita vigencia de la ficha principal. No se
+encontró en esta revisión una fuente de formato sin año con evidencia
+inequívoca de vigencia específica; no se pretende una búsqueda exhaustiva.
+Los casos positivos integrales inferidos siguen pendientes; las pruebas SQL
+sintéticas anteriores y el flujo integral de fecha explícita no los sustituyen.
+No se cambió el motor ni se efectuaron escrituras remotas. C.2 y el incidente
+OAuth siguen abiertos.

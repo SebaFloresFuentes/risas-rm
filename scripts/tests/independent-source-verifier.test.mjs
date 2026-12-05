@@ -60,6 +60,8 @@ test('Comedy Pass contrasta día y mes sin atribuir vigencia ni año explícito'
   assert.equal(inspectComedyPassPartialDate({...o,normalized_date:'2027-01-06'},html).result,'mismatch');
   assert.equal(inspectComedyPassPartialDate({...o,normalized_date:null},html).result,'unavailable');
   assert.equal(inspectComedyPassPartialDate({...o,source_url:url+'otra'},html).result,'unavailable');
+  const genericUpcoming=html.replace('<section class="related">','<section class="related"><h2>Próximos espectáculos</h2>');
+  assert.equal(inspectComedyPassPartialDate(o,genericUpcoming).result,'unavailable');
   const explicit=html.replaceAll(title,'Show de comedia 5 enero 2026 20:00 hrs');
   assert.equal(inspectComedyPassPartialDate({...o,evidence:{fields:{title:{value:'Show de comedia 5 enero 2026 20:00 hrs'}}}},explicit).result,'mismatch');
 });
