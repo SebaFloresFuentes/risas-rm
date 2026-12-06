@@ -134,7 +134,7 @@ for (const event of multisource.events ?? []) {
     source: normalizeProvider(event.source ?? event.sourceId),
     sourceUrl: event.sourceUrl ?? event.url,
     observedAt: event.availabilityCheckedAt ?? null,
-    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: event.extractionMethod ?? null, categoryContext: null },
+    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: event.extractionMethod ?? null, categoryContext: null, ...(Array.isArray(event.performers) && event.performers.length ? { artists: event.performers } : {}) },
     name: event.name,
     date: event.startDate?.slice(0, 10) ?? null,
     time: event.startDate?.slice(11, 16) ?? null,

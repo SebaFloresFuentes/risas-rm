@@ -6,6 +6,8 @@ import {
   normalizeProvider,
 } from "./lib/event-normalization.mjs";
 import { C2_EDITORIAL_MARKER, c2SyntheticMode, isExactC2Event } from "./lib/c2-synthetic.mjs";
+import { confirmedPerformerRegistry, identifyPerformers } from "./lib/performer-identification.mjs";
+import { VENUES } from "./lib/evidence-assessment.mjs";
 
 const c2Synthetic = c2SyntheticMode();
 
@@ -52,16 +54,20 @@ function todayChile() {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-function detectComedian(title) {
-  const matches = comedians.filter(artist =>
-    [artist.name, ...artist.aliases].some(alias =>
-      contains(title, alias)
-    )
-  );
+// D1: intérpretes estructurados de la fuente, catálogo editorial y
+// corroboración dentro de la ejecución confirman; un nombre leído del título
+// sin corroborar queda solo como sugerencia y la candidata sigue en verificación.
+const performerContext = {
+  catalogue: comedians,
+  venueTerms: VENUES.flatMap(venue => venue.aliases),
+  communeTerms: [...Object.values(geography.provinces).flat(), ...Object.keys(geography.aliases ?? {})],
+};
+performerContext.registry = confirmedPerformerRegistry(feed.events, performerContext);
 
-  return matches.length
-    ? matches.map(artist => artist.name).join(" + ")
-    : null;
+function performerNote(identification) {
+  if (identification.status === "confirmed") return `; comediante confirmado (${identification.provenance}): ${identification.names.join(" + ")}`;
+  if (identification.status === "inferred") return `; comediante inferido del título (${identification.provenance}), sin confirmar: ${identification.names.join(" + ")}`;
+  return "";
 }
 
 const communeNames = Object.values(
@@ -179,6 +185,7 @@ const candidates = [];
 const needsVerification = [];
 const duplicates = [];
 const excluded = [];
+const comedianIdentification = [];
 
 for (const event of feed.events) {
   if (!['needs_manual_review', 'possible_duplicate'].includes(event.auditStatus)) {
@@ -188,7 +195,8 @@ for (const event of feed.events) {
   const issues = [...(event.issues ?? [])];
   if (event.auditStatus === 'possible_duplicate') issues.push('possible_duplicate');
 
-  const comedian = detectComedian(event.name);
+  const identification = identifyPerformers(event, performerContext);
+  const comedian = identification.status === "confirmed" ? identification.names.join(" + ") : null;
   const comuna = detectCommune(event);
   const venue = normalizeVenue(event.venue);
   const date = validDate(event.date) ? event.date : null;
@@ -204,6 +212,7 @@ for (const event of feed.events) {
   }
 
   if (!comedian) issues.push("comedian_not_confirmed");
+  comedianIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, status: identification.status, names: identification.names, provenance: identification.provenance });
   if (!comuna) issues.push("commune_not_confirmed");
   if (!venue) issues.push("venue_not_confirmed");
   if (!date) issues.push("date_not_confirmed");
@@ -236,7 +245,7 @@ for (const event of feed.events) {
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
     // The staging fixture carries its marker first so the database guards can
     // recognise it; only the exact fixture in explicit synthetic mode.
-    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}`
+    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}`
   };
 
   if (issues.length) {
@@ -264,7 +273,9 @@ const output = {
   candidates,
   needsVerification,
   duplicates,
-  excluded
+  excluded,
+  // Trazabilidad de D1; no se envía a Supabase.
+  comedianIdentification
 };
 
 await writeFile(
