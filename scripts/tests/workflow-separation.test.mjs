@@ -53,6 +53,8 @@ for (const [name, expectedCrons] of Object.entries(PRODUCTION)) {
 // Secretos productivos: obligatorios para operar y opcionales por fuente.
 const REQUIRED_SECRETS = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_AUTOMATION_EMAIL', 'SUPABASE_AUTOMATION_PASSWORD'];
 const OPTIONAL_SECRETS = { 'discover-events.yml': ['TICKETMASTER_API_KEY'], 'verify-commercial.yml': [] };
+// Monitorización (C.3): solo la usa el paso de aviso final; nunca la validación ni la aplicación.
+const MONITORING_SECRETS = { 'discover-events.yml': ['HEALTHCHECKS_DISCOVERY_PING_URL'], 'verify-commercial.yml': ['HEALTHCHECKS_COMMERCIAL_PING_URL'] };
 const secretNames = (text) => [...new Set([...text.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
 const validationStep = (text) => text.split(/\n {6}- name: /)[1];
 const validationScript = (text) => {
@@ -89,7 +91,7 @@ for (const name of Object.keys(PRODUCTION)) {
 
   test(`${name}: solo usa secretos productivos clasificados`, () => {
     const text = read(name);
-    assert.deepEqual(secretNames(text), [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name]].sort());
+    assert.deepEqual(secretNames(text), [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name], ...MONITORING_SECRETS[name]].sort());
     const step = validationStep(text);
     for (const n of [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name]]) {
       assert.ok(step.includes(`${n}: \${{ secrets.${n} }}`), `la validación recibe ${n}`);

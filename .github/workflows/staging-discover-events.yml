@@ -231,6 +231,32 @@ jobs:
         run: |
           node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
 
+      - name: Notificar a Healthchecks (staging)
+        # C.3: el monitor de staging está pausado; con «reanudar solo
+        # manualmente» los pings quedan registrados sin generar alertas.
+        if: always()
+        env:
+          HEALTHCHECKS_PING_URL: ${{ secrets.STAGING_HEALTHCHECKS_DISCOVERY_PING_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # Sin valor o con formato inesperado no se envía nada. Un fallo de red
+          # no altera el job. La URL va por la entrada estándar de curl.
+          if [ -z "$HEALTHCHECKS_PING_URL" ]; then
+            echo "::notice::Monitorización de staging sin configurar: falta STAGING_HEALTHCHECKS_DISCOVERY_PING_URL."
+            exit 0
+          fi
+          if ! printf '%s' "$HEALTHCHECKS_PING_URL" | grep -Eq '^https://hc-ping\.com/[A-Za-z0-9][A-Za-z0-9_/-]*$'; then
+            echo "::warning::STAGING_HEALTHCHECKS_DISCOVERY_PING_URL no tiene el formato https://hc-ping.com/…; no se envía."
+            exit 0
+          fi
+          suffix=""
+          [ "$JOB_STATUS" = "success" ] || suffix="/fail"
+          if printf 'url = "%s%s"\n' "$HEALTHCHECKS_PING_URL" "$suffix" | curl -fsS -m 10 --retry 3 --retry-all-errors -o /dev/null -K -; then
+            echo "Healthchecks (staging) notificado (${JOB_STATUS})."
+          else
+            echo "::warning::No se pudo notificar a Healthchecks (staging)."
+          fi
+
   verify-associated:
     name: Verificar y evaluar observaciones asociadas (solo C.2 sintética)
     needs: discover

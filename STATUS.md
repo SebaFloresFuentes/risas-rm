@@ -993,25 +993,71 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
 ## Próximos bloques (no autorizados todavía)
 
-0. **C.3 — monitorización e historial de automatizaciones (plan propuesto
-   el 2026-12-06; implementación no autorizada).** Motivo: los cron de
-   GitHub llegan con horas de retraso y omiten ciclos (ver «Ciclos
-   programados» en el P0), y hoy una omisión pasa desapercibida.
-   - Imprescindible para diciembre, sin migraciones:
-     - **M1:** resumen por ejecución en `$GITHUB_STEP_SUMMARY` y artefactos
-       con 90 días de retención. El repositorio es público: solo conteos.
-     - **M2:** aviso de omisión externo (*dead man's switch*), con ping al
-       final de cada ejecución correcta. Requiere una decisión del
-       propietario sobre el servicio y su URL como secreto del entorno.
-     - **M3:** frescura comercial en `/admin`, calculada con
-       `availability_last_attempt_at` y `source_checked_at` existentes.
-     - **M4:** guía de actuación ante retrasos o fallos.
-     - **M5:** revisar la desactivación de cron por 60 días sin actividad
-       en repositorios públicos.
-   - Diferido hasta después del lanzamiento:
-     - tabla `automation_runs` con RPC (migración productiva);
-     - historial en el panel;
-     - sustituir el cron de GitHub.
+0. **C.3 — monitorización e historial de automatizaciones.** Plan propuesto
+   el 2026-12-06; **implementación local** autorizada y hecha en
+   `codex/fase2-p0`, sin push, sin cambios en `main` y sin secretos cargados.
+   - **Healthchecks.io [I]** (cuenta del propietario, aviso por correo):
+     - Production - Discovery: 24 h + 2 h;
+     - Production - Commercial: 6 h + 2 h;
+     - Staging - Discovery y Staging - Commercial: mismos plazos, pausados.
+   - **Secretos de entorno**, nunca de repositorio:
+     - `production`: `HEALTHCHECKS_DISCOVERY_PING_URL` y
+       `HEALTHCHECKS_COMMERCIAL_PING_URL`;
+     - `staging`: `STAGING_HEALTHCHECKS_DISCOVERY_PING_URL` y
+       `STAGING_HEALTHCHECKS_COMMERCIAL_PING_URL`.
+
+     Los carga el propietario con
+     `~/RadarRisas-backups/c3-scripts/c3-load-healthchecks-secrets.sh`
+     (SHA-256 `861d18fe…`). El script usa entrada oculta, valida
+     `https://hc-ping.com/…`, exige URL distintas, no envía pings y comprueba
+     que los cinco secretos productivos conservan sus fechas.
+   - **M1 [C]:** paso final «Publicar resumen de la ejecución» en los dos
+     workflows productivos, con evento, modo, estado del job y conteos de
+     cada artefacto. Sin datos de eventos ni secretos, porque el repositorio
+     es público. Retención de artefactos de 14 a 90 días.
+   - **M2 [C]:** paso final «Notificar a Healthchecks».
+     - Producción: solo en ciclos programados o despachos con escritura.
+       Envía `/fail` si el job falló; los ensayos no cuentan como
+       automatización al día.
+     - Staging: siempre.
+     - La URL va por la entrada estándar de curl.
+     - Sin secreto o con formato inválido no envía nada; un fallo de red solo
+       genera un aviso. Cron, escritura y validación sin cambios.
+   - **M3 [C]:** tarjeta «Automatización comercial» en `/admin`
+     (`components/admin/AutomationFreshness.tsx` y
+     `lib/automation-freshness.mjs`). Usa los campos existentes
+     `availability_last_attempt_at` y `availability_verified_at`:
+     - normal hasta 8 h, retraso por encima de 8 h y crítico por encima de
+       24 h;
+     - funciones próximas y cuántas siguen en `unknown`;
+     - sin migraciones.
+
+     Pendiente verlo con sesión de administrador.
+   - **M4:** la guía de actuación queda en este punto.
+     - Correo de Healthchecks o tarjeta en ámbar o rojo: revisar Actions.
+       - Retraso del cron: esperar.
+       - Fallo: revisar el artefacto y, si es crítico, poner
+         `RADARRISAS_WRITE_ENABLED=false`.
+       - Un despacho manual con escritura requiere autorización.
+     - `unknown` es falta de evidencia, no disponibilidad.
+   - **M5:** GitHub desactiva los cron tras 60 días sin actividad en
+     repositorios públicos. Revisar antes de las fiestas.
+   - **Pruebas [C]:**
+     - `workflow-monitoring.test.mjs` y `automation-freshness.test.mjs`; la
+       clasificación de secretos de monitorización está en
+       `workflow-separation.test.mjs`.
+     - Las mutaciones se detectan: sin validar dominio, URL en argumentos,
+       ping en ensayos, sin `/fail` y retención 14.
+     - actionlint sin errores, 201/201 pruebas, ESLint, `tsc`, diff check y
+       build.
+   - **F4 y F5 siguen válidos:** el script de F5 admite en `production` los
+     dos secretos de Healthchecks y aborta ante cualquier otro no
+     clasificado (SHA-256 `309dd5e8…`), con siete escenarios simulados. El
+     script de F4 no depende de los secretos.
+   - **Promoción a `main`:** rama propia desde `main` con los dos workflows,
+     el componente y el módulo; requiere autorización.
+   - **Diferido hasta después del lanzamiento:** tabla `automation_runs`
+     con RPC, historial en el panel y sustituir el cron de GitHub.
 
 1. ~~Cierre de C.2 en staging~~: **completado el 2026-12-05** (R1–R7).
    Decisión pendiente: retirar o conservar las guardias temporales B.3 de

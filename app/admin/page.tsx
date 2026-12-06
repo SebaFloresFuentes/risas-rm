@@ -12,6 +12,7 @@ import {
 } from "./actions";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
+import AutomationFreshness from "@/components/admin/AutomationFreshness";
 
 type Candidate = {
   id: string;
@@ -444,6 +445,8 @@ return (
           <LogoutButton />
         </div>
       </header>
+
+      <AutomationFreshness />
 
 {identityReviewError && <p className="mt-6 text-sm text-amber-300">No se pudo consultar la revisión de identidades ambiguas.</p>}
 {!identityReviewError && (identityReviews?.length ?? 0) > 0 && (
