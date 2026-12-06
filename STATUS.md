@@ -33,7 +33,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] R3 completada (2026-12-05): candidata sintética exacta `5e16d30a-a148-4222-bf11-5c41a107245e` `pending`, observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
+| Staging `stckxqupsgcaifpwpshv` | [C] **Motor ACTIVO en HYBRID solo para `Club San Miguel` (revisión 51) desde R4 (2026-12-05)**, con la allowlist limitada a la candidata sintética `5e16d30a-a148-4222-bf11-5c41a107245e` (`pending`, sin evento). Guardias B.3/C.2 y 013 activas; ninguna candidata real publicable. Cerrar con R7 (o parada de emergencia). R3 completada: observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
@@ -156,7 +156,7 @@ candidata `pending` exacta, una observación registrada y asociada.
 verifique ni publique nada. Anotar el `candidate_id` y los identificadores de
 ejecución.
 
-**R4 — Paso editorial y habilitación acotada.**
+**R4 — Paso editorial y habilitación acotada.** ✅ Completada el 2026-12-05 (ver «Resultado de R4»).
 1. `psql ... -v candidate_id=<id> -f supabase/staging/c2_synthetic_enable.sql`.
    Comprueba que no existe otra candidata, evento ni registro coincidente,
    confirma la identidad editorial, deja la marca como prefijo, emite las notas
@@ -367,6 +367,45 @@ Segundo intento de R3:
   candidata repiten `Historia: possible_match`; R4 las sustituye por la nota
   controlada.
 
+### Resultado de R4 (2026-12-05) [C]
+
+Ejecutado por el propietario (`r4.sh`, contraseña del Llavero, `verify-full`);
+evidencia en `~/RadarRisas-backups/staging/r4-20261205-223424/`. Ensayado
+antes sobre una copia local sin red (respaldo de R1 + 014 + andamiaje +
+candidata con la forma de R3), incluido el camino de parada de emergencia.
+Sin ejecuciones de workflows en espera, en cola ni en curso.
+
+- Comprobación previa: 47 migraciones; MANUAL, apagado, `{}`, revisión 50;
+  allowlist vacía; candidata sintética única y `pending`; 240 candidatas
+  reales (`e888a3a4…`) y 39 eventos (`62230d5c…`); huella completa idéntica a
+  la posterior de R3.
+- `c2_synthetic_enable.sql` con `candidate_id=5e16d30a-…`: identidad exacta
+  (namespace, ID `qa-sandbox-6b1026a1-…`, URL de origen y de compra, fecha
+  explícita 2027-12-20 20:00) sin colisiones; comediante y espectáculo
+  `PRUEBA SINTETICA NO PUBLICAR`; notas sustituidas por la nota controlada
+  (las originales constan en `enable.txt`); una fila en la allowlist.
+  Esta corrección editorial es exclusiva de la fixture sintética y no
+  constituye un requisito de aprobación manual para candidatas reales.
+- `radarrisas_admin_update_config_v1(50,'HYBRID',true,'a2-v1',{"Club San
+  Miguel":true})` con la identidad del único administrador → revisión 51,
+  registrada en el historial (`changed_by` = administrador).
+- Guardias con el motor activo (intentos en transacción revertida): solo la
+  fixture satisface la función de autorización; aprobación de una candidata
+  real rechazada (`B3: aprobación…`); alta de un evento real rechazada
+  (`B3: publicación…`); edición pública de un evento visible rechazada
+  (`C2: activación…`); 3 triggers activos; 013 presente.
+- Diagnóstico informativo HYBRID de la fixture: `review`. Los 9 motivos
+  (identidad, fuente competente, comedia, título, identidad editorial y de
+  función, recinto, enlace oficial, año) proceden de la ausencia de una
+  verificación independiente, que el contexto exige y llega en R5; fecha,
+  historial y geografía ya no bloquean. [I] La elegibilidad tras la
+  verificación se comprueba en R5.
+- Estado final: HYBRID, activado, `{"Club San Miguel": true}`, revisión 51;
+  allowlist 1; solo cambian la candidata sintética, la allowlist, la
+  configuración y su historial (50→51). Cohorte real y eventos con huellas
+  idénticas; 0 eventos sintéticos; 29 verificaciones, 28 decisiones, 0
+  reclamaciones.
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -403,7 +442,8 @@ Segundo intento de R3:
 
 1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
    autorización.
-   R1–R3 completadas; R4–R7 pendientes de autorización. Secretos productivos: ver «P0 previos al lanzamiento».
+   R1–R4 completadas (motor activo en HYBRID acotado); R5–R7 pendientes de
+   autorización. Secretos productivos: ver «P0 previos al lanzamiento».
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
