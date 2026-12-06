@@ -1,0 +1,20 @@
+{
+  "status": "proposed",
+  "note": "Propuesta D4 de Claude para aprobación editorial del propietario. No se usa en la normalización: solo la simulación la lee. Direcciones y comunas tal como las publican las fuentes en la ejecución de staging 47689599137 (dry-run, 2026-12-06); verificar con la web oficial de cada recinto antes de aprobar.",
+  "entries": [
+    { "id": "club-san-miguel", "change": "update", "name": "Club San Miguel", "aliases": ["Club San Miguel", "Club de San Miguel", "El Club San Miguel"], "address": "Llano Subercaseaux 3597", "commune": "San Miguel", "region": "rm", "observed": { "count": 17, "sources": ["Club San Miguel", "Ticketealo", "Comedy Pass"] }, "review": "Añade solo la dirección al recinto ya verificado." },
+    { "id": "comedy-restobar", "change": "add", "name": "Comedy Restobar", "aliases": ["Comedy Restobar"], "address": "Seminario 614", "commune": "Providencia", "region": "rm", "observed": { "count": 43, "sources": ["Comedy Pass"] }, "review": "Una observación sin coma entre comuna y ciudad hoy queda sin comuna." },
+    { "id": "casa-comedia", "change": "add", "name": "Casa Comedia", "aliases": ["Casa Comedia"], "address": "Constitución 97", "commune": "Providencia", "region": "rm", "observed": { "count": 7, "sources": ["PuntoTicket"] } },
+    { "id": "gales-6030-restobar", "change": "add", "name": "Gales 6030 Restobar", "aliases": ["Gales 6030 Restobar"], "address": "Príncipe de Gales 6030", "commune": "La Reina", "region": "rm", "observed": { "count": 2, "sources": ["Comedy Pass"] } },
+    { "id": "happy-people", "change": "add", "name": "Happy People", "aliases": ["Happy People"], "address": "Rancagua 395", "commune": "Providencia", "region": "rm", "observed": { "count": 3, "sources": ["Comedy Pass"] }, "review": "Una ficha dice «Santiago» (ciudad) y otra «Providencia»: confirmar la comuna." },
+    { "id": "santander-arena", "change": "add", "name": "Santander Arena", "aliases": ["Santander Arena"], "address": "Beaucheff 1204", "commune": "Santiago", "region": "rm", "observed": { "count": 2, "sources": ["PuntoTicket"] }, "review": "La fuente escribe «Beaucheff» y «Santiago Centro»; confirmar grafía y comuna." },
+    { "id": "distrito-04", "change": "add", "name": "Distrito 04", "aliases": ["Distrito 04"], "address": "San Ignacio de Loyola 3199", "commune": "San Miguel", "region": "rm", "observed": { "count": 2, "sources": ["Comedy Pass"] }, "review": "«Distrito San Ignacio» (Ticketplus, sin número) podría ser el mismo recinto: no se propone como alias sin verificar." },
+    { "id": "la-cantera-restobeer", "change": "add", "name": "La Cantera Restobeer", "aliases": ["La Cantera Restobeer"], "address": "José Domingo Cañas 2936", "commune": "Ñuñoa", "region": "rm", "observed": { "count": 1, "sources": ["Comedy Pass"] } },
+    { "id": "la-barra-perrucha-providencia", "change": "add", "name": "La Barra Perrucha Providencia", "aliases": ["La Barra Perrucha Providencia"], "address": "Manuel Montt 808", "commune": "Providencia", "region": "rm", "observed": { "count": 1, "sources": ["Comedy Pass"] }, "review": "Sede distinta de la de Quilicura: no comparten alias." },
+    { "id": "la-barra-perrucha-quilicura", "change": "add", "name": "La Barra Perrucha Quilicura", "aliases": ["La Barra Perrucha Quilicura"], "address": "Santa Luisa 163", "commune": "Quilicura", "region": "rm", "observed": { "count": 1, "sources": ["Comedy Pass"] } },
+    { "id": "ruta-78", "change": "pending", "name": "Ruta 78", "aliases": ["Ruta 78"], "address": null, "commune": null, "region": "rm", "observed": { "count": 1, "sources": ["Ticketplus"] }, "review": "La dirección nombra «Independencia» y «Puente Alto» y el título dice «PTE ALTO»: falta verificar la comuna; no se aplica." }
+  ],
+  "notProposed": [
+    { "name": "Comadre Lola, Tio Tomate, Espacio Brooklyn, Patio Bulnes", "reason": "Una sola observación de Ticketplus, sin número de calle; la comuna ya se detecta de la dirección." }
+  ]
+}

@@ -8,6 +8,7 @@ import {
 import { C2_EDITORIAL_MARKER, c2SyntheticMode, isExactC2Event } from "./lib/c2-synthetic.mjs";
 import { confirmedPerformerRegistry, identifyPerformers } from "./lib/performer-identification.mjs";
 import { VENUES } from "./lib/evidence-assessment.mjs";
+import { applyVenueCatalogue, communesMentioned } from "./lib/venue-catalogue.mjs";
 
 const c2Synthetic = c2SyntheticMode();
 
@@ -67,6 +68,13 @@ performerContext.registry = confirmedPerformerRegistry(feed.events, performerCon
 function performerNote(identification) {
   if (identification.status === "confirmed") return `; comediante confirmado (${identification.provenance}): ${identification.names.join(" + ")}`;
   if (identification.status === "inferred") return `; comediante inferido del título (${identification.provenance}), sin confirmar: ${identification.names.join(" + ")}`;
+  return "";
+}
+
+function venueNote(match) {
+  if (match.conflicts.includes("venue_commune_conflict")) return `; conflicto de comuna con el recinto del catálogo (${match.provenance}): revisar`;
+  if (match.conflicts.length) return `; recinto con evidencia contradictoria (${match.conflicts.join(", ")}): revisar`;
+  if (match.provenance) return `; recinto y comuna según catálogo editorial (${match.provenance})`;
   return "";
 }
 
@@ -197,8 +205,16 @@ for (const event of feed.events) {
 
   const identification = identifyPerformers(event, performerContext);
   const comedian = identification.status === "confirmed" ? identification.names.join(" + ") : null;
-  const comuna = detectCommune(event);
-  const venue = normalizeVenue(event.venue);
+  // D4: un recinto del catálogo editorial verificado aporta comuna y región
+  // con procedencia; una comuna contradictoria queda sin confirmar.
+  const venueMatch = applyVenueCatalogue({
+    venue: normalizeVenue(event.venue),
+    address: clean(event.address) || null,
+    commune: detectCommune(event),
+    mentionedCommunes: communesMentioned(event.address, geography),
+  }, VENUES.filter(entry => entry.verified === true));
+  const comuna = venueMatch.commune;
+  const venue = venueMatch.venue;
   const date = validDate(event.date) ? event.date : null;
   const time = normalizeTime(event.time);
   const url = normalizeEventUrl(event.url);
@@ -245,7 +261,7 @@ for (const event of feed.events) {
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
     // The staging fixture carries its marker first so the database guards can
     // recognise it; only the exact fixture in explicit synthetic mode.
-    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}`
+    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}${venueNote(venueMatch)}`
   };
 
   if (issues.length) {
