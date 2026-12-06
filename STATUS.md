@@ -921,7 +921,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    16:07Z, 16:23Z y 16:39Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z, 16:23Z y 16:54Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
