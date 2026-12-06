@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "comedians": [
+    {
+      "id": "alison-mandel",
+      "name": "Alison Mandel",
+      "aliases": [
+        "Alison Mandel"
+      ],
+      "sourceFile": "alison-mandel.png",
+      "image": {
+        "src": "/caricaturas/alison-mandel-ab8f0ebfc6.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "angelo-soul",
+      "name": "Angelo Soul",
+      "aliases": [
+        "Angelo Soul"
+      ],
+      "sourceFile": "angelo-soul.png",
+      "image": {
+        "src": "/caricaturas/angelo-soul-5a505dd6a5.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "beno-espinoza",
+      "name": "Beno Espinoza",
+      "aliases": [
+        "Beno Espinoza"
+      ],
+      "sourceFile": "beno-espinoza.png",
+      "image": {
+        "src": "/caricaturas/beno-espinoza-55dda37d24.webp",
+        "width": 960,
+        "height": 832
+      }
+    },
+    {
+      "id": "bombo-fica",
+      "name": "Bombo Fica",
+      "aliases": [
+        "Bombo Fica"
+      ],
+      "sourceFile": "bombo-fica.png",
+      "image": {
+        "src": "/caricaturas/bombo-fica-f33ab4583c.webp",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "id": "chiqui-aguayo",
+      "name": "Chiqui Aguayo",
+      "aliases": [
+        "Chiqui Aguayo"
+      ],
+      "sourceFile": "chiqui-aguayo.png",
+      "image": {
+        "src": "/caricaturas/chiqui-aguayo-df4f4ff2f3.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "claudio-michaux",
+      "name": "Claudio Michaux",
+      "aliases": [
+        "Claudio Michaux"
+      ],
+      "sourceFile": "claudio-michaux.png",
+      "image": {
+        "src": "/caricaturas/claudio-michaux-996e843e92.webp",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "id": "edo-caroe",
+      "name": "Edo Caroe",
+      "aliases": [
+        "Edo Caroe"
+      ],
+      "sourceFile": "Edo-Caroe.png",
+      "image": {
+        "src": "/caricaturas/edo-caroe-df32bb3931.webp",
+        "width": 877,
+        "height": 960
+      }
+    },
+    {
+      "id": "ignacio-socias",
+      "name": "Ignacio Socias",
+      "aliases": [
+        "Ignacio Socias"
+      ],
+      "sourceFile": "ignacio-socias.png",
+      "image": {
+        "src": "/caricaturas/ignacio-socias-7cef81ab2e.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "jorge-alis",
+      "name": "Jorge Alís",
+      "aliases": [
+        "Jorge Alís"
+      ],
+      "sourceFile": "jorge-alis.png",
+      "image": {
+        "src": "/caricaturas/jorge-alis-b173d2b37c.webp",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "id": "juan-pablo-lopez",
+      "name": "Juan Pablo Lopez",
+      "aliases": [
+        "Juan Pablo Lopez"
+      ],
+      "sourceFile": "juan-pablo-lopez.png",
+      "image": {
+        "src": "/caricaturas/juan-pablo-lopez-1f2e500ad6.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "lucho-miranda",
+      "name": "Lucho Miranda",
+      "aliases": [
+        "Lucho Miranda"
+      ],
+      "sourceFile": "lucho-miranda.png",
+      "image": {
+        "src": "/caricaturas/lucho-miranda-8b314d8039.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "luis-slimming",
+      "name": "Luis Slimming",
+      "aliases": [
+        "Luis Slimming"
+      ],
+      "sourceFile": "luis-slimming.png",
+      "image": {
+        "src": "/caricaturas/luis-slimming-3cdda74573.webp",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "id": "paloma-salas",
+      "name": "Paloma Salas",
+      "aliases": [
+        "Paloma Salas"
+      ],
+      "sourceFile": "paloma-salas.png",
+      "image": {
+        "src": "/caricaturas/paloma-salas-edfad08800.webp",
+        "width": 960,
+        "height": 541
+      }
+    },
+    {
+      "id": "pedro-ruminot",
+      "name": "Pedro Ruminot",
+      "aliases": [
+        "Pedro Ruminot"
+      ],
+      "sourceFile": "pedro-ruminot.png",
+      "image": {
+        "src": "/caricaturas/pedro-ruminot-e3c0c6f7a4.webp",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "id": "vicho-viciani",
+      "name": "Vicho Viciani",
+      "aliases": [
+        "Vicho Viciani"
+      ],
+      "sourceFile": "vicho-viciani.png",
+      "image": {
+        "src": "/caricaturas/vicho-viciani-a950760a0a.webp",
+        "width": 960,
+        "height": 542
+      }
+    }
+  ]
+}

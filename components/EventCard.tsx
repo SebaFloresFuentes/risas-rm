@@ -1,5 +1,7 @@
 import type { Event } from "@/types/event";
 import EventArtwork from "@/components/EventArtwork";
+import ComedianCaricature from "@/components/ComedianCaricature";
+import { getCaricatureForEvent } from "@/lib/caricatures";
 
 type EventCardProps = {
   event: Event;
@@ -24,6 +26,10 @@ function formatDate(date: string) {
 }
 
 export default function EventCard({ event }: EventCardProps) {
+  // Prioridad de portada: caricatura del comediante (por id estable) →
+  // imagen del evento → portada generada de respaldo.
+  const caricature = getCaricatureForEvent(event);
+
   return (
     <article
       className={`group relative overflow-hidden rounded-3xl border bg-[#181720]
@@ -39,7 +45,9 @@ export default function EventCard({ event }: EventCardProps) {
       <div className="relative flex h-56 items-center justify-center overflow-hidden bg-gradient-to-br from-purple-900 via-purple-950 to-black">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(192,132,252,.30),transparent_45%)]" />
 
-        {event.imageUrl ? (
+        {caricature ? (
+          <ComedianCaricature caricature={caricature} />
+        ) : event.imageUrl ? (
           // Las imágenes editoriales provienen de dominios externos variables.
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -55,7 +63,7 @@ export default function EventCard({ event }: EventCardProps) {
           />
         )}
 
-        {event.imageUrl && (
+        {(caricature || event.imageUrl) && (
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20" />
         )}
 
