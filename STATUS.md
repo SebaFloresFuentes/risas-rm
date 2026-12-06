@@ -920,8 +920,8 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     aplicación.
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
-  - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z y 15:48Z no
-    había corrido ninguno desde los ensayos; no se espera ni se consulta en
+  - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
+    y 16:07Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1137,7 +1137,36 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        - Recoge la huella completa de R7 y el estado del motor.
        - Lo ejecuta el propietario: `before` antes del despacho y `after`
          después.
-     - **V1:** despacho de `staging-discover-events.yml` en
+     - **V1 hecho [C] (2026-12-06, autorizado):** ejecución
+       `47670531030` sobre `codex/fase2-p0` (`3c5de08`), con
+       `write_enabled=false` y `c2_synthetic_run=false`, en success.
+       - Destino staging validado; sin referencias a producción en el
+         registro; único registro de despliegue en `staging`.
+       - Ingesta en dry-run: 141 planificadas, 0 completadas y 0 errores;
+         pasos de fixture y de observaciones omitidos.
+       - Job `staging-verifier` omitido.
+       - Resumen M1 publicado, solo con conteos (184 en cartelera, 134 a
+         revisión, 141 planificadas).
+       - Aviso M2: «Healthchecks (staging) notificado (success)». La URL
+         aparece enmascarada y el registro no contiene ninguna URL de ping.
+       - Artefacto `risas-rm-discovery-6` (14 archivos) sin claves, URL de
+         ping ni referencias a producción.
+       - Manifiestos de solo lectura del propietario
+         (`~/RadarRisas-backups/staging/c3-v1-20261206-130146/`): huella
+         completa (183 objetos) y estado **idénticos**, ninguna escritura.
+         Motor MANUAL, `enabled=false`, sin fuentes, revisión 54.
+       - **Pendiente [I]:** que el propietario confirme en el registro del
+         monitor nuevo de Staging Discovery la recepción del ping (~16:06:20Z)
+         y que sigue pausado. Un HTTP 2xx solo prueba que Healthchecks
+         respondió, no que registró la señal en un monitor que ignora pings
+         en pausa. Reanudarlo es decisión del propietario.
+       - Corrección del script de manifiesto: el pooler muestra el usuario
+         `postgres`. La identidad se comprueba ahora por la configuración del
+         motor (solo existe en staging) con revisión ≥ 54; SHA-256
+         `64941064…`.
+       - Limitación de cobertura, sin cambios: la verificación comercial de
+         staging no está registrada y no se amplía la excepción de `push`.
+     - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
        - Sin escrituras: la ingesta tiene `RADARRISAS_WRITE_ENABLED` fijo en
