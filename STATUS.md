@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3 y F4 en ensayo con autenticación desde Actions; `main` en `7f0a485`).
+Última actualización: 2026-12-06 (P0: F4 a la espera de ciclos programados; C.3: V1 confirmada e incidente de URL de ping abierto; `main` en `7f0a485`).
 
 ## Punto de partida para la próxima sesión
 
@@ -25,8 +25,12 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
-- C.3 **no iniciada** ni autorizada. Antes de cualquier trabajo remoto se
-  necesita autorización explícita y separada del propietario.
+- C.3: implementada en `codex/fase2-p0` y en la rama local de promoción
+  `feat/c3-monitoring` (sin push). V0 y V1 completadas en staging; recepción
+  de los pings confirmada. Abiertos: incidente de las cinco URL de ping
+  expuestas (rotación consolidada preparada, sin ejecutar), pruebas de
+  transición a «up», alertas y recuperación, y V2/V3. Ver «Próximos
+  bloques», punto 0. Todo trabajo remoto requiere autorización separada.
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
   terminar el P0 de secretos productivos (merge de F3 y F4–F6); decisión
   sobre las guardias B.3; bloque de cobertura
@@ -921,7 +925,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    16:07Z, 16:23Z y 16:54Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z, 16:23Z, 16:54Z y 16:59Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1023,11 +1027,15 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        usa.
    - **Monitores de staging [I]:** el propietario los configuró para ignorar
      pings mientras estén pausados y reanudarse solo de forma manual.
-   - **URL expuesta: incidente CERRADO (2026-12-06).** La URL de Staging
-     Discovery quedó visible en una captura.
-     - El propietario ejecutó la rotación [I]: monitor nuevo pausado y con
-       reanudación manual, monitor antiguo borrado (la URL expuesta queda
-       inválida), sin pings.
+   - **Primera URL expuesta (2026-12-06): incidente REABIERTO y absorbido
+     por la rotación consolidada.** La URL de Staging Discovery quedó
+     visible en una captura.
+     - El propietario ejecutó la rotación [I]: monitor nuevo («Staging -
+       Discovery v2») pausado y con reanudación manual, sin pings.
+     - **Corrección (2026-12-06, 17:00Z) [I]:** el monitor antiguo **no**
+       se borró y sigue existiendo, así que la URL expuesta sigue siendo
+       válida. El registro anterior («monitor antiguo borrado») era
+       incorrecto. Se borrará en el paso 4 de la rotación consolidada.
      - [C] por API a las 15:48Z: solo cambió
        `STAGING_HEALTHCHECKS_DISCOVERY_PING_URL` (15:47:58Z). Los demás
        secretos de `staging`, `staging-verifier`, `production` (7) y del
@@ -1166,9 +1174,10 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          `64941064…`.
        - Limitación de cobertura, sin cambios: la verificación comercial de
          staging no está registrada y no se amplía la excepción de `push`.
-     - **Repetición de V1 [C] (2026-12-06, autorizada una sola vez):** el
-       primer ping no quedó registrado porque el monitor pausado ignora los
-       pings. El propietario reanudó Staging Discovery y tomó el manifiesto
+     - **Repetición de V1 [C] (2026-12-06, autorizada una sola vez):** se
+       creyó que el primer ping no había quedado registrado (ver la
+       corrección más abajo: se estaba revisando el monitor antiguo). El
+       propietario reanudó Staging Discovery y tomó el manifiesto
        previo `c3-v1-20261206-131725`. Ejecución `47672182197` (`3c5de08`)
        en success:
        - dry-run con 141 en ensayo, 0 completadas y 0 errores; fixture,
@@ -1197,11 +1206,85 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          `c3-v1-20261206-131725`: ninguna escritura; motor MANUAL, apagado y
          sin fuentes.
 
-       **Pendiente [I]:** confirmar la recepción en Healthchecks. Si no
-       aparece, la hipótesis principal es que el secreto apunta a otro
-       monitor existente: `hc-ping.com` responde 404 a UUID inexistentes y
-       el paso habría avisado. Hay que revisar los demás monitores antes de
-       repetir.
+       No se realiza un cuarto despacho (instrucción del propietario).
+     - **Recepción de V1 CONFIRMADA [I, propietario] (2026-12-06):**
+       - Causa de la discrepancia: se revisaba el monitor antiguo, que
+         seguía existiendo. El secreto apuntaba correctamente al nuevo.
+       - El monitor «RadarRisas - Staging - Discovery v2» registra los tres
+         pings de GitHub Actions a las 13:06, 13:20 y 13:36 (hora de Chile),
+         que coinciden con los avisos de 16:06:20Z, 16:20:55Z y 16:36:45Z.
+         Los tres son HTTPS GET de `curl/8.18.0`, en estado «Ignored» por
+         la pausa.
+       - El monitor sigue pausado e ignorando pings hasta su reanudación.
+       - Con esto quedan validados en remoto M1 (resumen) y M2 (aviso de
+         staging, recepción efectiva). Lo que se reanudó en la repetición fue
+         el monitor antiguo, sin efecto en la validación.
+     - **Pendiente, separado de V1 (no autorizado):**
+       - transición del monitor a «up» con un ping aceptado (requiere
+         reanudarlo y un despacho autorizado);
+       - prueba de alerta: el monitor pasa a «down» (plazo vencido o
+         `/fail`) y llega el correo;
+       - prueba de recuperación: un ping posterior lo devuelve a «up» y
+         llega el aviso de recuperación.
+
+       Se harán después de la rotación consolidada, sobre los monitores
+       nuevos.
+   - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
+     ABIERTO.** En una captura quedaron visibles las cinco URL de ping: las
+     cuatro operativas (Production Discovery, Production Commercial, Staging
+     Discovery v2, Staging Commercial) y la del monitor antiguo de Staging
+     Discovery.
+     - Impacto [C]: `main` (`7f0a485`) no usa los secretos de Healthchecks,
+       así que ningún workflow productivo envía pings todavía; los de
+       staging solo se lanzan a mano. Con una URL, un tercero podría enviar
+       pings falsos (ocultar un fallo o simular uno), no leer datos ni
+       escribir en Supabase o GitHub.
+     - Hasta cerrar el incidente: no reanudar monitores, no tomar capturas
+       de la página de detalle de un monitor (muestra la URL) y no integrar
+       C.3 en `main` (V3).
+   - **Rotación consolidada (preparada, NO ejecutada; requiere
+     autorización):** script
+     `~/RadarRisas-backups/c3-scripts/c3-rotate-all-ping-urls.sh`
+     (SHA-256 `9e14a1b4c97d68b6…`).
+     1. En Healthchecks, renombrar los cinco monitores actuales con el
+        prefijo «OBSOLETO - » (los dos de Staging Discovery como «… v1» y
+        «… v2»). Renombrar no cambia la URL y evita la confusión que causó
+        la discrepancia de V1.
+     2. Crear cuatro monitores nuevos con los nombres canónicos
+        («RadarRisas - Production - Discovery», etc.) y la misma
+        configuración: plazos 24 h + 2 h (Discovery) y 6 h + 2 h
+        (Commercial), integración de correo; los de staging pausados,
+        ignorando pings y con reanudación manual. Copiar cada URL solo con
+        el botón de copiar, sin capturas.
+     3. Ejecutar el script. Comprobaciones previas de solo lectura
+        (ejecutadas en real con entrada vacía el 2026-12-06, antes de las 17:03Z, en verde): `main` = `7f0a485`
+        (que no usa los secretos), los cuatro secretos existen en sus
+        entornos y ninguno en el repositorio, sin ejecuciones activas.
+        Después pide en entrada oculta, para cada secreto, la URL del
+        monitor obsoleto y la del nuevo; exige formato
+        `https://hc-ping.com/…` sin `/fail` ni `/start` y que las ocho URL
+        sean distintas; vacía el portapapeles; pide la palabra `ROTAR`;
+        actualiza solo los cuatro secretos; y verifica por nombres y fechas
+        que solo cambiaron esos cuatro, que los demás secretos y variables de
+        `production`, `staging`, `staging-verifier` y del repositorio siguen
+        intactos y que no se envió ningún ping.
+     4. Borrar en Healthchecks los cinco monitores «OBSOLETO - …», lo que
+        invalida todas las URL expuestas. Comprobar que quedan exactamente
+        cuatro monitores.
+     5. Registrar el cierre en este archivo. La recepción con las URL nuevas
+        se valida en el siguiente despacho autorizado de staging (junto con
+        las pruebas de «up», alerta y recuperación) y, para producción, en
+        V3.
+
+     Probado con `gh` simulado en 16 escenarios: correcto (también con
+     locales C, en_US y es_CL), cancelado, entrada cortada, URL nueva igual
+     a la antigua, URL duplicada, URL nueva igual a otra expuesta, antiguas
+     repetidas, formato inválido, `main` distinto, ejecución activa, otro
+     secreto cambiado, fecha sin cambiar y fallo a mitad del reemplazo. En
+     los de fallo no escribe nada o se detiene identificando el punto; cada
+     secreto recibe la URL de su monitor y ninguna URL aparece en pantalla.
+     Un fallo a mitad deja cada secreto apuntando a un monitor existente
+     (los antiguos se borran al final) y el script puede repetirse.
      - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
@@ -1218,9 +1301,34 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
        Si la cobertura de fuentes falla, el job termina en rojo y el aviso
        envía `/fail`, lo que también valida esa ruta.
-     - **V2:** tarjeta de `/admin`, sobre la Preview de
-       `feat/c3-monitoring` (requiere push de esa rama y PR sin merge), con
-       sesión de administrador del propietario. Solo lecturas.
+     - **V2 (plan detallado, no autorizado):** validar la promoción sin
+       tocar `main`.
+       - Requisito: rotación consolidada hecha (los secretos de producción
+         ya no son URL expuestas antes de preparar la promoción).
+       - Antes del push, en el worktree: respaldo Git, `npm test`, lint,
+         `tsc`, build, actionlint, `git diff --check`,
+         `check-production-promotion.mjs` (sin hallazgos de C.3) y revisión
+         de los dos commits en busca de secretos.
+       - Push sin force de `feat/c3-monitoring` y PR hacia `main`, **sin
+         merge**. Ningún workflow tiene disparador `push` ni
+         `pull_request` en esa rama, así que no se ejecuta nada en Actions.
+       - Vercel [C]: la rama no tiene `vercel.json`, así que genera una
+         Preview protegida por autenticación de Vercel. La Preview recibe
+         solo `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` de
+         producción (ningún secreto de servidor): lee la base productiva con
+         RLS. Por eso V2 es solo de lectura.
+       - El propietario entra en `/admin/login` de la Preview (contraseña;
+         no requiere cambiar URL de redirección ni la configuración OAuth) y
+         comprueba que la tarjeta «Automatización comercial» muestra un
+         nivel coherente con el último `availability_verified_at`, las
+         funciones próximas y las `unknown`. Claude contrasta con el
+         registro de los últimos ciclos comerciales.
+       - Comprobaciones: build de la Preview en verde, portada y `/admin`
+         sin errores de ejecución, sin cambios en el despliegue de
+         producción ni en `main`, sitio público intacto.
+       - Riesgo residual: la Preview usa la base productiva; un error de
+         código solo podría leer lo que la sesión de administrador ya puede
+         leer en producción, y el componente solo hace `select`.
      - **V3:** tras el merge (con autorización), el primer ciclo
        programado de cada workflow productivo valida el resumen y el aviso
        a los monitores de producción.
