@@ -1,7 +1,8 @@
 # D6 — Inventario de fuentes de comedia de la Región Metropolitana
 
-Estado: investigación (2026-12-06). Ninguna fuente nueva está implementada ni
-autorizada. Cada alta exige extractor, fixtures, manifiesto, control de salud,
+Estado: investigación (2026-12-06) y exploración de Atrápalo y Passline
+(2026-12-06, ver «Resultado de la exploración»). Ninguna fuente nueva produce
+candidatas ni está autorizada para publicación automática. Cada alta exige extractor, fixtures, manifiesto, control de salud,
 revisión de términos de uso y `robots.txt`, y la alerta de cobertura de
 `scripts/lib/source-coverage.mjs`.
 
@@ -33,7 +34,32 @@ búsqueda, pendiente de verificar en el sitio.
 Las páginas personales de comediantes no se proponen como fuente automática:
 cubren un intérprete cada una y suelen enlazar a boleterías ya cubiertas.
 
-## Siguiente paso propuesto
+## Resultado de la exploración de Atrápalo y Passline (2026-12-06) [C]
+
+Solicitudes mínimas (una por URL, pausa de 2–3 s, agente identificado
+`RadarRisas-Discovery/1.0`, sin autenticación ni cookies).
+
+| Fuente | `robots.txt` | Acceso real | Decisión |
+|---|---|---|---|
+| Passline | Permite `/eventos/` (bloquea `/ticket*`, carro) | Portada, fichas y `sitemap.xml`: HTTP 403 con desafío de Cloudflare («Just a moment…», exige JavaScript y cookies). Ya fallaba en el feed del 2026-11-30 (2 × 403, 1 sin JSON-LD) | Desactivada en `data/multi-sources.json` con su motivo. Reactivar solo con acceso autorizado (API o acuerdo con el proveedor) |
+| Atrápalo Chile | Permite `/entradas/` | Portada `/entradas/`: contenido (28 fichas enlazadas, 8 de comedia). Categoría `stand-up-comedy`, fichas y `sitemap.xml.gz`: «Client Challenge» | Solo pistas de cobertura de la portada (`scripts/discover-atrapalo-leads.mjs`, fuera del flujo); nunca candidatas: sin ficha no hay fecha, hora, recinto, precio ni disponibilidad verificables |
+
+- `scripts/lib/http-client.mjs` clasifica ahora los desafíos anti-bots y los
+  401/403 como `access_restricted`: no se reintentan, no se cambian el agente
+  ni las cabeceras y no se usan navegadores sin interfaz. Un 200 con desafío
+  tampoco se interpreta como página vacía.
+- Cobertura: de las 8 pistas de comedia de Atrápalo, 5 no aparecen en las
+  fuentes actuales (funciones recurrentes de Happy People —Guatón Salinas,
+  Miguel Sandoval, Sergio Freire, Pank— y un ciclo de improvisación); Felipe
+  Izquierdo (PuntoTicket), Gaby del Río (Palermo) y «Chistes del Pi»
+  (Comedy Pass) ya están cubiertos. Happy People es el principal hueco y solo
+  publica su cartelera en redes sociales y en boleterías protegidas.
+- Siguiente paso sugerido (requiere decisión del propietario): solicitar a
+  Passline o Atrápalo un acceso autorizado (API o feed para afiliados), o
+  acordar con Happy People una fuente oficial legible. Fever y Ticketmaster
+  siguen para una ampliación posterior.
+
+## Siguiente paso propuesto (original)
 
 Exploración de solo lectura de Atrápalo y Passline (una solicitud por página,
 pausa moderada, sin autenticación) para medir funciones de la RM con fecha y
