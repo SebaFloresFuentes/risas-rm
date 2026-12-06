@@ -9,6 +9,28 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 
 Última actualización: 2026-12-05 (cierre de C.2 en staging).
 
+## Punto de partida para la próxima sesión
+
+- Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo; no
+  hay trabajo a medias. Rama `codex/fase2-p0`, árbol limpio y remoto
+  sincronizado al cierre de la sesión del 2026-12-05; `main` intacta en
+  `4f86624`.
+- C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
+  fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
+- C.3 **no iniciada** ni autorizada. Antes de cualquier trabajo remoto se
+  necesita autorización explícita y separada del propietario.
+- Candidatos a siguiente bloque (orden sugerido, ninguno autorizado): P0 de
+  secretos productivos; decisión sobre las guardias B.3; bloque de cobertura
+  (identificación de comediantes y espectáculos incompletos); promoción a
+  producción (ver «Próximos bloques»).
+- Forma de trabajo con staging: Claude prepara scripts que fallan cerrado
+  (canal `verify-full`, contraseña leída del Llavero dentro del script, modo
+  de parada de emergencia independiente, comprobación previa por huella) y el
+  propietario los ejecuta desde su terminal y aprueba personalmente
+  `staging-verifier`. Los scripts de R1–R7 se copiaron junto a su evidencia en
+  `~/RadarRisas-backups/staging/r*-*/` (la carpeta temporal de la sesión no
+  es duradera).
+
 ## Git
 
 - [C] Rama de trabajo `codex/fase2-p0`; rama por defecto del remoto: `main`
@@ -16,7 +38,11 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 - [C] R2 (2026-12-05): push fast-forward sin force de `codex/fase2-p0`
   `7086ca3..b377357` (48 commits); el remoto coincide con el local. `main`
   remota intacta en `4f86624`. Sin PR ni merge.
-- [C] Antes de este bloque: HEAD `addf87f` (posterior al `65fbfc7` del último
+- [C] Cierre de C.2 (2026-12-05): pushes sin force `b377357..027e2f4`
+  (registro del workflow), `027e2f4..4acf195` (corrección del lock) y el
+  push documental final de R3–R7; cada uno sin ejecuciones operativas ni
+  despliegues de Vercel. Respaldo Git actualizado antes de cada push.
+- [C] Antes del bloque 2: HEAD `addf87f` (posterior al `65fbfc7` del último
   informe de Codex), 41 commits sin push respecto de `origin/codex/fase2-p0`
   (`7086ca3`) y 76 por delante de `main`.
 - [C] Respaldos locales verificados en `~/RadarRisas-backups/git/<timestamp>/risas-rm.bundle`
@@ -35,7 +61,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
 | Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
-| Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
+| Local | [C] 166 pruebas unitarias (también estables con Node 22 en contenedor), ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde al cierre de C.2 (2026-12-05). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
 
 ## Workflows [C]
 
