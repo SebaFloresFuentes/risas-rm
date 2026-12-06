@@ -147,8 +147,10 @@ conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
 3. Push únicamente de `codex/fase2-p0`; confirmar después que Vercel no creó
    ningún despliegue.
 
-**R3 — Ejecución A (crea la candidata; motor apagado).** ⛔ Bloqueada el
-2026-12-05: el despacho no es posible (ver «Intento de R3»). Ejecutar
+**R3 — Ejecución A (crea la candidata; motor apagado).** ⛔ Pendiente: el
+registro del workflow funciona, pero la primera ejecución falló en las pruebas
+antes de cualquier paso remoto (ver «Registro del workflow y segundo intento
+de R3»). Ejecutar
 `staging-discover-events.yml` en `codex/fase2-p0` con `c2_synthetic_run=true`
 y `write_enabled=false`. Esperado: una fuente sintética en el manifiesto, una
 candidata `pending` exacta, una observación registrada y asociada.
@@ -290,6 +292,47 @@ sobre esta rama (antes de la condición `main`).
 - Resultado: ninguna ejecución, despliegue ni escritura; staging sin cambios.
   Se requiere una decisión del propietario para registrar el workflow
   (opciones en el informe de R3); ninguna está autorizada.
+
+### Registro del workflow y segundo intento de R3 (2026-12-05) [C]
+
+Registro (opción A autorizada):
+- Commit `027e2f4`: disparador `push` de `staging-discover-events.yml` solo
+  para `codex/fase2-p0` y su propia ruta; los dos jobs exigen
+  `github.event_name == 'workflow_dispatch'`. Excepción documentada en
+  `CLAUDE.md` y fijada por una prueba de `workflow-separation` (comprobada
+  por mutación: sin la guarda, la prueba falla). 166/166 pruebas, lint, tsc,
+  build, actionlint y `git diff --check` en verde.
+- Push sin force `b377357..027e2f4` (incluye `46bb0ea` y `50efd4c`); respaldo
+  Git previo `~/RadarRisas-backups/git/20261205-220350/`.
+- GitHub registró el workflow (id `442536825`). La ejecución de registro
+  `47591118417` (push) terminó `skipped`, con ambos jobs omitidos y 0 pasos:
+  sin secretos, entornos, aprobaciones ni escrituras. 0 despliegues de Vercel
+  para la rama; `main` intacta en `4f86624`.
+
+Segundo intento de R3:
+- La comprobación previa de R3 (`r3-20261205-220020`, ver «Intento de R3»)
+  sigue siendo la referencia; staging no tiene cron.
+- Despacho aceptado: ejecución `47591147390` (n.º 2) sobre `027e2f4`,
+  `c2_synthetic_run=true`, `write_enabled=false`.
+- Falló en el paso 6 («Ejecutar pruebas de extractores»): 164 correctas y 2
+  canceladas (`process-file-lock.test.mjs`). Todos los pasos de
+  descubrimiento, Supabase, ingesta, registro y asociación quedaron omitidos;
+  el job verificador quedó omitido (sin aprobación solicitada). Solo se
+  ejecutaron la validación local del destino (comparaciones en shell, sin
+  llamadas de red a Supabase), el informe y la subida del artefacto
+  `risas-rm-discovery-2` (282 bytes). GitHub registró un despliegue de
+  entorno `staging` (metadatos del job), no de Vercel. Sin escrituras en
+  staging; `main` intacta; 0 ejecuciones en espera.
+- Causa (reproducida en Node 22 sin red: 3 de 5 ejecuciones de la suite
+  fallaban): el auxiliar de `scripts/lib/process-file-lock.mjs` usa Python
+  sin búfer y `print()` puede emitir `LOCKED` y el salto de línea en dos
+  escrituras; Node exigía `LOCKED\n` en el primer fragmento y rechazaba un
+  lock válido. Defecto preexistente, no relacionado con el registro.
+- Corrección local `20d462e` (sin push): respuesta en una sola escritura y
+  lectura hasta el salto de línea, comparación estricta conservada. Node 22:
+  10 de 10 ejecuciones de la suite en verde; Node 24 local en verde.
+- Para completar R3 se requiere autorizar el push de `20d462e` (y este
+  registro) y un nuevo despacho.
 
 ## Contradicciones documentales resueltas
 
