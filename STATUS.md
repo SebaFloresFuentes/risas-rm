@@ -925,7 +925,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    16:07Z, 16:23Z, 16:54Z, 16:59Z y 17:17Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1249,6 +1249,60 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          registrado; solo «Send test notification» del canal de correo) y
          la ruta `/fail` (validada localmente). Los monitores de producción
          siguen en «new», que no alerta, hasta V3.
+     - **Ejecución A0–A4 (2026-12-06, autorizada: máximo dos despachos en
+       ensayo, solo Staging Discovery):**
+       - **A0 [C]:** manifiesto previo del propietario
+         `~/RadarRisas-backups/staging/c3-v1-20261206-142118` (183 objetos,
+         idéntico al último posterior); motor MANUAL, apagado, sin fuentes,
+         revisión 54. Monitor reanudado, en «new» [I].
+       - **A1 — comprobación efectiva:**
+         - [C] ejecución `47678901783` (`3c5de08`), 17:24:11–17:27:22Z, en
+           success, con `write_enabled=false` y `c2_synthetic_run=false`;
+           ingesta en dry-run (141 planificadas, 0 completadas, 0 errores),
+           observaciones planificadas 184 / insertadas 0; fixture, registros
+           persistentes y `staging-verifier` omitidos; resumen publicado;
+         - [C] aviso «Healthchecks (staging) notificado (success)» a las
+           17:27:20Z; registro sin URL de ping, JWT ni referencias a
+           producción; único registro de despliegue en `staging`; artefacto
+           `risas-rm-discovery-9`;
+         - [I] el monitor aceptó el ping a las 14:27 (Chile) y pasó de
+           «new» a «up». Queda confirmado que la URL rotada recibe la señal.
+       - **A2 — validada solo en parte:** con período y gracia en 1 min
+         + 1 min, el monitor pasó de «up» a «down» a las 14:34 (Chile) [I],
+         pero **no llegó el correo automático de alerta** [I]. Los cuatro
+         monitores tienen asociada la integración de correo, las
+         notificaciones de caída y recuperación están activas y el correo de
+         prueba de la integración sí llegó [I].
+       - **A3 no ejecutada** por decisión del propietario; queda un despacho
+         autorizado sin usar, que no se usará sin nueva autorización.
+       - **Investigación de la falta de correo** (documentación oficial de
+         Healthchecks: `/docs/`, `/docs/configuring_checks/`,
+         `/docs/configuring_notifications/`, `/docs/email/`, `/faq/`,
+         `/pricing/` y el CHANGELOG del repositorio oficial):
+         - Documentado: las alertas se envían solo en la transición a
+           «down», una vez, por las integraciones **activadas para ese
+           monitor** (cada monitor tiene su propio interruptor por
+           integración); el correo puede sufrir retrasos de entrega; el
+           servicio puede tener incidencias (status.healthchecks.io); no
+           hay cuota documentada de correos.
+         - Solo en el CHANGELOG: cambiar el plazo crea un cambio de estado y
+           puede generar avisos; un rebote o una baja («unsubscribe»)
+           desactivan el canal de correo; los cambios de estado aparecen en
+           el registro del monitor.
+         - **No documentado:** remitente y asunto de las alertas, límites o
+           deduplicación de correos, intervalo del proceso de envío y si la
+           interfaz muestra el resultado de cada envío.
+         - Causas candidatas, por orden de comprobación: (1) el
+           interruptor de correo de ese monitor concreto en su página de
+           detalle; (2) el correo filtrado como no deseado o por reglas de
+           iCloud (la alerta tiene otro asunto y contenido que el de
+           prueba); (3) retraso o incidencia del servicio a las 17:34Z;
+           (4) que el cambio a «down» provocado al editar el plazo no
+           generara aviso (comportamiento no documentado); (5) el canal
+           desactivado por rebote o baja (poco probable: el de prueba
+           llegó).
+       - **Limitaciones pendientes:** la alerta por correo ante ausencia
+         de señal **no está validada**; la recuperación tampoco.
    - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
      CERRADO (17:16Z).** En una captura quedaron visibles las cinco URL de ping: las
      cuatro operativas (Production Discovery, Production Commercial, Staging
@@ -1324,6 +1378,12 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          el tercer despacho de V1, así que Actions no envió ningún ping.
      - Pendiente: validar la recepción con las URL nuevas (staging en las
        pruebas de alerta; producción en V3).
+     - **Decisión del propietario (2026-12-06, durante A0) [I]:** conservar
+       las URL de ping actuales y aceptar el riesgo residual. No se harán más
+       rotaciones ni reemplazos de estas URL. Riesgo aceptado: quien obtenga
+       una URL puede enviar pings falsos (ocultar o simular un fallo), sin
+       acceso a datos, Supabase ni GitHub. Cualquier rotación futura
+       requeriría una decisión nueva del propietario.
      - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
