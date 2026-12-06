@@ -26,6 +26,7 @@ const GENERIC = new Set([
   'funcion', 'humor', 'risas', 'festival', 'gira', 'tour', 'temporada', 'navidad', 'fiesta', 'fin', 'ano', 'estreno', 'evento',
   'impro', 'improvisacion', 'micro', 'abierto', 'lineup', 'elenco', 'comediantes', 'comediante', 'humoristas', 'hrs', 'hr',
   'santiago', 'region', 'metropolitana', 'chile', 'casa', 'sala', 'centro', 'cultural', 'happy', 'people', 'arena',
+  'unipersonal', 'monologo', 'espectaculo',
 ]);
 // Palabras funcionales: un nombre propio no está hecho de ellas.
 const FUNCTION_WORDS = new Set([
@@ -47,6 +48,8 @@ export function cleanPerformerName(raw, { venueTerms = [], communeTerms = [] } =
   if (typeof raw !== 'string') return null;
   let text = raw.normalize('NFC').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, ' ').replace(/[«»"“”]/g, ' ')
     .replace(/\s+/g, ' ').trim().replace(/^[\s,;:.\-–—·|/]+|[\s,;:\-–—·|/]+$/g, '').trim();
+  // «El unipersonal de X» publicado como intérprete: el intérprete es X.
+  text = text.replace(/^(?:(?:el|la)\s+)?(?:unipersonal|mon[oó]logo|espect[aá]culo|show)\s+(?:de|con)\s+/iu, '').trim();
   if (!text || text.length > 60) return null;
   if (/\d|@|https?:|www\./i.test(text)) return null;
   if (!/^[\p{L}\s.'’-]+$/u.test(text)) return null;
@@ -87,6 +90,22 @@ export function splitPerformerList(text) {
     .split(/\s*(?:\+|&|,|\s+y\s+|\s+e\s+|\s+junto\s+a\s+)\s*/i)
     .map(part => part.trim())
     .filter(part => part && !/^(?:m[aá]s\s+)?invitad[oa]s?(?:\s+sorpresa)?$|^y\s+m[aá]s$|^m[aá]s$/i.test(part));
+}
+
+/**
+ * Nombres limpios de un campo estructurado. Una entrada que publica varias
+ * personas («Rodrigo González y Mauricio Flores») se separa solo si todas las
+ * partes son nombres plausibles; si no, se evalúa la entrada completa.
+ */
+export function cleanStructuredPerformers(value, context = {}) {
+  const out = [];
+  for (const raw of structuredPerformerNames(value)) {
+    const parts = splitPerformerList(raw);
+    const cleaned = parts.map(part => cleanPerformerName(part, context));
+    if (parts.length > 1 && cleaned.every(Boolean)) out.push(...cleaned);
+    else { const whole = cleanPerformerName(raw, context); if (whole) out.push(whole); }
+  }
+  return dedupe(out).slice(0, MAX_PERFORMERS);
 }
 
 /** Elimina repeticiones que solo difieren en tildes o mayúsculas. */
@@ -155,9 +174,8 @@ function catalogueMatches(title, catalogue) {
 export function confirmedPerformerRegistry(events, context = {}) {
   const registry = new Map();
   for (const event of events ?? []) {
-    for (const raw of structuredPerformerNames(event?.sourceEvidence?.artists ?? event?.evidence?.artists)) {
-      const name = cleanPerformerName(raw, context);
-      if (name && !registry.has(normalizeText(name))) registry.set(normalizeText(name), { name, source: event.source });
+    for (const name of cleanStructuredPerformers(event?.sourceEvidence?.artists ?? event?.evidence?.artists, context)) {
+      if (!registry.has(normalizeText(name))) registry.set(normalizeText(name), { name, source: event.source });
     }
   }
   return registry;
@@ -168,8 +186,7 @@ export function confirmedPerformerRegistry(events, context = {}) {
  */
 export function identifyPerformers(event, { catalogue = [], registry = new Map(), venueTerms = [], communeTerms = [] } = {}) {
   const context = { venueTerms: [...venueTerms, event?.venue].filter(Boolean), communeTerms };
-  const structured = dedupe(structuredPerformerNames(event?.sourceEvidence?.artists ?? event?.evidence?.artists)
-    .map(n => cleanPerformerName(n, context)).filter(Boolean));
+  const structured = cleanStructuredPerformers(event?.sourceEvidence?.artists ?? event?.evidence?.artists, context);
   const fromTitle = titlePerformers(event?.name, context);
   const show = fromTitle?.show ?? null;
   if (structured.length) return { status: 'confirmed', names: structured, provenance: 'source_structured_artists', show };

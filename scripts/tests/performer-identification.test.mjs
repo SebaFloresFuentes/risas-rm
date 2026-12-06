@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanPerformerName, structuredPerformerNames, splitPerformerList, titlePerformers,
-  confirmedPerformerRegistry, identifyPerformers,
+  confirmedPerformerRegistry, identifyPerformers, cleanStructuredPerformers,
 } from '../lib/performer-identification.mjs';
 
 // Títulos públicos reales de la ejecución de staging 47678901783 (dry-run).
@@ -115,4 +115,12 @@ test('un nombre de una sola palabra del registro no confirma por simple mención
 test('nombres con y sin tilde no se duplican', () => {
   const r = identifyPerformers(ev('Palermo Teatro Bar', 'David Pérez', { sourceEvidence: { artists: ['David Pérez', 'David Perez'] } }), ctx);
   assert.deepEqual(r.names, ['David Pérez']);
+});
+
+test('entradas estructuradas reales: separa duplas y quita prefijos de espectáculo', () => {
+  assert.deepEqual(cleanStructuredPerformers([{ '@type': 'Person', name: 'RODRIGO GONZALEZ Y MAURICIO FLORES' }]), ['Rodrigo Gonzalez', 'Mauricio Flores']);
+  assert.deepEqual(cleanStructuredPerformers(['Adiel y Nacho Venegas']), ['Adiel', 'Nacho Venegas']);
+  assert.deepEqual(cleanStructuredPerformers([{ '@type': 'Person', name: 'El Unipersonal de Lucho Mellera' }]), ['Lucho Mellera']);
+  assert.deepEqual(cleanStructuredPerformers(['Gaby del Rio']), ['Gaby del Rio'], 'una partícula no divide un nombre');
+  assert.deepEqual(cleanStructuredPerformers(['Comedia de bar y amigos']), [], 'si alguna parte no es un nombre se evalúa entera y se rechaza');
 });
