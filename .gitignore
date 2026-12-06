@@ -84,5 +84,7 @@ next-env.d.ts
 /data/normalized-candidates.json
 /data/supabase-sync-plan.json
 /data/supabase-sync-result.json
+/data/candidate-suggestions-plan.json
+/data/candidate-suggestions-result.json
 /data/commercial-verification.json
 /data/commercial-sync-result.json

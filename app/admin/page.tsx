@@ -442,6 +442,7 @@ return (
 
         <div className="flex flex-wrap items-center gap-3">
           <a href="/admin/control" className="rounded-xl border border-purple-400/40 px-4 py-2 text-sm font-bold text-purple-200 hover:bg-purple-400/10">Centro de control</a>
+          <a href="/admin/suggestions" className="rounded-xl border border-purple-400/40 px-4 py-2 text-sm font-bold text-purple-200 hover:bg-purple-400/10">Sugerencias</a>
           <LogoutButton />
         </div>
       </header>

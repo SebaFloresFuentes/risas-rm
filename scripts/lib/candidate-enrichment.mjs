@@ -155,3 +155,42 @@ export function buildSuggestionPayloads(plan, normalized, { runId = null } = {})
   }
   return payloads;
 }
+
+// --- Aplicación de sugerencias (etapa D, bloque B) ---------------------------
+// El envío de sugerencias a la base está desactivado por defecto y nunca se
+// dirige a producción: la migración 202612070001 solo está autorizada en
+// staging y el procesamiento masivo de candidatas reales no está autorizado.
+// Requiere, a la vez: la bandera propia, escrituras habilitadas, el proyecto
+// esperado explícito (no productivo) y un límite explícito por ejecución.
+export const PRODUCTION_PROJECT_REF = 'jfvvawackvodlvhrcndl';
+export const MAX_SUGGESTION_BATCH = 25;
+export const SUGGESTION_OUTCOMES = new Set(['recorded', 'existing_suggestion', 'field_not_empty', 'candidate_not_pending', 'candidate_not_found', 'ambiguous_identity', 'identity_mismatch']);
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {boolean} writesEnabled
+ * @returns {{ write: boolean, limit: number, reason: string }}
+ */
+export function suggestionWriteGate(env, writesEnabled) {
+  if (env.RADARRISAS_CANDIDATE_SUGGESTIONS !== 'true') return { write: false, limit: 0, reason: 'flag_off' };
+  if (!writesEnabled) return { write: false, limit: 0, reason: 'writes_disabled' };
+  const project = text(env.RADARRISAS_EXPECTED_SUPABASE_PROJECT);
+  if (!project) return { write: false, limit: 0, reason: 'project_unknown' };
+  if (project === PRODUCTION_PROJECT_REF) return { write: false, limit: 0, reason: 'production_not_authorized' };
+  const limit = Number(env.RADARRISAS_CANDIDATE_SUGGESTIONS_MAX);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SUGGESTION_BATCH) return { write: false, limit: 0, reason: 'limit_required' };
+  return { write: true, limit, reason: 'enabled' };
+}
+
+/** Misma validación de forma que la RPC; lo inválido nunca se envía. */
+export function validSuggestionPayload(p) {
+  if (!p || typeof p !== 'object' || !ENRICHABLE_FIELDS.includes(p.field) || p.evidence_status !== 'confirmed') return false;
+  const value = text(p.value), provenance = text(p.provenance);
+  if (!value || value !== p.value || value.length > 300 || !provenance || provenance.length > 200) return false;
+  if (p.field === 'show' && value === PLACEHOLDER_SHOW) return false;
+  if (p.field === 'ticket_url' && !/^https:\/\/\S+$/i.test(value)) return false;
+  if (p.source_url !== undefined && !/^https:\/\/\S+$/i.test(p.source_url)) return false;
+  const bySource = text(p.source_namespace) && text(p.source_id) && text(p.event_date) && text(p.event_time) && !p.discovery_key;
+  const byKey = text(p.discovery_key) && !p.source_namespace && !p.source_id;
+  return Boolean(bySource || byKey);
+}
