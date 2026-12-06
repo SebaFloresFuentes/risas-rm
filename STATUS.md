@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (bloque de cierre de la etapa D: A, C, D, E y la parte local de B hechos en local; migración 202612070001 con scripts de staging preparados y **no aplicada**; `main` en `3102229`; F4: ambos ciclos programados en verde en GitHub, falta la comprobación de base de datos del descubrimiento).
+Última actualización: 2026-12-06 (bloque de cierre de la etapa D: A, C, D, E y la parte local de B hechos en local; migración 202612070001 con scripts de staging preparados y **no aplicada**; `main` en `3102229`; F4 cerrada: ciclos programados de ambos workflows validados en la base; F5 preparada para `3102229`, sin autorizar).
 
 ## Punto de partida para la próxima sesión
 
@@ -19,9 +19,8 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   (`c38941b`). F4: ensayos manuales, autenticación local y autenticación
   desde GitHub Actions (entorno `production`) validados. Para ello se
   fusionó el PR https://github.com/SebaFloresFuentes/risas-rm/pull/2 en
-  `main` (`7f0a485`). Ciclos programados: `verify-commercial` validado;
-  `discover-events` en verde (47697487534, sobre `3102229`) a falta de que el
-  propietario ejecute `p0-f4-scheduled-check.mjs`. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  `main` (`7f0a485`). Ciclos programados de ambos workflows validados en la
+  base (F4 cerrada el 2026-12-06). F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
@@ -973,13 +972,59 @@ reales ni C.3.
       observaciones). Artefacto `risas-rm-discovery-24`. Lo programado
       `verify-commercial` 47690277462 (19:15Z) también corrió en verde sobre
       `3102229`.
-    - **Pendiente (propietario):** ejecutar `p0-f4-scheduled-check.mjs`
-      contra el respaldo intermedio `p0-f4-sched-20261206T184341Z` para
-      validar en la base las escrituras del descubrimiento y de la
-      comprobación comercial de 19:15Z. Con eso F4 queda cerrada; F5 sigue
-      sin autorizar. El script de F5 aborta si `main` ≠ `7f0a485`: hay que
-      actualizar esa expectativa a `3102229` antes de cualquier ejecución
-      autorizada de F5.
+    - **Corrección de `p0-f4-scheduled-check.mjs` [C] (2026-12-06):** la
+      primera ejecución del propietario contra
+      `p0-f4-sched-20261206T184341Z` falló con ENOENT, porque los respaldos
+      intermedios que genera el propio script no tienen manifiesto. Además,
+      el `manifest-after.json` que usaba antes no está en ningún
+      `SHA256SUMS`. Cambios (original en
+      `p0-f4-scheduled-check.mjs.orig-20261206`):
+      - verifica `SHA256SUMS` completo antes de comparar: cada tabla tiene
+        que figurar y coincidir, y una ruta extraña o un archivo ausente
+        aborta;
+      - las migraciones se comparan con un manifiesto cubierto por
+        `SHA256SUMS`, el del propio respaldo o, si no tiene, el del
+        respaldo validado anterior más reciente; sin referencia verificable
+        aborta y nunca omite la comprobación;
+      - no escribe en el respaldo de referencia y lo vuelve a verificar al
+        terminar;
+      - los respaldos nuevos incluyen un `manifest.json` (migraciones,
+        respaldo comparado, referencia y número de problemas) cubierto por
+        `SHA256SUMS`;
+      - el resto de las comprobaciones no cambia, y producción se consulta
+        solo con `--read-only`.
+
+      Pruebas en `p0-f4-scheduled-check.test.mjs`: 10/10, incluida la
+      regresión del ENOENT; manifiesto fuera de las sumas, referencia
+      posterior o alterada, tabla no cubierta, ausencia de `SHA256SUMS` y
+      mutaciones editoriales, comerciales y de candidatas.
+    - **Comprobación final de F4 [C] (2026-12-06, 22:33Z, ejecutada por
+      Claude a petición del propietario, solo lectura):** contra
+      `p0-f4-sched-20261206T184341Z` (SHA-256 verificado); referencia de
+      migraciones `p0-f4-20261206T144553Z/manifest-before.json` (6 |
+      `202611250005`). **Todo en verde (salida 0):**
+      - `admin_users` 1 y `events_archive` 5, sin cambios; migraciones 6 → 6;
+      - 25 candidatas previas (todas `approved`) intactas, 0 nuevas y 0
+        claves duplicadas;
+      - 28 eventos, sin altas ni bajas, campos editoriales y columnas no
+        clasificadas intactos, 0 archivados y 13 con cambios comerciales;
+      - disponibilidad válida y coherente con `sold_out`, 0 degradaciones a
+        `unknown`, 0 duplicados de función fechada y 0 candidatas
+        pendientes iguales a un evento;
+      - 654 observaciones previas intactas y 14 nuevas (7 `available`, 7
+        `unknown`; 0 huérfanas ni inválidas): 1 de `verify-commercial`
+        47690277462 (19:15Z) y 13 de `discover-events` 47697487534
+        (20:24Z).
+
+      Nuevo respaldo `p0-f4-sched-20261206T223335Z` con manifiesto
+      (`problems: 0`). Los respaldos de referencia quedan intactos (hashes
+      idénticos antes y después). **F4 cerrada.**
+    - **F5 preparada, no ejecutada [C]:** script con `EXPECTED_MAIN` =
+      `3102229` (original en `.orig-7f0a485`). Exige además la evidencia de
+      F4 (`p0-f4-sched-20261206T223335Z`: SHA-256 correcto y
+      `problems: 0`). Probado con un `gh` simulado: `main` antiguo, sin
+      evidencia, evidencia alterada o entorno con otra rama abortan sin
+      borrar nada. F5 sigue sin autorizar.
   - **Ciclos programados (registro anterior).** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
     16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
@@ -1961,7 +2006,8 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
      - **F. Seguridad y estado:** `main` pasó de `7f0a485` a `2ac2712`
        (caricaturas, del propietario) y a `3102229` (merge del PR #4); solo
        cambian la app, `next.config` (imágenes) y un script de importación
-       no usado por los workflows. F4: ver «P0 previos al lanzamiento».
+       no usado por los workflows. F4 cerrada y F5 preparada para
+       `3102229` (ver «P0 previos al lanzamiento»).
        Se mantienen la regla permanente de inferencia de año y la retención
        temporal de la publicación automática con año inferido
        (`202612010013`), que las guardas de B1 comprueban.

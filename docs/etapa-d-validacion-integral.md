@@ -107,12 +107,14 @@ entorno objetivo.
 
 ## 6. F — seguridad y producción
 
-1. El propietario ejecuta `p0-f4-scheduled-check.mjs` contra
-   `p0-f4-sched-20261206T184341Z`. Con eso se cierra F4: descubrimiento
-   programado 47697487534 y comprobación comercial programada 47690277462.
-2. F5 (borrar los secretos de repositorio) sigue sin autorizar. Antes de
-   autorizarla, actualizar la expectativa de `main` de su script a
-   `3102229`.
+1. **Hecho (2026-12-06):** `p0-f4-scheduled-check.mjs` en verde contra
+   `p0-f4-sched-20261206T184341Z`, después de corregir el script para que
+   use respaldos intermedios. F4 está cerrada y la nueva referencia es
+   `p0-f4-sched-20261206T223335Z`.
+2. F5 (borrar los secretos de repositorio) sigue sin autorizar. Su script
+   ya espera `main` = `3102229` y exige la evidencia de F4. Si `main`
+   cambia antes de F5, hay que repetir la comprobación de F4 y actualizar
+   ambas referencias.
 3. El incidente OAuth sigue abierto hasta que el propietario lo confirme.
 4. Siguen vigentes la retención `202612010013` (sin publicación automática
    con año inferido), el motor MANUAL y apagado, y la regla permanente de
@@ -124,7 +126,7 @@ La etapa D se cierra cuando se cumplan todas estas condiciones:
 
 - los pasos 1.1–1.3 están completados;
 - D7 está comparado en staging (paso 3);
-- F4 está cerrada (paso 6.1);
+- F4 está cerrada (paso 6.1, hecho);
 - `STATUS.md` está actualizado con la evidencia [C] de cada paso.
 
 D5 en remoto (paso 2), el procesamiento de candidatas reales y cualquier
