@@ -27,8 +27,8 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
 - C.3: implementada en `codex/fase2-p0` y en la rama local de promoción
   `feat/c3-monitoring` (sin push). V0 y V1 completadas en staging; recepción
-  de los pings confirmada. Abiertos: incidente de las cinco URL de ping
-  expuestas (rotación consolidada preparada, sin ejecutar), pruebas de
+  de los pings confirmada. Incidentes de URL de ping cerrados tras la
+  rotación consolidada (2026-12-06, 17:16Z). Abiertos: pruebas de
   transición a «up», alertas y recuperación, y V2/V3. Ver «Próximos
   bloques», punto 0. Todo trabajo remoto requiere autorización separada.
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
@@ -925,7 +925,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    16:07Z, 16:23Z, 16:54Z y 16:59Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z, 16:23Z, 16:54Z, 16:59Z y 17:17Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1027,8 +1027,8 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        usa.
    - **Monitores de staging [I]:** el propietario los configuró para ignorar
      pings mientras estén pausados y reanudarse solo de forma manual.
-   - **Primera URL expuesta (2026-12-06): incidente REABIERTO y absorbido
-     por la rotación consolidada.** La URL de Staging Discovery quedó
+   - **Primera URL expuesta (2026-12-06): incidente CERRADO con la
+     rotación consolidada (ver más abajo).** La URL de Staging Discovery quedó
      visible en una captura.
      - El propietario ejecutó la rotación [I]: monitor nuevo («Staging -
        Discovery v2») pausado y con reanudación manual, sin pings.
@@ -1230,7 +1230,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        Se harán después de la rotación consolidada, sobre los monitores
        nuevos.
    - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
-     ABIERTO.** En una captura quedaron visibles las cinco URL de ping: las
+     CERRADO (17:16Z).** En una captura quedaron visibles las cinco URL de ping: las
      cuatro operativas (Production Discovery, Production Commercial, Staging
      Discovery v2, Staging Commercial) y la del monitor antiguo de Staging
      Discovery.
@@ -1239,11 +1239,11 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        staging solo se lanzan a mano. Con una URL, un tercero podría enviar
        pings falsos (ocultar un fallo o simular uno), no leer datos ni
        escribir en Supabase o GitHub.
-     - Hasta cerrar el incidente: no reanudar monitores, no tomar capturas
-       de la página de detalle de un monitor (muestra la URL) y no integrar
-       C.3 en `main` (V3).
-   - **Rotación consolidada (preparada, NO ejecutada; requiere
-     autorización):** script
+     - Norma permanente: no tomar capturas de la página de detalle de un
+       monitor (muestra la URL de ping) y copiar las URL solo con el botón
+       de copiar.
+   - **Rotación consolidada (autorizada y EJECUTADA por el propietario el
+     2026-12-06):** script
      `~/RadarRisas-backups/c3-scripts/c3-rotate-all-ping-urls.sh`
      (SHA-256 `9e14a1b4c97d68b6…`).
      1. En Healthchecks, renombrar los cinco monitores actuales con el
@@ -1285,6 +1285,25 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
      secreto recibe la URL de su monitor y ninguna URL aparece en pantalla.
      Un fallo a mitad deja cada secreto apuntando a un monitor existente
      (los antiguos se borran al final) y el script puede repetirse.
+     - **Resultado [I, propietario]:** script terminado correctamente; los
+       cinco monitores «OBSOLETO - …» borrados; quedan solo los cuatro
+       definitivos. Con ello las cinco URL expuestas dejan de ser válidas.
+     - **Verificación por API [C] (17:17Z, solo nombres y fechas):**
+       - cambiaron exactamente `HEALTHCHECKS_DISCOVERY_PING_URL`
+         (17:16:28Z) y `HEALTHCHECKS_COMMERCIAL_PING_URL` (17:16:29Z) en
+         `production`, y `STAGING_HEALTHCHECKS_DISCOVERY_PING_URL`
+         (17:16:30Z) y `STAGING_HEALTHCHECKS_COMMERCIAL_PING_URL`
+         (17:16:31Z) en `staging`;
+       - `production`: los cinco productivos siguen con 14:06:31–34Z y
+         `RADARRISAS_AUTOMATION_USER_ID` con 14:43:50Z;
+       - `staging`: los cuatro `STAGING_SUPABASE_*` siguen del 2026-11-29;
+       - `staging-verifier`: sus cuatro secretos siguen del 2026-12-01;
+       - repositorio: los cinco del 2026-11-26 (hasta F5) y
+         `RADARRISAS_WRITE_ENABLED=true` sin cambios (2026-11-26);
+       - `main` sigue en `7f0a485`; ninguna ejecución nueva ni activa desde
+         el tercer despacho de V1, así que Actions no envió ningún ping.
+     - Pendiente: validar la recepción con las URL nuevas (staging en las
+       pruebas de alerta; producción en V3).
      - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
@@ -1303,8 +1322,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        envía `/fail`, lo que también valida esa ruta.
      - **V2 (plan detallado, no autorizado):** validar la promoción sin
        tocar `main`.
-       - Requisito: rotación consolidada hecha (los secretos de producción
-         ya no son URL expuestas antes de preparar la promoción).
+       - Requisito cumplido: rotación consolidada hecha (2026-12-06).
        - Antes del push, en el worktree: respaldo Git, `npm test`, lint,
          `tsc`, build, actionlint, `git diff --check`,
          `check-production-promotion.mjs` (sin hallazgos de C.3) y revisión
