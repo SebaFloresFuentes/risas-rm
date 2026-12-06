@@ -50,6 +50,10 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   en `c38941b` desde el 2026-12-06 (merge del PR #1 de
   `fix/production-environment`, `376042a`, sobre `4f86624`; solo los dos
   workflows productivos). `codex/fase2-p0` no se ha promovido.
+- [C] 2026-12-06: `main` en `3102229` (merge del PR #4 de `feat/caricaturas`,
+  `2ac2712`, sobre `7f0a485`). La rama se creó desde `main` y contiene solo
+  el cherry-pick de `d5a0bcf` (caricaturas en la cartelera; sin migraciones
+  ni workflows). Rama local eliminada; la remota se conserva.
 - [C] R2 (2026-12-05): push fast-forward sin force de `codex/fase2-p0`
   `7086ca3..b377357` (48 commits); el remoto coincide con el local. `main`
   remota intacta en `4f86624`. Sin PR ni merge.
@@ -115,6 +119,14 @@ RPC de ingesta por identidad de origen e historial (`radarrisas_ingest_source_ca
 control y sus tablas/columnas. Control: el mismo análisis sobre `main` da
 COMPATIBLE. Fusionar la rama sin promover antes esas migraciones rompería la
 ingesta y el panel en producción.
+
+Promociones parciales desde `main` [C]: PR #4 (caricaturas, 2026-12-06),
+verificado antes del merge con pruebas, ESLint, `tsc`, build Webpack y este
+análisis (COMPATIBLE, 0 faltantes), y después en producción: despliegue de
+Vercel correcto, caricaturas visibles en www.radarrisas.cl, portada de
+respaldo para comediantes sin caricatura y optimizador limitado a
+`/caricaturas/**` (rechaza URL externas con 400). Vista móvil pendiente de
+revisión manual.
 
 ## Clasificación de migraciones (propuesta; requiere decisión antes de promover)
 
