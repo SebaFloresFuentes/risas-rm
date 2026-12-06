@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0: F4 a la espera de ciclos programados; C.3: V1 confirmada e incidente de URL de ping abierto; `main` en `7f0a485`).
+Última actualización: 2026-12-06 (etapa D: D1 validada en staging dry-run y D4/D3/D2 en local; `main` en `3102229` tras el merge del PR #4 de caricaturas, no realizado en esta sesión; F4: ciclo comercial programado validado, descubrimiento programado pendiente).
 
 ## Punto de partida para la próxima sesión
 
@@ -1722,6 +1722,78 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
        `workflow-separation` y diff check. Sin push.
      - Siguiente: validar D1 con un despacho de staging en dry-run
        (requiere autorización) y continuar con D4.
+   - **Push y validación de D1 en staging (2026-12-06) [C]:**
+     - Respaldo `~/RadarRisas-backups/git/20261206-160145/codex-fase2-p0.bundle`;
+       revisión de los 17 commits pendientes (sin secretos, workflows,
+       migraciones ni archivos sensibles); exportación limpia con 219/219
+       pruebas, lint, `tsc`, build y actionlint. Push sin forzar
+       `3c5de08..4701a06`: sin ejecuciones, despliegues ni checks.
+     - Después apareció en la rama remota `d5a0bcf` (caricaturas), ajeno a
+       esta sesión; revisado sin secretos ni workflows. Más tarde se fusionó
+       el PR #4 (`feat/caricaturas`) en `main` (`3102229`, 19:15Z) [C]; no fue
+       una acción de esta sesión. La verificación comercial programada
+       47690277462 corrió sobre `3102229` con éxito.
+     - Manifiesto previo `~/RadarRisas-backups/staging/c3-v1-20261206-160821`
+       (motor MANUAL, apagado, sin fuentes, revisión 54; 241 candidatas, 204
+       pendientes). Despacho 47689599137 sobre `d5a0bcf` con
+       `write_enabled=false`, `c2_synthetic_run=false`: éxito; plan y
+       resultado en dry-run (141 planificadas, 0 completadas, 0 errores).
+       **Pendiente: manifiesto posterior del propietario.**
+     - D0 frente a la línea base 47678901783: listas para revisión 54 → 92;
+       `comedian_not_confirmed` 81 → 42 (Palermo 27 → 1, Club San Miguel
+       11 → 7, Comedy Pass 23 → 20, PuntoTicket 6 → 0, Ticketealo 14 → 14);
+       identificación 99 confirmadas (catálogo 52, estructuradas 40, mención
+       6, corroborada 1), 33 inferidas, 9 sin nombre; campo `artists` de las
+       observaciones: 31 → 47 con valor.
+     - Revisión cualitativa: el `performer` de PuntoTicket confirma 11
+       funciones. Palermo aporta nombres correctos, a veces tal como los
+       publica la fuente (minúsculas, solo apellidos). Dos confirmaciones
+       mal formadas de PuntoTicket («El Unipersonal de Lucho Mellera»,
+       «Rodrigo Gonzalez Y Mauricio Flores») y una de Palermo («Adiel y Nacho
+       Venegas») se corrigieron en `7594178`: las entradas con varias
+       personas se separan solo si todas las partes son nombres, y se quita
+       el prefijo de espectáculo. Sin confirmaciones de personas erróneas.
+       Ticketéalo no mejora porque no publica intérpretes estructurados y
+       sus nombres no aparecen en otras fichas estructuradas: solo se
+       infieren (7) o quedan sin nombre (7, títulos sin persona). Lo
+       inferido nunca rellena `comedian`.
+   - **Enriquecimiento de candidatas pendientes (diseño y simulación, `7594178`) [C]:**
+     la edición administrativa reescribe todos los campos y no deja rastro
+     por campo, así que un vacío puede ser un borrado intencional. Diseño:
+     solo sugerencias que el editor acepta; solo `pending` no archivadas;
+     identidad exacta (registro verificado con fecha y hora, o clave de
+     descubrimiento marcada como débil); solo campos vacíos; diferencias como
+     conflicto informativo; inferidos como pista. Simulación con el
+     artefacto real: 39 sugerencias de comediante (26 de registro
+     verificado), 1 conflicto que conserva el valor existente, 33 pistas.
+     Implementarlo requiere una migración de sugerencias aparte, sin
+     autorizar.
+   - **D4 — recintos (`7df10a1`) [C]:** los recintos del catálogo verificado
+     aportan comuna y región con procedencia; una comuna explícita o
+     mencionada distinta deja la comuna sin confirmar; dirección idéntica
+     identifica el recinto solo si no se publica otro nombre. Sin efecto con
+     el catálogo actual (2 recintos). Propuesta para aprobación del
+     propietario en `data/venue-catalogue-proposal.json` (10 altas o
+     actualizaciones, Ruta 78 pendiente; no la usa la normalización). Su
+     simulación (`scripts/simulate-venue-catalogue.mjs`) reconoce 132 de 141
+     candidatas, rellena 3 recintos y 3 comunas, sin conflictos.
+   - **D3 — fechas y horas (`e03aa59`) [C]:** 0 desajustes entre la hora del
+     título y la normalizada en 141 candidatas. Auditoría de solo lectura de
+     las 100 funciones de Comedy Pass con año inferido
+     (`scripts/report-year-inference.mjs`): 97 con evidencia por función
+     (día y mes estructurados, título y descripción con la fecha, cartelera
+     completa y vigente) y 3 con «calendario 2027» en la descripción, que
+     piden revisión. Se mantiene la protección existente: el extractor no
+     emite `active_upcoming_listing` ni cambia el estado de fecha. Pruebas
+     nuevas: función ya empezada hoy, frontera Santiago/UTC, 29 de febrero,
+     año explícito y que la etiqueta del método no bloquea por sí sola.
+   - **D2 — espectáculo (`2c613cc`) [C]:** título desde la fuente o el título
+     original con procedencia en las notas; sin regla segura se mantiene el
+     nombre provisional. Efecto sobre el artefacto real: 24 títulos
+     identificados; `show` vacío o provisional 141 → 119.
+   - **Validación local tras D1–D4:** 247/247 pruebas, ESLint, `tsc`, build Webpack y diff
+     check; commits locales `7594178`, `7df10a1`, `e03aa59` y `2c613cc` sin
+     push.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de
