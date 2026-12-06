@@ -33,7 +33,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
+| Staging `stckxqupsgcaifpwpshv` | [C] R3 completada (2026-12-05): candidata sintética exacta `5e16d30a-a148-4222-bf11-5c41a107245e` `pending`, observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
@@ -147,10 +147,8 @@ conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
 3. Push únicamente de `codex/fase2-p0`; confirmar después que Vercel no creó
    ningún despliegue.
 
-**R3 — Ejecución A (crea la candidata; motor apagado).** ⛔ Pendiente: el
-registro del workflow funciona, pero la primera ejecución falló en las pruebas
-antes de cualquier paso remoto (ver «Registro del workflow y segundo intento
-de R3»). Ejecutar
+**R3 — Ejecución A (crea la candidata; motor apagado).** ✅ Completada el
+2026-12-05 (ver «Resultado de R3»). Ejecutar
 `staging-discover-events.yml` en `codex/fase2-p0` con `c2_synthetic_run=true`
 y `write_enabled=false`. Esperado: una fuente sintética en el manifiesto, una
 candidata `pending` exacta, una observación registrada y asociada.
@@ -334,6 +332,41 @@ Segundo intento de R3:
 - Para completar R3 se requiere autorizar el push de `20d462e` (y este
   registro) y un nuevo despacho.
 
+### Resultado de R3 (2026-12-05) [C]
+
+- Push sin force `027e2f4..4acf195` (corrección del lock y registro); árbol
+  limpio, respaldo `~/RadarRisas-backups/git/20261205-221208/`; 0 ejecuciones
+  por el push, 0 despliegues de Vercel, `main` intacta en `4f86624`.
+- Comprobación previa (`~/RadarRisas-backups/staging/r3-20261205-221317/`):
+  MANUAL, apagado, `{}`, revisión 50, allowlist vacía, 013 vigente, sin
+  colisiones; comprobación y huella completa idénticas a las de las 22:00.
+- Ejecución `47592167985` (n.º 3) sobre `4acf195`, `c2_synthetic_run=true`,
+  `write_enabled=false`. Job de descubrimiento correcto (26 pasos; ingesta
+  real omitida; pasos remotos bloqueados de la ruta real omitidos). Manifiesto
+  con una sola fuente (`Club San Miguel`, `success`). Ejecución del pipeline
+  `96c12abf-bc5f-4e28-a390-8235f1c12021`.
+- Ingesta: 1 acción, `inserted`, historia `possible_match`, 0 errores.
+  Candidata `5e16d30a-a148-4222-bf11-5c41a107245e`: `pending`, namespace
+  `club san miguel`, ID `qa-sandbox-6b1026a1-…`, 2027-12-20 20:00, sin
+  comediante ni espectáculo (`comedian_not_confirmed`), sin evento
+  publicado; notas con la marca sintética y `Título original` (compatibles
+  con `c2_synthetic_enable.sql`).
+- Observación `42a9a03e-a3bd-4ce8-93fe-3f5a06781e7a` (URL de origen y de
+  compra sintéticas exactas, 2027-12-20 20:00) y asociación
+  `same_source_record` con la candidata.
+- Aprobación de `staging-verifier` **rechazada** (control negativo): el job
+  verificador terminó sin pasos; 0 ejecuciones en espera. El fallo global de
+  la ejecución corresponde a ese rechazo.
+- Comprobación posterior: solo cambian `event_candidates` (240→241),
+  `event_evidence_observations` (238→239) y `event_evidence_links` (85→86).
+  Cohorte real de candidatas (240) y eventos (39, 16 visibles) con huellas
+  idénticas; 0 eventos de la fixture; verificaciones 29, decisiones 28,
+  reclamaciones 0, historial de configuración 50 sin cambios; motor MANUAL,
+  apagado, `{}`, revisión 50; allowlist vacía; 013 y andamiaje intactos.
+- Observación menor (sin corrección, no afecta a R4): las notas de la
+  candidata repiten `Historia: possible_match`; R4 las sustituye por la nota
+  controlada.
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -370,8 +403,7 @@ Segundo intento de R3:
 
 1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
    autorización.
-   R3 bloqueada: el workflow de staging no es despachable (ver «Intento
-   de R3»). Secretos productivos: ver «P0 previos al lanzamiento».
+   R1–R3 completadas; R4–R7 pendientes de autorización. Secretos productivos: ver «P0 previos al lanzamiento».
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
