@@ -262,6 +262,9 @@ for (const event of feed.events) {
     source_id: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) ? clean(event.sourceId) || null : null,
     source_namespace: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) && clean(event.sourceId) ? normalize(event.source) : null,
     source_id_verified: ['Ticketealo', 'Club San Miguel', 'Palermo Teatro Bar'].includes(event.source) && Boolean(clean(event.sourceId)),
+    // D5: ID estable de la ficha (Comedy Pass, Ticketplus). Evidencia; solo es
+    // identidad de ingesta con la transición activada (source-identity-transition.mjs).
+    source_product_id: ['Comedy Pass', 'Ticketplus'].includes(event.source) ? clean(event.sourceProductId) || null : null,
     ticket_url: url,
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
     // The staging fixture carries its marker first so the database guards can

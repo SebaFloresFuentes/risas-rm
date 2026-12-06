@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { sourceRecordIdentity } from "./lib/source-record-identity.mjs";
+import { transitionAction } from "./lib/source-identity-transition.mjs";
 import {
   eventIdentity,
   normalizePrice,
@@ -55,6 +56,8 @@ const candidateActions = [];
 
 for (const candidate of normalized.needsVerification ?? []) {
   if (candidate.region_status !== "rm" || !candidate.source_url || !candidate.original_title) continue;
+  const transitioned = transitionAction(candidate, { incomplete: true });
+  if (transitioned) { candidateActions.push(transitioned); continue; }
   if (candidate.source_id_verified) {
     const source = sourceRecordIdentity(candidate);
     if (!source) throw new Error('Identidad de origen verificada inválida');
@@ -66,6 +69,8 @@ for (const candidate of normalized.needsVerification ?? []) {
 }
 
 for (const candidate of normalized.candidates ?? []) {
+  const transitioned = transitionAction(candidate);
+  if (transitioned) { candidateActions.push(transitioned); continue; }
   if (candidate.source_id_verified) {
     const source = sourceRecordIdentity(candidate);
     if (!source) throw new Error('Identidad de origen verificada inválida');

@@ -107,6 +107,7 @@ const entries = [];
 for (const event of ticketplus.events ?? []) {
   entries.push({
     source: normalizeProvider("Ticketplus"),
+    sourceProductId: event.sourceProductId ?? null,
     sourceUrl: event.sourceUrl ?? event.url,
     observedAt: event.availabilityCheckedAt ?? null,
     sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: 'json_ld', categoryContext: 'stand-up-y-shows' },
@@ -177,6 +178,7 @@ for (const event of comedypass.events ?? []) {
   });
   entries.push({
     source: normalizeProvider("Comedy Pass"),
+    sourceProductId: event.sourceProductId ?? null,
     sourceUrl: event.sourceUrl ?? event.url,
     observedAt: event.availabilityCheckedAt ?? null,
     sourceEvidence: { originalDate: event.date ?? null, originalTime: event.eventTime ?? null, extractionMethod: event.extractionMethod ?? null },

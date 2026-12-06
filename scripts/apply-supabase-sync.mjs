@@ -41,7 +41,7 @@ async function execute(kind, key, rpc, body) {
 
   try {
     const result = await callAutomationRpc(rpc, body);
-    if (['conflict', 'conflict_review', 'history_review_required'].includes(result?.status)) {
+    if (['conflict', 'conflict_review', 'history_review_required', 'identity_review_required'].includes(result?.status)) {
       throw new Error(`La RPC retuvo el registro: ${result.status}`);
     }
     results.push({ kind, key, status: "completed", result });
@@ -70,7 +70,9 @@ for (const action of plan.candidateActions ?? []) {
       }
       const issues = action.candidate.issues ?? [];
       const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ''}${issues.length ? `; Pendiente: ${issues.join(', ')}` : ''}; Historia: ${classification}` };
-      await execute('source_candidate', action.idempotencyKey, 'radarrisas_ingest_source_candidate_v1', { p_candidate: candidate, p_incomplete: action.action === 'source_incomplete_history_check_required' });
+      // D5: solo la transición usa la v2 (reconoce la candidata heredada).
+      const rpc = action.rpc === 'radarrisas_ingest_source_candidate_v2' ? action.rpc : 'radarrisas_ingest_source_candidate_v1';
+      await execute('source_candidate', action.idempotencyKey, rpc, { p_candidate: candidate, p_incomplete: action.action === 'source_incomplete_history_check_required' });
       const recorded = results.at(-1);
       if (recorded?.key === action.idempotencyKey) recorded.historyClassification = classification;
     } catch (error) {
