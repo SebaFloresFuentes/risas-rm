@@ -935,9 +935,20 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
       13 completadas, 0 errores, lo que prueba la autenticación de escritura
       con los secretos del entorno.
     - Artefacto `radarrisas-commercial-55`.
-    - **Pendiente:** que el propietario ejecute
-      `p0-f4-scheduled-check.mjs` (solo lectura) y el primer ciclo
-      programado de `discover-events` sobre `7f0a485`.
+    - **VALIDADO [I, propietario] (2026-12-06):** `p0-f4-scheduled-check.mjs`
+      en verde: 13 eventos con actualizaciones comerciales legítimas; 13
+      observaciones nuevas (7 `available`, 6 `unknown`); 28 registros de
+      eventos y 25 candidatas aprobadas conservados; sin cambios
+      editoriales, eliminaciones, duplicados, archivados indebidos ni
+      degradaciones de disponibilidad confirmada; `admin_users` y las seis
+      migraciones intactos.
+    - **Respaldo intermedio:**
+      `~/RadarRisas-backups/production/p0-f4-sched-20261206T184341Z/`
+      (0700). Se conserva como referencia para separar las escrituras
+      comerciales de las del primer descubrimiento programado: el próximo
+      `p0-f4-scheduled-check.mjs` debe compararse contra este respaldo.
+    - **Pendiente:** el primer ciclo programado de `discover-events` sobre
+      `7f0a485` (a las 18:44Z aún no había llegado).
   - **Ciclos programados (registro anterior).** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
     16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
@@ -1513,6 +1524,115 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        commit.
    - **Diferido hasta después del lanzamiento:** tabla `automation_runs`
      con RPC, historial en el panel y sustituir el cron de GitHub.
+
+D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
+   autorizado).** Objetivo: que más funciones reales lleguen completas y
+   con evidencia a la revisión, y menos queden bloqueadas por falta de
+   extracción, sin debilitar ninguna protección del motor.
+   - **Línea base [C]** (artefacto `risas-rm-discovery-9` de la ejecución de
+     staging `47678901783`, dry-run):
+     - 6 fuentes en verde, 211 hallazgos (Comedy Pass 100, Palermo 40,
+       Ticketealo 33, PuntoTicket 16, Club San Miguel 13, Ticketplus 9),
+       184 observaciones y 141 candidatas: 54 listas para revisión y 87
+       por verificar.
+     - Motivos de las 87: `comedian_not_confirmed` 81 (76 como único
+       motivo), `venue_not_confirmed` 5, `commune_not_confirmed` 4,
+       `ticket_options_price_incomplete` 2.
+     - `show` vacío en 87 de 141. La detección de comediante es una
+       coincidencia de alias contra `data/comedians.json` (30 entradas).
+     - Fechas: 100 de 184 con año inferido (todas de Comedy Pass), 84
+       confirmadas; hora original desconocida en 40.
+     - Identidad de origen: sin ID de registro en Comedy Pass (100),
+       PuntoTicket (16) y Ticketplus (9): 125 de 184 dependen solo de la
+       URL, la identidad más débil.
+     - Evidencia por atributo: artistas desconocidos en 153; recinto
+       inferido 152 y desconocido 32; comuna confirmada 107, desconocida
+       50 e inferida 27. Conflictos: `venue_not_confirmed` 31,
+       `region_not_confirmed` 18, `address_not_confirmed` 8,
+       `contradictory_communes` 1, `time_not_confirmed` 1.
+     - Staging tiene 204 candidatas pendientes.
+   - **Principios (no negociables):** el motor sigue MANUAL, apagado y sin
+     fuentes; no se tocan los criterios de elegibilidad, las compuertas de
+     historial ni las protecciones de la base. Lo inferido sigue siendo
+     inferido, con procedencia. Los catálogos (comediantes, recintos) son
+     editoriales: la automatización propone y el propietario aprueba. Los
+     cambios van en helpers compartidos, reutilizan el HTML/JSON ya
+     descargado, son idempotentes, tienen modo dry-run y pruebas con
+     títulos reales y con falsos positivos.
+   - **D0 — medición (primero, pequeño):** script de solo lectura sobre los
+     artefactos que informa motivos de bloqueo, campos vacíos, estado de la
+     evidencia y fuentes, y compara dos ejecuciones. Fija la línea base y
+     mide cada cambio. Fixtures con los títulos públicos de esta ejecución.
+   - **D1 — identificación de comediantes (mayor impacto: 81 de 87):**
+     - Helper compartido de análisis de títulos con reglas explícitas para
+       los patrones observados: «X en <recinto>», «X EN EL CLUB»,
+       «X <fecha> <hora> HRS. <recinto>», «A + B», «A Y B», título del
+       espectáculo entre comillas o «», y limpieza de fecha, hora, recinto
+       y comuna con los normalizadores existentes. Produce intérpretes
+       **inferidos** (procedencia `title_pattern:<regla>`), nunca
+       confirmados.
+     - Catálogo editorial ampliado: alias sin tildes ni mayúsculas, apodos
+       y dúos. Claude propone altas a partir de las candidatas; el
+       propietario las aprueba. Una coincidencia con el catálogo confirma
+       con procedencia `catalogue_alias`; un nombre solo inferido sigue en
+       revisión, pero la candidata llega con el nombre propuesto.
+     - Intérpretes estructurados de la fuente (p. ej. `performer` en
+       JSON-LD de Palermo, Ticketealo o Club San Miguel) como afirmación
+       explícita de una fuente oficial, sobre el HTML ya descargado.
+     - Títulos sin persona («COMEDIA DE BAR», micrófonos abiertos,
+       colectivos): se rellena `show` y se distingue en las notas «elenco
+       no publicado» de «comediante no identificado», sin cambiar los
+       códigos de motivo que usa la base.
+     - Meta: `comedian_not_confirmed` de 81 a 30 o menos, con 0
+       confirmaciones falsas en las pruebas.
+   - **D2 — título del espectáculo:** extraer `show` (texto entre
+     comillas, «Especial Navidad», nombre tras el intérprete) desde el
+     título original, con procedencia. Nunca sobrescribe campos
+     editoriales de eventos publicados.
+   - **D3 — fechas y horas:**
+     - Hora desde el título («22:30 HRS») con el normalizador compartido;
+       si contradice otra evidencia, conflicto y revisión.
+     - Auditar las 100 de Comedy Pass con año inferido: guardar el día y
+       mes originales estructurados y la evidencia de función próxima para
+       que la simulación HYBRID pueda evaluarlas según `AGENTS.md`, sin
+       cambiar la regla. El nombre del método
+       `next_occurrence_america_santiago_review_required` es una etiqueta:
+       comprobar con pruebas que no bloquea por sí solo.
+     - Pruebas de los casos límite: año explícito, función que ya empezó
+       hoy, cruce de año y contradicciones.
+   - **D4 — recintos y geografía:** catálogo verificado de los recintos
+     frecuentes (Comedy Restobar, Gales 6030 Restobar, Casa Comedia, Club
+     San Miguel, Palermo Teatro Bar, Santander Arena, Ruta 78, Comadre Lola,
+     entre otros), con dirección y comuna, propuesto por Claude y aprobado
+     por el propietario. Aporta comuna y región con procedencia; una
+     observación contradictoria sigue siendo conflicto; «Santiago» como
+     ciudad sigue sin confirmar.
+   - **D5 — identidad de origen:** buscar IDs estables en los datos ya
+     descargados de Comedy Pass, PuntoTicket y Ticketplus (ID de producto
+     o de evento) para reducir las revisiones por URL compartida. Precio,
+     disponibilidad o título no crean identidad; una etiqueta fija de
+     proveedor no es un ID.
+   - **D6 — cobertura de fuentes:** inventario de fuentes de comedia de la
+     RM que faltan (boleterías y recintos), con límites de uso, volumen
+     esperado y prioridad. Cada fuente nueva entra con extractor,
+     fixtures, manifiesto y control de salud. Alerta de cobertura si una
+     fuente cae bruscamente respecto de la ejecución anterior.
+   - **D7 — candidatas bloqueadas innecesariamente:** clasificar las
+     pendientes de staging (y, en solo lectura, las de producción) en
+     «bloqueo resoluble por extracción» y «duda real», para priorizar D1–D5
+     y medir el efecto. Sin cambiar automáticamente el estado de ninguna
+     candidata.
+   - **Validación por entrega:** `npm test`, lint, `tsc`, build, actionlint;
+     las pruebas de protecciones existentes deben seguir pasando sin
+     cambios; un despacho de staging en dry-run (con autorización) con
+     manifiestos previo y posterior idénticos y comparación D0 antes y
+     después.
+   - **Orden propuesto:** D0 → D1 → D4 → D3 → D2 → D5 → D6 (investigación)
+     → D7 en paralelo. Entregas pequeñas en `codex/fase2-p0`.
+   - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
+     producción, cambiar competencias de fuentes y publicación automática.
+   - **Autorizaciones necesarias:** implementación local; altas de
+     catálogo (propietario); despachos de staging; push.
 
 1. ~~Cierre de C.2 en staging~~: **completado el 2026-12-05** (R1–R7).
    Decisión pendiente: retirar o conservar las guardias temporales B.3 de
