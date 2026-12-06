@@ -86,6 +86,17 @@ for (const [name, secret] of Object.entries(STAGING)) {
   });
 }
 
+if ('staging-discover-events.yml' in STAGING) {
+  test('staging-discover-events.yml: publica el mismo resumen que producción, antes del aviso', () => {
+    const text = read('staging-discover-events.yml');
+    assert.equal(stepScript(stepNamed(text, SUMMARY)), stepScript(stepNamed(read('discover-events.yml'), SUMMARY)));
+    const job = text.slice(0, text.indexOf('\n  verify-associated:'));
+    const names = steps(job).slice(1).map((s) => s.split('\n')[0]);
+    assert.deepEqual(names.slice(-2), [SUMMARY, `${PING} (staging)`]);
+    assert.doesNotMatch(stepNamed(text, SUMMARY), /secrets\./);
+  });
+}
+
 const allPingSteps = [...Object.keys(PRODUCTION).map((n) => [n, PING]), ...Object.keys(STAGING).map((n) => [n, `${PING} (staging)`])];
 for (const [name, step] of allPingSteps) {
   test(`${name}: el aviso envía éxito o fallo sin exponer la URL`, () => {

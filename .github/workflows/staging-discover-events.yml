@@ -231,6 +231,31 @@ jobs:
         run: |
           node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
 
+      - name: Publicar resumen de la ejecución
+        if: always()
+        env:
+          RADARRISAS_WRITE_ENABLED: ${{ (inputs.write_enabled || inputs.c2_synthetic_run) && 'true' || 'false' }}
+          RADARRISAS_SUMMARY_FILES: data/unified-review-feed.json data/normalized-candidates.json data/supabase-sync-plan.json data/supabase-sync-result.json
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # C.3: historial legible en la ejecución. Solo conteos y modos, nunca
+          # datos de eventos ni credenciales (el repositorio es público).
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          const env = process.env;
+          const write = env.RADARRISAS_WRITE_ENABLED?.trim().toLowerCase() === "true";
+          const lines = [`### ${env.GITHUB_WORKFLOW}`, "", `- Evento: ${env.GITHUB_EVENT_NAME} · Modo: ${write ? "escritura" : "ensayo"} · Estado del job: ${env.JOB_STATUS}`];
+          for (const file of (env.RADARRISAS_SUMMARY_FILES ?? "").split(/\s+/).filter(Boolean)) {
+            let data;
+            try { data = JSON.parse(readFileSync(file, "utf8")); } catch { lines.push(`- ${file}: no generado`); continue; }
+            const source = data?.summary && typeof data.summary === "object" ? data.summary : { total: data?.total, failures: Array.isArray(data?.failures) ? data.failures.length : undefined };
+            const counts = Object.entries(source).filter(([, v]) => typeof v === "number" || typeof v === "boolean").map(([k, v]) => `${k}=${v}`);
+            lines.push(`- ${file}: ${counts.join(", ") || "sin conteos"}`);
+          }
+          appendFileSync(env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+          console.log(lines.join("\n"));
+          JS
+
       - name: Notificar a Healthchecks (staging)
         # C.3: el monitor de staging está pausado; con «reanudar solo
         # manualmente» los pings quedan registrados sin generar alertas.
