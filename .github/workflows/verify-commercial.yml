@@ -57,6 +57,59 @@ jobs:
           fi
           echo "Proyecto de producción y credenciales obligatorias presentes."
 
+      - name: Comprobar autenticación del usuario técnico (solo ensayo)
+        env:
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.SUPABASE_AUTOMATION_PASSWORD }}
+          RADARRISAS_AUTOMATION_USER_ID: ${{ vars.RADARRISAS_AUTOMATION_USER_ID }}
+        run: |
+          # Mismo inicio de sesión que scripts/lib/supabase-automation.mjs, antes de
+          # descargar código. Solo en ensayo: con escritura, el paso de aplicación ya
+          # se autentica y falla si no puede. No toca datos de la aplicación, no
+          # muestra contraseñas ni tokens y cierra solo su sesión (scope=local).
+          node --input-type=module <<'JS'
+          const env = process.env;
+          if (env.RADARRISAS_WRITE_ENABLED?.trim().toLowerCase() === "true") {
+            console.log("Modo escritura: la autenticación la realiza el paso de aplicación.");
+            process.exit(0);
+          }
+          const base = "https://jfvvawackvodlvhrcndl.supabase.co";
+          const fail = (message) => { console.log(`::error::${message}`); process.exit(1); };
+          if (env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") !== base) fail("Destino Supabase distinto del proyecto de producción.");
+          const apiKey = env.SUPABASE_PUBLISHABLE_KEY, email = env.SUPABASE_AUTOMATION_EMAIL, password = env.SUPABASE_AUTOMATION_PASSWORD;
+          const expectedId = (env.RADARRISAS_AUTOMATION_USER_ID ?? "").trim();
+          if (!apiKey || !email || !password) fail("Faltan credenciales de autenticación del usuario técnico.");
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(expectedId)) fail("Falta la variable RADARRISAS_AUTOMATION_USER_ID (identidad técnica esperada) en el entorno production.");
+          const call = async (path, init = {}) => {
+            try { return await fetch(`${base}${path}`, { ...init, redirect: "error", signal: AbortSignal.timeout(15000) }); }
+            catch { fail(`Sin respuesta de ${path.split("?")[0]}.`); }
+          };
+          const json = async (response) => { try { return await response.json(); } catch { return null; } };
+          const login = await call("/auth/v1/token?grant_type=password", {
+            method: "POST",
+            headers: { apikey: apiKey, "content-type": "application/json" },
+            body: JSON.stringify({ email, password }),
+          });
+          const session = await json(login);
+          if (!login.ok || !session?.access_token) fail(`Supabase Auth rechazó el inicio de sesión (HTTP ${login.status}, ${session?.error_code ?? "sin código"}).`);
+          const auth = { apikey: apiKey, authorization: `Bearer ${session.access_token}` };
+          let claims = {};
+          try { claims = JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url").toString("utf8")); } catch {}
+          const problems = [];
+          if (claims.iss !== `${base}/auth/v1`) problems.push("El emisor del token no es el proyecto de producción.");
+          if (claims.role !== "radarrisas_automation") problems.push(`Rol inesperado: ${claims.role ?? "ausente"}.`);
+          if (claims.sub !== expectedId) problems.push("El usuario autenticado no es la identidad técnica esperada.");
+          const user = await json(await call("/auth/v1/user", { headers: auth }));
+          if (user?.id !== expectedId) problems.push("/auth/v1/user no confirma la identidad técnica esperada.");
+          const logout = await call("/auth/v1/logout?scope=local", { method: "POST", headers: auth });
+          if (!logout.ok) problems.push(`No se pudo cerrar la sesión de prueba (HTTP ${logout.status}).`);
+          if (problems.length) fail(problems.join(" "));
+          console.log("Usuario técnico autenticado en producción con rol radarrisas_automation e identidad esperada; sesión de prueba cerrada (scope=local).");
+          JS
+
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
