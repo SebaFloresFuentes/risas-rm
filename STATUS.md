@@ -62,7 +62,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
 | Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
-| Local | [C] 166 pruebas unitarias (también estables con Node 22 en contenedor), ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde al cierre de C.2 (2026-12-05). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
+| Local | [C] 173 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde tras F0 del P0 (2026-12-06); 166 al cierre de C.2 (también estables con Node 22 en contenedor). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
 
 ## Workflows [C]
 
@@ -619,8 +619,21 @@ reales ni C.3.
     funcionan con el entorno. No se da por garantizada la ausencia de
     interrupciones. Pendiente del propietario: confirmar si dispone del valor
     original de `SUPABASE_AUTOMATION_PASSWORD` (sin rotación autorizada).
-  - Pendiente local: actionlint no está instalado en este equipo (descarga
-    no autorizada todavía).
+  - **Alcance de F2–F5 (2026-12-06):** solo los cinco secretos productivos
+    existentes (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+    `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_AUTOMATION_EMAIL`,
+    `SUPABASE_AUTOMATION_PASSWORD`). `TICKETMASTER_API_KEY` sigue siendo
+    opcional: no se crea en `production` ni se borra nada relacionado con
+    Ticketmaster. `RADARRISAS_WRITE_ENABLED` permanece como variable de
+    repositorio y no se duplica en el entorno.
+  - **Validación local de F0 [C] (2026-12-06):** actionlint 1.7.12
+    (`darwin_arm64`, descargado de la publicación oficial de
+    `rhysd/actionlint`, SHA-256 `aba9ced2…6953f` comprobado contra
+    `actionlint_1.7.12_checksums.txt` antes de ejecutarlo; ubicado en la
+    carpeta temporal de la sesión, sin sudo ni instalación global): 0 errores
+    en los 6 workflows. Integraciones shellcheck y pyflakes desactivadas por
+    no estar instaladas (no se instalaron). 173/173 pruebas, ESLint,
+    `tsc --noEmit`, build Webpack y `git diff --check` en verde.
 
 ## Próximos bloques (no autorizados todavía)
 
