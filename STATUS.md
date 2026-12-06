@@ -948,7 +948,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
       comerciales de las del primer descubrimiento programado: el próximo
       `p0-f4-scheduled-check.mjs` debe compararse contra este respaldo.
     - **Pendiente:** el primer ciclo programado de `discover-events` sobre
-      `7f0a485` (a las 18:44Z aún no había llegado).
+      `7f0a485` (a las 18:44Z y 18:56Z aún no había llegado).
   - **Ciclos programados (registro anterior).** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
     16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
@@ -1470,11 +1470,29 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          acceso protegido por la autenticación de Vercel (redirige a SSO).
          Producción sin cambios: `dpl_AuSKmskmUqstotBhTMzDJf1QZcQK`
          (`7f0a485`). `radarrisas.cl` y `/admin/login` responden 200.
-       - **Pendiente [I]:** revisión visual de la tarjeta por el
-         propietario en la Preview con su sesión de administrador.
-         Esperado: verde («Última verificación comercial hace … h»), porque
-         el ciclo comercial de 18:16Z confirmó 7 funciones y dejó 6 en
-         `unknown`.
+       - **Validación visual de escritorio [I, propietario] (2026-12-06):**
+         en la Preview protegida, la tarjeta mostró indicador verde,
+         «Última verificación comercial hace 0.4 h», última confirmación de
+         disponibilidad hace 0.4 h, 13 funciones próximas y 6 `unknown`,
+         con el diseño oscuro conservado y sin errores visuales. No se
+         validó en móvil.
+       - **Ajustes solicitados, hechos en local [C]** (commits `79e0c02` en
+         `codex/fase2-p0` y `a3b9cb4` en `feat/c3-monitoring`, archivos
+         idénticos; **sin push**, así que el PR #3 y la Preview siguen en
+         `e434562`):
+         1. tiempo transcurrido en minutos por debajo de una hora («hace 24
+            minutos»), en el mensaje y en la última confirmación;
+         2. el texto ya no afirma que Healthchecks avise por correo: indica
+            que los avisos automáticos aún no están validados y remite a
+            GitHub Actions; los mensajes de retraso y crítico tampoco
+            remiten a Healthchecks.
+
+         Pruebas nuevas: formato de minutos y horas, límites (0, 59 s, 1
+         min, 59:59, 1 h), reloj desfasado, y que ningún mensaje mencione
+         correo ni Healthchecks. Validación: 29/29 en la rama de promoción
+         y 205/205 en la de desarrollo, ESLint, `tsc`, build y diff check.
+         Ver los ajustes en la Preview requiere push a `feat/c3-monitoring`
+         (no autorizado).
      - **V2 (plan detallado):** validar la promoción sin
        tocar `main`.
        - Requisito cumplido: rotación consolidada hecha (2026-12-06).
@@ -1627,8 +1645,71 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
      cambios; un despacho de staging en dry-run (con autorización) con
      manifiestos previo y posterior idénticos y comparación D0 antes y
      después.
-   - **Orden propuesto:** D0 → D1 → D4 → D3 → D2 → D5 → D6 (investigación)
+   - **Orden aprobado por el propietario (2026-12-06):** D0 → D1 → D4 → D3 → D2 → D5 → D6 (investigación)
      → D7 en paralelo. Entregas pequeñas en `codex/fase2-p0`.
+   - **Consideraciones del propietario para D1:** priorizar información
+     estructurada y fuentes oficiales; el catálogo es apoyo, no requisito,
+     y su crecimiento no debe depender permanentemente de aprobación
+     manual; mantener la distinción entre confirmado e inferido; no
+     inventar nombres ni debilitar criterios de publicación; la meta de 30
+     o menos es orientativa. Se mantienen la regla permanente de inferencia
+     del año y la restricción temporal de publicación automática para
+     fechas con año inferido.
+   - **D0 hecho [C] (local, commit `977cf16`):**
+     `scripts/report-candidate-metrics.mjs <carpeta> [<carpeta posterior>]
+     [--json]` con `scripts/lib/candidate-metrics.mjs`. Solo lee archivos:
+     totales, motivos y combinaciones, bloqueos por proveedor, campos vacíos
+     (el espectáculo provisional «Stand-up comedy» cuenta como vacío),
+     procedencia de la identificación, estado de la evidencia de las
+     observaciones, conflictos y salud de fuentes; compara dos ejecuciones.
+     4 pruebas.
+   - **D1 hecho [C] (local, commit `695e420`):**
+     `scripts/lib/performer-identification.mjs`, integrado en
+     `normalize-candidates.mjs`.
+     - Confirman, por este orden: (1) intérpretes estructurados de la
+       propia ficha (`performer` del JSON-LD de PuntoTicket, que el
+       extractor ya descargaba y descartaba, y `artists` de la API de
+       Palermo); (2) el catálogo editorial; (3) corroboración en la misma
+       ejecución: un nombre de dos o más palabras confirmado por datos
+       estructurados de otra ficha y mencionado en el título, o un nombre
+       leído del título que coincide exactamente con uno de ellos. Así el
+       reconocimiento de artistas nuevos crece con las fuentes oficiales
+       sin depender del catálogo ni de aprobación manual.
+     - Infiere (solo sugerencia en las notas editoriales; la candidata
+       sigue con `comedian_not_confirmed`): reglas explícitas de título
+       («X en <recinto>», «X <fecha> HRS. <recinto>», «Nombre / Recinto /
+       …», «Espectáculo con A y B», listas «A + B», «A y B»).
+     - Calidad: solo se recorta texto publicado; listas «todo o nada»; se
+       rechazan textos genéricos, palabras funcionales, cifras, recintos y
+       comunas; un elenco solo en parte corroborado queda inferido; los
+       nombres de una sola palabra no confirman por simple mención; sin
+       duplicados por tildes. 10 pruebas con títulos reales, positivos y
+       negativos.
+     - No cambia: competencias de fuente, niveles de evidencia del motor,
+       `structured-evidence.mjs`, migraciones, RPC ni claves de
+       idempotencia. La procedencia va a `comedianIdentification` en el
+       archivo normalizado, que no se envía a Supabase.
+     - Efecto medido con D0 sobre el feed de la línea base, sin red:
+       `comedian_not_confirmed` 81 → 48 (Palermo 27 → 1, Club San Miguel
+       11 → 8, Comedy Pass 23 → 20, PuntoTicket 6 → 5, Ticketealo 14 →
+       14); listas para revisión 54 → 86; de las 48 restantes, 38 llevan
+       nombre sugerido. Identificación: 93 confirmadas (catálogo 56,
+       estructuradas 30, corroboradas 7), 38 inferidas, 10 sin nombre. El
+       efecto del `performer` de PuntoTicket solo se verá en una ejecución
+       real del extractor.
+     - Las candidatas «listas» siguen entrando como pendientes de revisión
+       manual: nada se publica automáticamente.
+     - Límites: las candidatas ya existentes no se actualizan (la ingesta
+       devuelve `existing_candidate`), así que D1 solo afecta a candidatas
+       nuevas; una mención corroborada puede dar un elenco incompleto
+       cuando ninguna regla de título aplica (igual que el catálogo); el
+       espectáculo sigue vacío o provisional en todas (D2); el campo
+       `artists` de las observaciones de PuntoTicket pasa a tener valor
+       (estado `inferred`, como en Palermo).
+     - Validación: 219/219 pruebas, ESLint, `tsc`, build Webpack,
+       `workflow-separation` y diff check. Sin push.
+     - Siguiente: validar D1 con un despacho de staging en dry-run
+       (requiere autorización) y continuar con D4.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de
