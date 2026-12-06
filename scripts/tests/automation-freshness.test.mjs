@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commercialFreshness, COMMERCIAL_STALE_HOURS, COMMERCIAL_CRITICAL_HOURS } from '../../lib/automation-freshness.mjs';
+import { commercialFreshness, formatElapsed, COMMERCIAL_STALE_HOURS, COMMERCIAL_CRITICAL_HOURS } from '../../lib/automation-freshness.mjs';
 
 const now = new Date('2026-12-06T15:00:00Z');
 const ago = (h) => new Date(now.getTime() - h * 36e5).toISOString();
@@ -42,4 +42,31 @@ test('conteos no enteros se descartan', () => {
   const r = commercialFreshness({ latestAttemptAt: ago(1), upcomingEvents: 1.5, upcomingUnknown: null }, now);
   assert.equal(r.upcomingEvents, null);
   assert.equal(r.upcomingUnknown, null);
+});
+
+test('menos de una hora se muestra en minutos; desde una hora, en horas', () => {
+  assert.equal(formatElapsed(0), 'hace menos de 1 minuto');
+  assert.equal(formatElapsed(59e3), 'hace menos de 1 minuto');
+  assert.equal(formatElapsed(6e4), 'hace 1 minuto');
+  assert.equal(formatElapsed(24 * 6e4), 'hace 24 minutos');
+  assert.equal(formatElapsed(59 * 6e4 + 59e3), 'hace 59 minutos');
+  assert.equal(formatElapsed(36e5), 'hace 1 h');
+  assert.equal(formatElapsed(2.54 * 36e5), 'hace 2.5 h');
+  assert.equal(formatElapsed(-5e3), 'hace menos de 1 minuto');
+  assert.equal(formatElapsed(null), null);
+  assert.equal(formatElapsed(Number.NaN), null);
+});
+
+test('la tarjeta usa minutos para verificaciones recientes', () => {
+  const r = commercialFreshness({ latestAttemptAt: ago(0.4), latestVerifiedAt: ago(0.4) }, now);
+  assert.equal(r.level, 'ok');
+  assert.equal(r.message, 'Última verificación comercial hace 24 minutos.');
+  assert.equal(r.verifiedLabel, 'hace 24 minutos');
+  assert.equal(r.hoursSinceAttempt, 0.4);
+  assert.equal(commercialFreshness({ latestAttemptAt: ago(30) }, now).message.includes('hace 30 h'), true);
+  assert.equal(commercialFreshness({ latestAttemptAt: null }, now).verifiedLabel, null);
+});
+
+test('los mensajes no presentan como operativo el aviso por correo, aún no validado', () => {
+  for (const h of [1, 9, 30]) assert.doesNotMatch(commercialFreshness({ latestAttemptAt: ago(h) }, now).message, /Healthchecks|correo/);
 });

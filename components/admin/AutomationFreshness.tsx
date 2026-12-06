@@ -53,12 +53,13 @@ export default async function AutomationFreshness() {
       <p className="mt-2">{status.message}</p>
       <p className="mt-1 text-zinc-400">
         Última confirmación de disponibilidad:{" "}
-        {status.hoursSinceVerified === null ? "sin registro" : `hace ${status.hoursSinceVerified} h`}
+        {status.verifiedLabel ?? "sin registro"}
         {status.upcomingEvents !== null &&
           ` · Funciones próximas: ${status.upcomingEvents}, sin disponibilidad confirmada (unknown): ${status.upcomingUnknown ?? "?"}`}
       </p>
       <p className="mt-1 text-xs text-zinc-500">
-        Los cron de GitHub pueden retrasarse varias horas; Healthchecks avisa por correo si un ciclo no llega.
+        Los ciclos programados de GitHub pueden retrasarse varias horas. Los avisos automáticos por correo de
+        Healthchecks aún no están validados: si la tarjeta no está en verde, revisa GitHub Actions.
       </p>
     </section>
   );
