@@ -921,7 +921,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    16:07Z y 16:23Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z, 16:23Z y 16:39Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1184,6 +1184,24 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
        **Pendiente [I]:** que el propietario confirme en Healthchecks el ping
        de ~13:20:55 (hora de Chile) y que el monitor vuelve a quedar pausado.
+     - **Tercer despacho de V1 [C] (2026-12-06, autorizado):** el ping de
+       16:20:55Z tampoco apareció [I]. El propietario configuró Staging
+       Discovery con «Leave the paused state (default)». Ejecución
+       `47673741058` (`3c5de08`) en success:
+       - dry-run con 0 completadas; fixture, observaciones y
+         `staging-verifier` omitidos;
+       - aviso «notificado (success)» a las 16:36:45Z (13:36:45 en Chile);
+       - registro sin URL de ping, JWT ni referencias a producción; artefacto
+         `risas-rm-discovery-8`; único registro de despliegue en `staging`;
+       - manifiesto posterior idéntico (183 objetos) respecto a
+         `c3-v1-20261206-131725`: ninguna escritura; motor MANUAL, apagado y
+         sin fuentes.
+
+       **Pendiente [I]:** confirmar la recepción en Healthchecks. Si no
+       aparece, la hipótesis principal es que el secreto apunta a otro
+       monitor existente: `hc-ping.com` responde 404 a UUID inexistentes y
+       el paso habría avisado. Hay que revisar los demás monitores antes de
+       repetir.
      - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
