@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (etapa D: D1 validada en staging dry-run y D4/D3/D2 en local; `main` en `3102229` tras el merge del PR #4 de caricaturas, no realizado en esta sesión; F4: ciclo comercial programado validado, descubrimiento programado pendiente).
+Última actualización: 2026-12-06 (etapa D: D1 validada en staging; D2–D7 y enriquecimiento por sugerencias en local, migración 202612070001 solo validada en PostgreSQL aislado; `main` en `3102229`; F4: comercial programado validado, descubrimiento programado pendiente).
 
 ## Punto de partida para la próxima sesión
 
@@ -1795,6 +1795,52 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
    - **Validación local tras D1–D4:** 247/247 pruebas, ESLint, `tsc`, build Webpack y diff
      check; commits locales `7594178`, `7df10a1`, `e03aa59` y `2c613cc` sin
      push.
+   - **D1 validada en staging (2026-12-06) [C]:** decisión del propietario
+     tras manifiestos idénticos del despacho 47689599137.
+   - **Bloque autorizado el 2026-12-06 (local) [C]:**
+     - Enriquecimiento por sugerencias (`468c2d5`): migración
+       `202612070001_candidate_enrichment_suggestions.sql`, **solo validada en
+       PostgreSQL aislado** (Docker sin red) sobre la cadena validada (33
+       migraciones) y sobre la cadena completa de staging (46); no está en
+       `production-migrations.json` y no se aplicó en ningún entorno. Tabla
+       inmutable de sugerencias con procedencia, valor original del campo,
+       ejecución y fuente; la automatización solo registra (candidata
+       `pending` sin evento publicado, campo vacío, evidencia confirmada) y
+       nunca escribe en `event_candidates`; idempotente por candidata, campo y
+       valor (las descartadas no reaparecen). El administrador acepta o
+       descarta; aceptar queda superado si el campo cambió desde la
+       sugerencia, no toca `review_status` ni publica. Pruebas:
+       `scripts/test-candidate-enrichment-local.mjs` y
+       `supabase/tests/database/candidate-enrichment.sql`.
+       `scripts/plan-candidate-suggestions.mjs` genera solo un archivo (107
+       cargas con el artefacto real: comediante confirmado y espectáculo
+       entre comillas; las derivaciones no se sugieren). Pendiente: interfaz
+       administrativa y uso en el pipeline, tras aplicar la migración con
+       autorización.
+     - D5 (`8411f97`): ID del producto principal de Comedy Pass (clase
+       `postid` y botón de compra coincidentes; nunca relacionados) y
+       `productID` de Ticketplus (Product JSON-LD de la propia ficha, una
+       función); comprobados en una ficha real de cada uno. PuntoTicket no
+       publica ID. Se guardan como `sourceProductId` (evidencia); la identidad
+       de ingesta no cambia: hacerlo duplicaría las candidatas existentes con
+       clave por URL y requiere un plan de transición (respaldo, conciliación
+       como `backfill-staging-source-ids.mjs`, dos ejecuciones con ID estable)
+       con autorización.
+     - D7 (`faeb110`): de 49 bloqueadas, 2 resolubles automáticamente con el
+       catálogo verificado (8 con la propuesta D4), 28 requieren
+       corroboración (nombre de una sola fuente) y 19 son duda real (13 con
+       la propuesta). Caso destacado: Mey Zamora, 11-12 22:30, nombrada por
+       Club San Miguel, Ticketéalo y Comedy Pass; la regla actual no
+       confirma nombres inferidos de varios títulos: decisión pendiente.
+     - D6 (`70c95b0`): alerta de cobertura por fuente (desaparición, fallo o
+       caída de más del 50 % frente a la ejecución anterior; solo informa) en
+       la comparación D0, y `docs/d6-source-inventory.md` con prioridades
+       (Atrápalo, Passline, Fever, Ticketmaster, sitios de recintos). Ninguna
+       fuente nueva implementada.
+     - D2: la procedencia separa título entre comillas (`title_quoted`,
+       explícito) de segmentos derivados (`title_segment_rule`).
+     - Validación: 252/252 pruebas, ESLint, `tsc`, build Webpack y diff
+       check.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de
