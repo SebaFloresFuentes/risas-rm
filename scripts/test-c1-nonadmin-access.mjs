@@ -5,6 +5,9 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const password = process.env.RADARRISAS_C1_NONADMIN_PASSWORD;
 const email = 'radarrisas-c1-staging@radarrisas.invalid';
+// Servidor local de la app apuntando a staging (por defecto el de C.1).
+const origin = process.env.RADARRISAS_C1_APP_ORIGIN ?? 'http://127.0.0.1:3187';
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)) throw new Error('Origen local inválido');
 if (url !== `https://${project}.supabase.co` || !key || !password || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT !== project || process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Destino o credenciales inválidos');
 const cookies = new Map();
 const client = createServerClient(url, key, { cookies: { getAll: () => [...cookies].map(([name, value]) => ({ name, value })), setAll: values => values.forEach(({ name, value }) => cookies.set(name, value)) } });
@@ -26,8 +29,8 @@ for (const [label, rpc, body] of calls) {
   denied[label] = response.status;
 }
 const routes = {};
-for (const path of ['/admin', '/admin/control', '/admin/import']) {
-  const response = await fetch(`http://127.0.0.1:3187${path}`, { redirect: 'manual', headers: { cookie: [...cookies].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('; ') }, signal: AbortSignal.timeout(15000) });
+for (const path of ['/admin', '/admin/control', '/admin/import', '/admin/suggestions']) {
+  const response = await fetch(`${origin}${path}`, { redirect: 'manual', headers: { cookie: [...cookies].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('; ') }, signal: AbortSignal.timeout(15000) });
   const location = response.headers.get('location') ?? '';
   const body = await response.text();
   const destination = path === '/admin/import' ? '/admin' : '/admin/login';

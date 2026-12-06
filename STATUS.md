@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-06 (bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1211,6 +1211,162 @@ reales ni C.3.
       `p0-f4-scheduled-check.mjs` contra el último `p0-f4-sched-*` (hoy
       `p0-f4-sched-20261206T225001Z`).
 
+## Bloque A–E autorizado el 2026-12-06
+
+Restricciones vigentes en todo el bloque:
+- motor de staging MANUAL, apagado y sin fuentes;
+- sin publicar, sin procesamiento masivo de candidatas reales y sin nuevas
+  migraciones remotas;
+- sin push ni merge;
+- producción sin cambios.
+
+### A. Cierre de pruebas administrativas — pendiente del propietario
+
+Preparado [C]:
+- `scripts/test-c1-nonadmin-access.mjs`:
+  - acepta un origen local validado (`RADARRISAS_C1_APP_ORIGIN`, solo
+    `127.0.0.1` o `localhost`);
+  - incluye `/admin/suggestions`.
+- `~/RadarRisas-backups/staging/c1-check/c1-nonadmin-check.sh` (0700):
+  - lee la contraseña y la clave publicable del Llavero, sin mostrarlas;
+  - comprueba que la clave es de staging y que el servidor local
+    responde;
+  - comprueba que los RPC devuelven 403, que las rutas redirigen y que no
+    hay fila en `admin_users`;
+  - termina con `signOut({scope:'global'})`, solo en staging.
+- No cambia contraseñas ni permisos.
+
+Pasos del propietario:
+1. Iniciar sesión con la cuenta C.1 en el panel del navegador
+   (`localhost:3001/admin/login`).
+2. Ejecutar el script.
+
+Claude verifica después, en solo lectura, que:
+- la cuenta tiene 0 sesiones;
+- el usuario sigue existiendo;
+- no tiene fila en `admin_users`.
+
+### B. D5 (`202612070002`) — ensayada en aislado, **no aplicada**
+
+**Mediciones de solo lectura en staging [C]:**
+- 48 migraciones hasta `202612070001`; 0 `discovery_key` duplicadas.
+- Candidatas heredadas (`url|…`): Comedy Pass 92 y Ticketplus 9, todas
+  `pending` (53 con fecha ya pasada).
+- 7 pares reales comparten URL, fecha y hora con otra candidata de
+  distinta clave:
+  - 2 de Comedy Pass/Palermo (Chiqui Aguayo);
+  - 5 de Ticketéalo/Club San Miguel.
+
+  Son duplicados entre fuentes ya existentes. D5 no los crea ni los
+  fusiona.
+- 0 identidades (espacio de nombres, ID, fecha, hora) duplicadas.
+- Las 24 candidatas Ticketplus con identidad de origen son QA
+  (`qa-sandbox`).
+
+**Ensayo en PostgreSQL aislado [C]** (`--network none`):
+- Base: copia de staging del volcado B1 más la transacción B1, es decir,
+  el esquema actual de 48 migraciones. Evidencia en
+  `~/RadarRisas-backups/staging/d5-rehearsal-*`.
+- Aplicación y registro en una sola transacción con guardas: huella
+  aditiva correcta (202 → 219 líneas); la reaplicación se rechaza.
+- Simulación con ID sintéticos sobre las 101 candidatas heredadas reales:
+  - 99 vinculadas sin modificar ninguna candidata;
+  - 2 en revisión por `ambiguous_legacy_candidates` (los pares de Chiqui
+    Aguayo);
+  - 0 vínculos a otra candidata.
+- Segunda pasada idempotente: 99 → `linked`, con el mismo número de
+  vínculos.
+- Otros casos:
+  - otra identidad de origen en la misma URL → `different_source_identity`;
+  - una identidad por columnas → `existing_candidate`;
+  - otra hora del mismo producto → candidata nueva `pending`, nunca
+    vinculada a la existente.
+- Revocación administrativa: `revoked`, después `already_revoked`, y la
+  función queda en `revoked_link`. El borrado de vínculos se rechaza.
+- Candidatas, eventos y sugerencias quedan intactos (md5); ningún evento
+  archivado se reactiva.
+- Rechazos 9/9: `anon`, no administrador, `authenticated`, reclamación
+  incorrecta e ID no verificado.
+- Reversión compensatoria: huella igual a la previa (202/202).
+- Pruebas de concurrencia (vínculo simultáneo, inserción simultánea y
+  mezcla con la ingesta por URL) en verde con la cadena validada (33
+  migraciones) y con la completa (46).
+
+**Scripts preparados (patrón B1, sin ejecutar) [C]** en
+`~/RadarRisas-backups/staging/d5-scripts`:
+- `d5-phase1.sh`: solo lectura en staging. Hace la comprobación previa,
+  la huella, el respaldo con SHA-256, la restauración aislada y el ensayo
+  completo con `rehearse-local.sh`.
+- `d5-phase2.sh`: escritura; exige `RADARRISAS_D5_STAGING_AUTHORIZED`.
+- `d5-rollback.sh`: falla cerrada si hay vínculos.
+
+**Al aplicarla, D5 no vincula nada por sí sola:**
+- la tabla queda vacía;
+- la v2 solo se usa con `RADARRISAS_SOURCE_ID_TRANSITION=true`, que
+  ningún workflow define.
+
+**Decisiones pendientes:**
+1. Autorizar la fase 1 (lectura) y después la fase 2 en staging.
+2. Revisar los 2 pares ambiguos y los 5 duplicados de Ticketéalo/Club
+   San Miguel.
+3. D5 no está en `production-migrations.json`.
+
+### C. D2–D7 locales [C]
+
+- Pruebas locales de enriquecimiento (cadena validada y completa) y de
+  identidad: en verde.
+- `check-production-promotion.mjs`: BLOQUEADA, con 72 faltantes
+  esperados y 1 no resuelta (el SQL dinámico de la RPC de resolución
+  B1, ya conocido).
+- Informes sobre `data/` (instantánea local del 29-11; el artefacto R5
+  tiene `normalized-candidates.json` sin permiso de lectura y no se
+  modificó). Evidencia en `~/RadarRisas-backups/staging/c-local-*`.
+  - D0: 161 candidatas, 67 listas y 94 por verificar (87 por
+    `comedian_not_confirmed`).
+  - D3: 119 con año inferido. Paloma Salas sigue en revisión por año
+    mencionado distinto.
+  - D4: 143 recintos emparejados; 0 conflictos y 0 comunas borradas;
+    11 recintos sin catálogo, entre ellos los 3 pendientes (sin efecto).
+  - D7: 3 confirmadas (Felipe Avello, Claudio Michaux y Mey Zamora).
+    Mey Zamora conserva Comedy Pass solo como apoyo con año inferido; no
+    hay aprobación automática. Don Carter sigue sin confirmar.
+- Sigue la retención `202612010013`.
+- Las filas de §7 que exigen un despacho de staging (D2, D3, D4, D6 y
+  D7 en simulación) siguen pendientes de autorización.
+
+### D. F6 [C]
+
+- A las 23:51Z no había ningún ciclo programado posterior a F5 (22:42Z).
+  Últimos ciclos programados:
+  - descubrimiento 47697487534 (20:24Z);
+  - verificación comercial 47690277462 (19:15Z).
+- No se despachó nada. El merge del PR #3 sigue pendiente.
+- Hallazgo: GitHub ejecuta unas 5 programaciones al día de las ~32
+  configuradas, con huecos de hasta ~8 h. Con el plazo de Healthchecks
+  comercial (6 h + 2 h), es esperable alguna alerta falsa. Hay que
+  revisarlo al cerrar C.3.
+
+### E. E0 [C]
+
+Detalle en `docs/etapa-e0-diagnostico-comercial.md`.
+
+- Línea base productiva (resúmenes de registros de Actions):
+  - 13 eventos, 13 con URL;
+  - 7 `available` y 6 `unknown`;
+  - 0 `sold_out` y 0 `limited`;
+  - 12 precios observados y 0 fallos.
+- Reposición: hoy es inmediata con cualquier evidencia. Propuesta:
+  - nivel A inmediato (producto principal de Comedy Pass emparejado o
+    JSON-LD con `startDate` de la función);
+  - nivel B con dos confirmaciones consecutivas;
+  - sin migración.
+- Archivado: propuesta en dos fases.
+  - Fase 1, sin migración: ocultar en la cartelera las funciones con
+    inicio + margen ya pasado y marcar la ficha como finalizada.
+  - Fase 2: archivado `v2` por hora de inicio, como migración posterior.
+  - Margen sugerido: 120 min; lo decide el propietario.
+- No se implementó ninguna migración comercial.
+
 ## Próximos bloques (no autorizados todavía)
 
 0. **C.3 — monitorización e historial de automatizaciones.** Plan propuesto
@@ -2216,19 +2372,16 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
            huella md5 idéntica a la línea base; 0 sugerencias sobre
            candidatas no sintéticas; 0 eventos desde sintéticas; las 20
            sintéticas siguen `pending` y sin publicar.
-         - **Composición de staging [C]** (consulta de solo lectura):
-           - 241 candidatas preexistentes: **202 de fuentes reales**
-             descubiertas por las ejecuciones de staging (112 sin espacio de
-             nombres, 25 Club San Miguel, 32 Palermo Teatro Bar, 9 Ticketéalo,
-             24 Ticketplus; 14 de ellas aprobadas) y **39 de pruebas
-             históricas**: 38 con URL `example.com` (QA de staging de
-             noviembre, C.1 y ensayos manuales: 22 aprobadas, 16 pendientes)
-             y 1 de C.2 (`radarrisas-c2-synthetic`, aprobada). Coincide con
-             la «cohorte de 240» de C.2 más la candidata sintética de C.2.
-           - 40 eventos: **16 de fuentes reales**, todos archivados y
-             `verified=false` (no visibles); **23 de QA** (`example.com`): 16
-             visibles y 7 archivados; **1 de C.2**, oculto. El sitio de
-             staging solo muestra eventos de QA.
+         - **Composición de staging [C]** (consulta de solo lectura;
+           **corregida** en el bloque A–E: la primera clasificación contó
+           como reales 24 candidatas y 16 eventos QA de `ticketplus.cl/events/qa-sandbox-…`):
+           - 241 candidatas preexistentes: **178 de fuentes reales**, todas
+             `pending` y ninguna aprobada ni publicada, y **63 de pruebas
+             históricas** (37 aprobadas, 26 pendientes): URL `example.com`,
+             `qa-sandbox` de Ticketplus, claves `staging-…` y la sintética
+             de C.2.
+           - 40 eventos: **todos de pruebas** (16 visibles de QA y 24
+             archivados). Staging no ha publicado ninguna función real.
            - Staging no contiene datos copiados de producción.
          - **Limpieza ejecutada por el propietario (2026-12-06) y
            verificada [C]:** `evidence-before-cleanup.json` (SHA-256
