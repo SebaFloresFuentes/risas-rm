@@ -1738,7 +1738,8 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
        pendientes). Despacho 47689599137 sobre `d5a0bcf` con
        `write_enabled=false`, `c2_synthetic_run=false`: éxito; plan y
        resultado en dry-run (141 planificadas, 0 completadas, 0 errores).
-       **Pendiente: manifiesto posterior del propietario.**
+       Manifiesto posterior del propietario: huella completa (183 objetos) y
+       estado idénticos; ninguna escritura en staging. **D1 validada.**
      - D0 frente a la línea base 47678901783: listas para revisión 54 → 92;
        `comedian_not_confirmed` 81 → 42 (Palermo 27 → 1, Club San Miguel
        11 → 7, Comedy Pass 23 → 20, PuntoTicket 6 → 0, Ticketealo 14 → 14);
