@@ -7,20 +7,21 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-05 (cierre de C.2 en staging).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0 y F1).
 
 ## Punto de partida para la próxima sesión
 
-- Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo; no
-  hay trabajo a medias. Rama `codex/fase2-p0`, árbol limpio y remoto
-  sincronizado al cierre de la sesión del 2026-12-05; `main` intacta en
-  `4f86624`.
+- Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo.
+  Trabajo en curso: P0 de secretos productivos, con F0 (cambio local) y F1
+  (inventario) hechas el 2026-12-06; F2–F6 sin autorizar (ver «P0 previos al
+  lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
+  intacta en `4f86624`.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
 - C.3 **no iniciada** ni autorizada. Antes de cualquier trabajo remoto se
   necesita autorización explícita y separada del propietario.
-- Candidatos a siguiente bloque (orden sugerido, ninguno autorizado): P0 de
-  secretos productivos; decisión sobre las guardias B.3; bloque de cobertura
+- Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
+  terminar el P0 de secretos productivos (F2–F6); decisión sobre las guardias B.3; bloque de cobertura
   (identificación de comediantes y espectáculos incompletos); promoción a
   producción (ver «Próximos bloques»).
 - Forma de trabajo con staging: Claude prepara scripts que fallan cerrado
@@ -73,11 +74,19 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | `staging-verify-commercial.yml` | Staging | solo manual en `codex/fase2-p0` |
 | `verify-source-staging.yml`, `c2-isolated-local.yml` | Staging / local | solo `codex/fase2-p0` |
 
-Los productivos son idénticos a `main` salvo el paso que falla cerrado si
-`NEXT_PUBLIC_SUPABASE_URL` no es el proyecto de producción y la condición
-`github.ref == 'refs/heads/main'` (el cron siempre usa la rama por defecto; la
-condición impide ejecutar código de otra rama con secretos productivos).
-`scripts/tests/workflow-separation.test.mjs` protege esta separación.
+Los productivos de esta rama son idénticos a `main` salvo tres protecciones
+que **`main` todavía no tiene** [C] (2026-12-06, `origin/main` = `4f86624`):
+la condición `github.ref == 'refs/heads/main'` (el cron siempre usa la rama
+por defecto; impide ejecutar código de otra rama con secretos productivos),
+`environment: production` (F0 del P0) y un primer paso, anterior a descargar
+el código, que falla con error explícito si `NEXT_PUBLIC_SUPABASE_URL` no es
+exactamente `https://jfvvawackvodlvhrcndl.supabase.co` (también si está vacía
+o es staging) o si falta alguna credencial obligatoria; solo informa nombres.
+`TICKETMASTER_API_KEY` es opcional: si falta se emite un aviso y la fuente se
+omite como hasta ahora. Horarios, pasos funcionales, interruptor
+`vars.RADARRISAS_WRITE_ENABLED` y mecanismo de escritura no cambian.
+`scripts/tests/workflow-separation.test.mjs` protege esta separación y ejecuta
+el script de validación real con valores ficticios.
 
 ## Promoción a producción: BLOQUEADA [C]
 
@@ -578,12 +587,40 @@ reales ni C.3.
 ## P0 previos al lanzamiento
 
 - **Secretos productivos en un entorno `production` restringido a `main`.**
-  Hoy `NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_PUBLISHABLE_KEY` y
-  `SUPABASE_AUTOMATION_*` están a nivel de repositorio y solo los aísla la
-  condición `if` de los jobs; cualquier workflow nuevo en cualquier rama
-  podría referenciarlos. Trasladarlos a un entorno `production` con política
-  de rama `main` y ajustar `discover-events.yml` y `verify-commercial.yml`
-  (más su prueba). Registrado el 2026-12-05; no implementado ni autorizado.
+  Plan aprobado en general el 2026-12-06; autorizadas solo F0 y F1.
+  - **Hallazgo [C]:** `main` (`4f86624`) carece de la condición `main` y de
+    la validación del proyecto que sí tiene esta rama. Cualquier rama nueva
+    creada desde `main` (o un despacho manual sobre ella) ejecutaría los
+    workflows productivos con acceso a los secretos productivos. Se corrige
+    solo cuando el cambio de F0 llegue a `main` (F3, no autorizada).
+  - **F0 [C]** (local, rama `codex/fase2-p0`): cambio en los dos workflows
+    productivos y en su prueba descrito en «Workflows». Prueba de mutación:
+    con los workflows anteriores fallan 7 de las pruebas nuevas.
+  - **F1 [C]** (solo nombres y metadatos, sin valores): repositorio público
+    de usuario. Secretos de repositorio: `NEXT_PUBLIC_SUPABASE_URL`,
+    `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`,
+    `SUPABASE_AUTOMATION_EMAIL`, `SUPABASE_AUTOMATION_PASSWORD` (creados el
+    2026-11-26, sin actualizaciones). **`TICKETMASTER_API_KEY` no existe**:
+    Ticketmaster se omite en producción desde la activación. Variable de
+    repositorio: `RADARRISAS_WRITE_ENABLED`. Sin secretos de Dependabot; el
+    endpoint de secretos de organización no aplica (cuenta de usuario).
+    Entornos: solo `staging` y `staging-verifier`, ambos restringidos a
+    `codex/fase2-p0` y con secretos exclusivamente `STAGING_*`; no existe
+    `production`. Referencias en workflows de todas las ramas remotas: los
+    cinco secretos solo aparecen en `discover-events.yml` y
+    `verify-commercial.yml` de `main` y `codex/fase2-p0`;
+    `origin/rebranding-radarrisas` (ya contenida en `main`) solo referencia
+    `TICKETMASTER_API_KEY`, que no existe. Workflows registrados en GitHub:
+    los dos productivos, `staging-discover-events.yml` y
+    `verify-source-staging.yml`.
+  - **Criterio para F2–F6:** el entorno `production` no aísla nada mientras
+    los secretos originales sigan a nivel de repositorio; el P0 solo se cierra
+    tras borrarlos (F5) y demostrar con ejecuciones reales que los workflows
+    funcionan con el entorno. No se da por garantizada la ausencia de
+    interrupciones. Pendiente del propietario: confirmar si dispone del valor
+    original de `SUPABASE_AUTOMATION_PASSWORD` (sin rotación autorizada).
+  - Pendiente local: actionlint no está instalado en este equipo (descarga
+    no autorizada todavía).
 
 ## Próximos bloques (no autorizados todavía)
 

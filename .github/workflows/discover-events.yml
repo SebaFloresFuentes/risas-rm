@@ -28,6 +28,8 @@ jobs:
     name: Buscar funciones de comedia
     # Solo main: el cron siempre usa la rama por defecto; impide ejecutar código de otra rama con secretos productivos.
     if: github.ref == 'refs/heads/main'
+    # Secretos productivos solo en el entorno production, restringido a main.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -35,12 +37,31 @@ jobs:
       - name: Validar proyecto Supabase de producción
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.SUPABASE_AUTOMATION_PASSWORD }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
         run: |
-          # Falla cerrado si el secreto apunta a otro proyecto; vacío conserva el comportamiento previo.
-          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ "$NEXT_PUBLIC_SUPABASE_URL" != "https://jfvvawackvodlvhrcndl.supabase.co" ]; then
-            echo "Destino Supabase distinto del proyecto de producción esperado."
+          # Falla cerrado antes de descargar código: destino exacto de producción y
+          # credenciales obligatorias presentes. Solo se informan nombres, nunca valores.
+          if [ "${NEXT_PUBLIC_SUPABASE_URL:-}" != "https://jfvvawackvodlvhrcndl.supabase.co" ]; then
+            echo "::error::Destino Supabase ausente o distinto del proyecto de producción esperado."
             exit 1
           fi
+          missing=""
+          for name in NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_PUBLISHABLE_KEY SUPABASE_AUTOMATION_EMAIL SUPABASE_AUTOMATION_PASSWORD; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Faltan credenciales obligatorias:$missing"
+            exit 1
+          fi
+          # Fuente opcional: sin su clave, Ticketmaster se omite como hasta ahora.
+          if [ -z "${TICKETMASTER_API_KEY:-}" ]; then
+            echo "::warning::Fuente opcional sin credencial: TICKETMASTER_API_KEY (Ticketmaster se omitirá)."
+          fi
+          echo "Proyecto de producción y credenciales obligatorias presentes."
 
       - name: Descargar repositorio
         uses: actions/checkout@v4
