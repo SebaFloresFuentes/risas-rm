@@ -17,6 +17,8 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   2026-12-06, y F3 integrada: PR
   https://github.com/SebaFloresFuentes/risas-rm/pull/1 fusionado en `main`
   (`c38941b`). F4: ensayos manuales y autenticación local validados;
+  paso de comprobación de autenticación en ensayo propuesto en el PR
+  https://github.com/SebaFloresFuentes/risas-rm/pull/2 (abierto, sin merge);
   pendientes la autenticación efectiva desde GitHub Actions y la validación
   separada de los ciclos programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
@@ -791,19 +793,64 @@ reales ni C.3.
     `radarrisas_automation`; usuario = `radarrisas-production-automation-user-id`
     (en el token y en `/auth/v1/user`); sesión de prueba cerrada con
     `/auth/v1/logout?scope=local` (HTTP 204), sin afectar otras sesiones. Sin
-    llamadas a `/rest/v1` ni RPC; sin credenciales ni permisos modificados;
-    nada impreso ni guardado. Efecto solo en Auth (una sesión creada y
-    revocada).
-  - **F4, autenticación desde GitHub Actions: pendiente.** La prueba local
+    llamadas a `  - **F4, autenticación desde GitHub Actions: pendiente.** La prueba local
     demuestra que las credenciales del Llavero son válidas, **no** que los
     secretos cargados en el entorno `production` autentiquen dentro de un
-    job. Hasta las 14:35 UTC no ha corrido ningún ciclo programado desde el
-    merge (última programada: 10:17 UTC). Propuesta pendiente de
-    autorización: añadir a los dos workflows productivos, tras la
-    validación y antes de descargar el código, un paso que haga el mismo
-    inicio de sesión, compruebe rol y emisor y cierre la sesión con
-    `scope=local`; probarlo localmente, integrarlo con PR en `main` y
-    despachar un ensayo. Alternativa sin cambios: esperar al primer ciclo
+    job. No hubo ningún ciclo programado entre el merge y el push del PR #2
+    (comprobado a las 14:39 UTC; última programada: 10:17 UTC).
+  - **Paso de comprobación de autenticación [C] (2026-12-06, autorizado
+    hasta PR sin merge):** commit `da21dce` en `codex/fase2-p0` (workflows y
+    pruebas) y rama `fix/production-auth-check` (`4645bd5`, creada desde
+    `c38941b`, solo los dos workflows, idénticos byte a byte), PR
+    https://github.com/SebaFloresFuentes/risas-rm/pull/2 abierto **sin
+    merge**.
+    - Posición: tras «Validar proyecto Supabase de producción» y antes de
+      «Descargar repositorio», idéntico en ambos workflows (+53/−0 cada uno).
+    - Solo en ensayo: usa la misma expresión de escritura que
+      `automation:apply`; con escritura activada se omite sin llamadas. Así
+      la autenticación no se duplica.
+    - Con escritura, un fallo de autenticación ya es explícito [C]: los
+      scripts de aplicación terminan con código 1 y el job queda rojo; el
+      registro solo muestra el número de errores y el detalle («Supabase
+      Auth falló con HTTP …») va al artefacto.
+    - Comprueba: URL exacta de producción, emisor `<proyecto>/auth/v1`, rol
+      `radarrisas_automation`, `sub` igual a la variable de entorno
+      `RADARRISAS_AUTOMATION_USER_ID` y `/auth/v1/user`. Cierra solo su
+      sesión (`/auth/v1/logout?scope=local`); falla si no puede cerrarla.
+      No llama a `/rest/v1` ni a RPC, y no imprime contraseñas ni tokens.
+    - Pruebas (`workflow-separation.test.mjs`, `fetch` simulado):
+      - éxito;
+      - credenciales inválidas;
+      - rol incorrecto;
+      - emisor de staging;
+      - identidad distinta;
+      - fallo del cierre;
+      - variable o contraseña ausentes;
+      - URL de staging;
+      - modo escritura sin llamadas;
+      - igualdad entre workflows y orden de pasos.
+
+      Las mutaciones (sin cierre, sin rol, sin emisor, autenticación duplicada
+      en escritura) hacen fallar las pruebas.
+    - Validación: actionlint 1.7.12 sin errores en la rama de `main` y en
+      `codex/fase2-p0`; 180/180 pruebas, ESLint, `tsc` y build en
+      `codex/fase2-p0`.
+    - Cron, condiciones `main`, entorno, concurrencia, escritura y los cinco
+      secretos de repositorio sin cambios.
+    - El push no lanzó workflows de Actions. Vercel generó una Preview
+      protegida, no de producción.
+    - **Requisito antes de cualquier despacho tras el merge:** el
+      propietario debe crear la variable de entorno
+      `RADARRISAS_AUTOMATION_USER_ID` en `production` (UUID del usuario
+      técnico; disponible en el Llavero como
+      `radarrisas-production-automation-user-id`). Sin ella, el ensayo
+      falla cerrado.
+    - Respaldo Git previo: `~/RadarRisas-backups/git/20261206-113926/`.
+    - Pendiente de autorización:
+      - merge;
+      - la variable;
+      - un ensayo despachado que demuestre la autenticación desde Actions.
+char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     programado, que autentica pero escribe datos legítimos de la
     aplicación.
   - **Ciclos programados:** validación separada, pendiente.
