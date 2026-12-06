@@ -7,14 +7,14 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0 y F1).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0, F1 y F2).
 
 ## Punto de partida para la próxima sesión
 
 - Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo.
-  Trabajo en curso: P0 de secretos productivos, con F0 (cambio local) y F1
-  (inventario) hechas el 2026-12-06; F2–F6 sin autorizar (ver «P0 previos al
-  lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
+  Trabajo en curso: P0 de secretos productivos, con F0 (cambio local), F1
+  (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
+  2026-12-06; F3–F6 sin autorizar (ver «P0 previos al lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
   intacta en `4f86624`.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
@@ -634,6 +634,28 @@ reales ni C.3.
     en los 6 workflows. Integraciones shellcheck y pyflakes desactivadas por
     no estar instaladas (no se instalaron). 173/173 pruebas, ESLint,
     `tsc --noEmit`, build Webpack y `git diff --check` en verde.
+  - **F2 [C] (2026-12-06):** el propietario creó el entorno `production`
+    (solo rama `main`, 0 etiquetas, sin revisores, sin espera, sin bypass de
+    administradores; verificado por API) y cargó los cinco secretos con
+    `~/RadarRisas-backups/production/p0-f2/p0-f2-load-production-secrets.sh`
+    (14:06 UTC). El script falla cerrado, no muestra valores y los envía por
+    la entrada estándar sin salto final; se probó antes con dobles y valores
+    ficticios (caso normal y 10 casos de rechazo). Comprobaciones previas
+    superadas: URL constante de producción; `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+    tomada de `.env.local` (clave publicable) y `SUPABASE_PUBLISHABLE_KEY`
+    pegada desde el panel, ambas aceptadas por
+    `jfvvawackvodlvhrcndl/auth/v1/settings`; correo y contraseña del usuario
+    técnico desde las entradas `radarrisas-production-automation-*` del
+    Llavero, distintos de los de staging. La contraseña **no** se ha probado
+    contra Supabase: lo demostrará F4. Estado por API: 5 secretos en
+    `production`, 0 variables; los 5 secretos de repositorio siguen intactos
+    (2026-11-26), por lo que el entorno aún no aísla nada. Ningún workflow
+    ejecutado; `main` sin cambios.
+  - **Observación para F4 [C]:** los cron de GitHub llegan con grandes
+    retrasos u omisiones (descubrimiento programado a las 12:17 UTC ejecutado
+    entre las 01:53 y las 20:23; verificación comercial horaria solo unas 4–6
+    veces al día, todas en verde). La validación de F4 debe apoyarse en
+    despachos manuales sobre `main`, no en la puntualidad del cron.
 
 ## Próximos bloques (no autorizados todavía)
 
