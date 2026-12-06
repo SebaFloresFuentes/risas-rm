@@ -1,6 +1,7 @@
 
 import { readFile, writeFile, rename } from "node:fs/promises";
 import { load } from "cheerio";
+import { wooCommercePrimaryProductId } from "./lib/source-product-id.mjs";
 import { fetchPage } from "./lib/http-client.mjs";
 import { extractPrice } from "./lib/price-extractor.mjs";
 import { extractAvailability } from "./lib/availability-extractor.mjs";
@@ -246,6 +247,8 @@ for (const [index, url] of urls.entries()) {
     const event = {
       source: "Comedy Pass",
       sourceId: "comedypass",
+      // D5: ID del producto principal como evidencia; aún no es identidad de ingesta.
+      sourceProductId: wooCommercePrimaryProductId(html),
       sourceUrl: url,
       url,
       name: title || null,

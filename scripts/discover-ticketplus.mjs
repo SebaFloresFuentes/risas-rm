@@ -4,6 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { fetchPage } from "./lib/http-client.mjs";
 import { extractPrice } from "./lib/price-extractor.mjs";
 import { extractAvailability } from "./lib/availability-extractor.mjs";
+import { jsonLdProductId } from "./lib/source-product-id.mjs";
 
 const CATEGORY_URL =
   "https://ticketplus.cl/taxons/stand-up-y-shows";
@@ -193,6 +194,8 @@ for (const [index, url] of links.entries()) {
 
       const record = {
         source: "Ticketplus - Stand Up y Shows",
+        // D5: productID de la ficha como evidencia; aún no es identidad de ingesta.
+        sourceProductId: jsonLdProductId(detailHtml, url, { eventCount: structuredEvents.length }),
         sourceUrl: url,
         name,
         startDate,
