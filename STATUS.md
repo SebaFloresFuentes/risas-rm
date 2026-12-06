@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (etapa D: D1 validada en staging; D2–D7 y enriquecimiento por sugerencias en local, migración 202612070001 solo validada en PostgreSQL aislado; `main` en `3102229`; F4: comercial programado validado, descubrimiento programado pendiente).
+Última actualización: 2026-12-06 (bloque de cierre de la etapa D: A, C, D, E y la parte local de B hechos en local; migración 202612070001 con scripts de staging preparados y **no aplicada**; `main` en `3102229`; F4: ambos ciclos programados en verde en GitHub, falta la comprobación de base de datos del descubrimiento).
 
 ## Punto de partida para la próxima sesión
 
@@ -19,8 +19,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   (`c38941b`). F4: ensayos manuales, autenticación local y autenticación
   desde GitHub Actions (entorno `production`) validados. Para ello se
   fusionó el PR https://github.com/SebaFloresFuentes/risas-rm/pull/2 en
-  `main` (`7f0a485`). Pendiente: la validación separada de los ciclos
-  programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  `main` (`7f0a485`). Ciclos programados: `verify-commercial` validado;
+  `discover-events` en verde (47697487534, sobre `3102229`) a falta de que el
+  propietario ejecute `p0-f4-scheduled-check.mjs`. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
@@ -110,7 +111,9 @@ el script de validación real con valores ficticios.
 ## Promoción a producción: BLOQUEADA [C]
 
 `node scripts/check-production-promotion.mjs` (análisis estático local) informa
-52 objetos que el código de la rama necesita y que no existen en las
+72 objetos (52 antes del bloque de cierre de la etapa D; +20 por D5 y la
+interfaz de sugerencias, cuyas migraciones `202612070002` y `202612070001`
+no son productivas) que el código de la rama necesita y que no existen en las
 migraciones productivas declaradas en `supabase/production-migrations.json`:
 RPC de ingesta por identidad de origen e historial (`radarrisas_ingest_source_candidate_v1`,
 `radarrisas_classify_candidate_history_v1..v3`, `radarrisas_ingest_incomplete_candidate_v1`,
@@ -809,7 +812,9 @@ reales ni C.3.
     `radarrisas_automation`; usuario = `radarrisas-production-automation-user-id`
     (en el token y en `/auth/v1/user`); sesión de prueba cerrada con
     `/auth/v1/logout?scope=local` (HTTP 204), sin afectar otras sesiones. Sin
-    llamadas a `  - **F4, autenticación desde GitHub Actions: pendiente.** La prueba local
+    llamadas a `/rest/v1` ni a RPC.
+  - **F4, autenticación desde GitHub Actions (nota histórica; resuelta más
+    abajo):** La prueba local
     demuestra que las credenciales del Llavero son válidas, **no** que los
     secretos cargados en el entorno `production` autentiquen dentro de un
     job. No hubo ningún ciclo programado entre el merge y el push del PR #2
@@ -931,9 +936,6 @@ reales ni C.3.
         nombres, pero los del entorno prevalecen.
       - El aislamiento no es efectivo hasta borrar los de repositorio (F5,
         no autorizada).
-char un ensayo. Alternativa sin cambios: esperar al primer ciclo
-    programado, que autentica pero escribe datos legítimos de la
-    aplicación.
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Primer ciclo programado de `verify-commercial` sobre `7f0a485` [C]
@@ -959,8 +961,25 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
       (0700). Se conserva como referencia para separar las escrituras
       comerciales de las del primer descubrimiento programado: el próximo
       `p0-f4-scheduled-check.mjs` debe compararse contra este respaldo.
-    - **Pendiente:** el primer ciclo programado de `discover-events` sobre
-      `7f0a485` (a las 18:44Z y 18:56Z aún no había llegado).
+    - **Primer ciclo programado de `discover-events` tras F4 [C]
+      (2026-12-06):** ejecución `47697487534`, 20:24:52Z, en success, sobre
+      `3102229`. Entre `7f0a485` y `3102229` no cambian workflows, la
+      sincronización ni las migraciones (solo la app, `next.config` y
+      `scripts/import-caricatures.mjs` con su prueba, que no usan los
+      workflows) [C]. Todos los pasos en verde; «Modo escritura: la
+      autenticación la realiza el paso de aplicación»; candidatas listas 0,
+      por verificar 5, pendientes 0; aplicación en modo `write`: 13
+      planificadas, 13 completadas, 0 errores (actualizaciones comerciales y
+      observaciones). Artefacto `risas-rm-discovery-24`. Lo programado
+      `verify-commercial` 47690277462 (19:15Z) también corrió en verde sobre
+      `3102229`.
+    - **Pendiente (propietario):** ejecutar `p0-f4-scheduled-check.mjs`
+      contra el respaldo intermedio `p0-f4-sched-20261206T184341Z` para
+      validar en la base las escrituras del descubrimiento y de la
+      comprobación comercial de 19:15Z. Con eso F4 queda cerrada; F5 sigue
+      sin autorizar. El script de F5 aborta si `main` ≠ `7f0a485`: hay que
+      actualizar esa expectativa a `3102229` antes de cualquier ejecución
+      autorizada de F5.
   - **Ciclos programados (registro anterior).** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
     16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
@@ -1851,6 +1870,104 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
        actionlint. Push sin forzar `d5a0bcf..9b1c370`: sin ejecuciones,
        despliegues ni checks; `main` sigue en `3102229`. Sin despachos ni
        escrituras.
+   - **Bloque de cierre de la etapa D (autorizado el 2026-12-06) [C salvo
+     indicación]:** commits locales sin push `b7bc37a`, `a723d32`,
+     `f7eff66`, `6f6f089` y `8eb7269`. Sin despachos, push ni cambios en
+     producción. Plan de cierre: `docs/etapa-d-validacion-integral.md`.
+     - **A. Catálogo de recintos (`b7bc37a`):** `data/venue-catalogue.json`
+       (versión 2) con política de verificación automática
+       (`verifyCatalogueEntry`): dirección oficial, ubicación oficial con
+       referencia, dos referencias independientes o herencia editorial; una
+       ticketera nunca basta sola y ninguna fuente puede contradecir la
+       comuna. Ya no hace falta aprobar cada recinto. Verificados: Club San
+       Miguel, Palermo Teatro Bar (heredado; dirección por recomprobar),
+       Comedy Restobar, Casa Comedia, Gales 6030, **Happy People** (Rancagua
+       395, Providencia, cuenta oficial; variante 396 en prensa), **Ruta 78**
+       (Independencia 043, Puente Alto; «Independencia» es la calle, no la
+       comuna) y Santander Arena (alias Movistar Arena). Pendientes con
+       motivo: **Distrito 04** (dos sedes; la de comedia en San Ignacio de
+       Loyola 3199 sin confirmar), La Barra Perrucha Quilicura (direcciones
+       contradictorias), La Barra Perrucha Providencia (sin evidencia) y La
+       Cantera Restobeer (páginas ilegibles). La propuesta anterior queda
+       `superseded`.
+     - **B. Enriquecimiento por sugerencias:**
+       - Interfaz `/admin/suggestions` (`8eb7269`): lista de abiertas con
+         candidata, valor actual, procedencia, fuerza de identidad, ejecución
+         y fuente; aceptar o descartar individualmente o en bloque (máximo
+         50; aceptar en bloque exige confirmación); historial con
+         responsable, fecha y motivo. Cada sugerencia se resuelve en su
+         propia transacción de la RPC, que bloquea la candidata y marca como
+         superada la sugerencia si el campo cambió (el valor editorial se
+         conserva). Sin la migración, la página informa que no está
+         instalada. No hay revisión visual con sesión real (requiere
+         administrador sobre una base con la migración).
+       - Pipeline: `scripts/apply-candidate-suggestions.mjs`, **desactivado
+         por defecto** y fuera de los workflows. Solo envía con
+         `RADARRISAS_CANDIDATE_SUGGESTIONS=true`, escrituras habilitadas,
+         proyecto esperado explícito distinto de producción y
+         `RADARRISAS_CANDIDATE_SUGGESTIONS_MAX` entre 1 y 25; valida la forma
+         de cada carga antes de enviarla. Sin autorización de procesamiento
+         masivo no debe activarse.
+       - Staging: **migración no aplicada.** Scripts que fallan cerrado en
+         `~/RadarRisas-backups/staging/b1-scripts/` (0700): fase 1 de solo
+         lectura (comprobación de compatibilidad con el esquema real,
+         huella, `pg_dump` con SHA-256, restauración aislada sin red con
+         comparación de huellas, ensayo de migración + registro, ensayo
+         funcional revertido, rechazos y reversión compensatoria comparada
+         con la huella restaurada) y fase 2 (exige fase 1 correcta y staging
+         idéntico al respaldo; migración, registro y guardas en una
+         transacción: motor MANUAL, apagado y sin fuentes, allowlist vacía,
+         retención 013, permisos y RLS; después, verificación igual a la
+         copia, rechazos y huella solo aditiva). El SQL de ambas fases se
+         ensayó en PostgreSQL local sin red: guardas que revierten todo y
+         reversión que se niega si ya hay sugerencias. **Pendiente:** que el
+         propietario ejecute `b1-phase1.sh` y, si termina sin desviaciones,
+         `b1-phase2.sh`.
+     - **C. D5, transición a ID estables (`a723d32`):** migración
+       `202612070002_source_identity_transition.sql`, **solo local** y fuera
+       de `production-migrations.json`. Tabla inmutable de enlaces de
+       identidad (solo se puede revocar), con unicidad por función fechada y
+       por candidata y fuente. La RPC v2 enlaza una candidata histórica solo
+       con clave antigua exacta, misma URL, fecha y hora, mismo proveedor y
+       sin otra identidad. Si no, la retiene para revisión con motivo, sin
+       duplicar, reactivar ni modificar candidatas. Pruebas SQL y tres
+       escenarios de concurrencia en PostgreSQL aislado, idempotencia y
+       reaplicación rechazada. Integración en el plan y la aplicación tras
+       `RADARRISAS_SOURCE_ID_TRANSITION` (apagada). Con D5 y la interfaz
+       de sugerencias de B, el comprobador de promoción pasa de 52 a **72**
+       bloqueos. Es lo esperado: ninguna de las dos migraciones es
+       productiva.
+     - **D. D7, corroboración (`f7eff66`):** regla
+       `cross-source-corroboration.mjs` tras
+       `RADARRISAS_CROSS_SOURCE_CORROBORATION` (apagada). Exige la misma
+       función (recinto del catálogo, fecha y hora), dos fuentes competentes
+       y publicadores distintos con fecha explícita, elenco completo idéntico
+       con nombres de dos o más palabras y ninguna contradicción (otro
+       elenco, intérpretes estructurados distintos u otra hora para la misma
+       ficha). Las funciones simultáneas exigen una ficha de compra común.
+       Feed real: 3 confirmadas, entre ellas **Mey Zamora** (11-12 22:30,
+       Club San Miguel + Ticketéalo, con apoyo de Comedy Pass de año
+       inferido). Confirma el intérprete, no la fecha: el año inferido sigue
+       siendo inferido. Don Carter (simultánea sin ficha común) no se
+       confirma.
+     - **E. D6, Atrápalo y Passline (`6f6f089`):** `http-client` clasifica
+       los desafíos (Cloudflare, «Client Challenge» de Atrápalo, 401/403)
+       como `access_restricted`, sin reintentos ni evasión. **Passline**
+       queda deshabilitada (desafío en todas las páginas y en el sitemap).
+       **Atrápalo** solo aporta pistas de cobertura (`coverage_lead`, nunca
+       candidatas): 28 pistas, 8 de comedia, 5 sin cubrir por las fuentes
+       actuales (funciones recurrentes de Happy People y un ciclo de
+       improvisación). Ninguna fuente nueva queda autorizada para publicar.
+     - **F. Seguridad y estado:** `main` pasó de `7f0a485` a `2ac2712`
+       (caricaturas, del propietario) y a `3102229` (merge del PR #4); solo
+       cambian la app, `next.config` (imágenes) y un script de importación
+       no usado por los workflows. F4: ver «P0 previos al lanzamiento».
+       Se mantienen la regla permanente de inferencia de año y la retención
+       temporal de la publicación automática con año inferido
+       (`202612010013`), que las guardas de B1 comprueban.
+     - Validación: 274/274 pruebas (incluida `workflow-separation`), ESLint,
+       `tsc` y build Webpack. Sin cambios en workflows, por lo que no se
+       necesitó `actionlint`.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de
