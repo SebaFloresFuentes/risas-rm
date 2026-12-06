@@ -147,7 +147,8 @@ conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
 3. Push únicamente de `codex/fase2-p0`; confirmar después que Vercel no creó
    ningún despliegue.
 
-**R3 — Ejecución A (crea la candidata; motor apagado).** Ejecutar
+**R3 — Ejecución A (crea la candidata; motor apagado).** ⛔ Bloqueada el
+2026-12-05: el despacho no es posible (ver «Intento de R3»). Ejecutar
 `staging-discover-events.yml` en `codex/fase2-p0` con `c2_synthetic_run=true`
 y `write_enabled=false`. Esperado: una fuente sintética en el manifiesto, una
 candidata `pending` exacta, una observación registrada y asociada.
@@ -269,6 +270,27 @@ recomienda moverlos a un entorno `production` con política de rama `main`.
 Antecedente: el 29-11 Codex ejecutó manualmente los workflows de producción
 sobre esta rama (antes de la condición `main`).
 
+### Intento de R3 (2026-12-05) [C] — bloqueado antes de cualquier escritura
+
+- Comprobación previa (solo lectura, `verify-full`; evidencia en
+  `~/RadarRisas-backups/staging/r3-20261205-220020/`): 47 migraciones hasta
+  014; MANUAL, apagado, `{}`, revisión 50; allowlist vacía; 013 vigente;
+  andamiaje 5/5 y guardia activa; sin filas de la fixture; privilegios
+  correctos. Conteos: 240 candidatas (204 `pending`, 36 `approved`), 39
+  eventos (16 visibles), 238 observaciones, 85 asociaciones, 29
+  verificaciones, 28 decisiones, 0 reclamaciones. Huella completa idéntica al
+  estado final de R1.
+- `gh workflow run staging-discover-events.yml --ref codex/fase2-p0` →
+  `HTTP 404: workflow … not found on the default branch`. GitHub solo permite
+  despachar (API e interfaz) workflows registrados, es decir, presentes en
+  `main` o activados alguna vez por un evento como `push`. Ese archivo nunca
+  se activó ni existe en `main`: el repositorio solo tiene registrados
+  `discover-events`, `verify-commercial` y `verify-source-staging` (este
+  último se registró por su disparador `push`, con una ejecución del 01-12).
+- Resultado: ninguna ejecución, despliegue ni escritura; staging sin cambios.
+  Se requiere una decisión del propietario para registrar el workflow
+  (opciones en el informe de R3); ninguna está autorizada.
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -291,12 +313,22 @@ sobre esta rama (antes de la condición `main`).
   Node 20 (producción usa `@v4`), evaluar protección de contraseñas filtradas,
   consolidar políticas de actualización de candidatos.
 
+## P0 previos al lanzamiento
+
+- **Secretos productivos en un entorno `production` restringido a `main`.**
+  Hoy `NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_PUBLISHABLE_KEY` y
+  `SUPABASE_AUTOMATION_*` están a nivel de repositorio y solo los aísla la
+  condición `if` de los jobs; cualquier workflow nuevo en cualquier rama
+  podría referenciarlos. Trasladarlos a un entorno `production` con política
+  de rama `main` y ajustar `discover-events.yml` y `verify-commercial.yml`
+  (más su prueba). Registrado el 2026-12-05; no implementado ni autorizado.
+
 ## Próximos bloques (no autorizados todavía)
 
 1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
    autorización.
-   Mejora recomendada: secretos productivos en un entorno `production`
-   restringido a `main` (ver «Resultado de R2»).
+   R3 bloqueada: el workflow de staging no es despachable (ver «Intento
+   de R3»). Secretos productivos: ver «P0 previos al lanzamiento».
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
