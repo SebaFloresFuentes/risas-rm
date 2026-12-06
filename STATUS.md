@@ -920,8 +920,9 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     aplicación.
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
-  - **Ciclos programados: pendiente.** A las 14:51Z no había corrido
-    ninguno desde los ensayos; no se espera ni se consulta en bucle.
+  - **Ciclos programados: pendiente.** A las 14:51Z y a las 15:31Z no
+    había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
       - `verify-commercial` está configurado para unas 32 ejecuciones al día
@@ -1020,6 +1021,24 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
      - repositorio: los cinco del 2026-11-26, intactos hasta F5;
      - ningún workflow lanzado ni ping enviado; el `main` actual aún no los
        usa.
+   - **Monitores de staging [I]:** el propietario los configuró para ignorar
+     pings mientras estén pausados y reanudarse solo de forma manual.
+   - **URL expuesta [I]:** la URL de Staging Discovery quedó visible en una
+     captura. Procedimiento preparado, **no ejecutado**: script
+     `~/RadarRisas-backups/c3-scripts/c3-rotate-staging-discovery-ping.sh`
+     (SHA-256 `8ee671b2…`).
+     1. En Healthchecks, crear un monitor nuevo que la sustituya: 24 h + 2 h,
+        pausado y con reanudación manual.
+     2. Ejecutar el script. Pide en entrada oculta la URL antigua (solo para
+        compararlas) y la nueva; valida que la nueva tenga el formato
+        correcto y sea distinta; actualiza solo
+        `STAGING_HEALTHCHECKS_DISCOVERY_PING_URL`; y verifica que solo
+        cambió ese secreto, que `production` y el repositorio siguen
+        intactos y que no se envió ningún ping.
+     3. Borrar el monitor antiguo en Healthchecks, lo que invalida la URL
+        expuesta.
+
+     Probado con `gh` simulado en seis escenarios.
    - **M1 [C]:** paso final «Publicar resumen de la ejecución» en los dos
      workflows productivos, con evento, modo, estado del job y conteos de
      cada artefacto. Sin datos de eventos ni secretos, porque el repositorio
@@ -1063,8 +1082,22 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
      dos secretos de Healthchecks y aborta ante cualquier otro no
      clasificado (SHA-256 `309dd5e8…`), con siete escenarios simulados. El
      script de F4 no depende de los secretos.
-   - **Promoción a `main`:** rama propia desde `main` con los dos workflows,
-     el componente y el módulo; requiere autorización.
+   - **Rama de promoción local [C]:** `feat/c3-monitoring` (`4017ac3`),
+     creada desde `main` (`7f0a485`) en un worktree local. **Sin push.**
+     - Contiene 7 archivos (+413/−2), idénticos a `codex/fase2-p0`: los dos
+       workflows, el módulo, el componente, una línea de importación más el
+       componente en `app/admin/page.tsx` de `main`, y dos pruebas. La de
+       monitorización omite los workflows de staging cuando no existen.
+     - Validación: actionlint sin errores, 26/26 pruebas, ESLint, `tsc` y
+       build. El build usa valores públicos ficticios apuntando a
+       `127.0.0.1`, sin `.env.local`.
+     - El componente usa `select` literales:
+       `check-production-promotion.mjs` no informa ningún hallazgo de C.3.
+       El resultado global sigue BLOQUEADO por la rama de desarrollo, no por
+       C.3.
+     - Push, PR y merge requieren autorización. Si se integra antes de F5,
+       el script de F5 necesita `RADARRISAS_EXPECTED_MAIN` con el nuevo
+       commit.
    - **Diferido hasta después del lanzamiento:** tabla `automation_runs`
      con RPC, historial en el panel y sustituir el cron de GitHub.
 
