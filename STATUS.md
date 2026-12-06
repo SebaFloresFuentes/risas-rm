@@ -1841,6 +1841,16 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
        explícito) de segmentos derivados (`title_segment_rule`).
      - Validación: 252/252 pruebas, ESLint, `tsc`, build Webpack y diff
        check.
+     - Push autorizado (2026-12-06, 19:4xZ) [C]: respaldo
+       `~/RadarRisas-backups/git/20261206-164141/codex-fase2-p0.bundle`;
+       revisión del diff (sin secretos, correos, referencias de proyectos,
+       workflows, `vercel.json` ni manifiesto productivo); comprobador de
+       promoción con el mismo resultado que la rama remota previa (52
+       bloqueos heredados, ninguna RPC o tabla nueva en la superficie
+       productiva); exportación limpia con pruebas, lint, `tsc`, build y
+       actionlint. Push sin forzar `d5a0bcf..9b1c370`: sin ejecuciones,
+       despliegues ni checks; `main` sigue en `3102229`. Sin despachos ni
+       escrituras.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de
