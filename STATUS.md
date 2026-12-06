@@ -1008,7 +1008,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
      Los carga el propietario con
      `~/RadarRisas-backups/c3-scripts/c3-load-healthchecks-secrets.sh`
-     (SHA-256 `861d18fe…`). El script usa entrada oculta, valida
+     (SHA-256 `96986393…`). El script usa entrada oculta, valida
      `https://hc-ping.com/…`, exige URL distintas, no envía pings y comprueba
      que los cinco secretos productivos conservan sus fechas.
    - **M1 [C]:** paso final «Publicar resumen de la ejecución» en los dos
