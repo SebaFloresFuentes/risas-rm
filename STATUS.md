@@ -1100,7 +1100,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        comercial queda validado solo localmente hasta el primer ciclo
        productivo tras la promoción.
      - **V0:** validación local completa y push sin forzar de
-       `codex/fase2-p0`, que lleva 18 commits locales. El push solo registra
+       `codex/fase2-p0` (19 commits locales al registrarlo). El push solo registra
        el workflow (jobs omitidos) y genera una Preview protegida; no toca
        `main`.
      - **V1:** despacho de `staging-discover-events.yml` en
