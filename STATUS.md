@@ -1301,6 +1301,14 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
            generara aviso (comportamiento no documentado); (5) el canal
            desactivado por rebote o baja (poco probable: el de prueba
            llegó).
+       - **A4 — integridad [C]:** manifiesto posterior del propietario
+         contra `c3-v1-20261206-142118`: huella completa (183 objetos) y
+         estado **idénticos**, ninguna escritura en staging; motor MANUAL,
+         `enabled=false`, sin fuentes, revisión 54 (candidatas 241,
+         pendientes 204, eventos 40, observaciones 240).
+       - **A4 — monitor [pendiente de confirmación, I]:** restaurar 24 h +
+         2 h y dejarlo pausado, ignorando pings, con reanudación solo
+         manual; y si llegó correo de recuperación al restaurar.
        - **Limitaciones pendientes:** la alerta por correo ante ausencia
          de señal **no está validada**; la recuperación tampoco.
    - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
