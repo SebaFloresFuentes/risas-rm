@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { candidateMetrics, compareMetrics } from './lib/candidate-metrics.mjs';
+import { compareSourceCoverage } from './lib/source-coverage.mjs';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -17,6 +18,7 @@ if (dirs.length < 1 || dirs.length > 2) {
   process.exit(2);
 }
 
+const manifests = [];
 async function load(dir) {
   const base = resolve(dir);
   const read = async (name, required = false) => {
@@ -27,6 +29,7 @@ async function load(dir) {
     }
     return JSON.parse(await readFile(path, 'utf8'));
   };
+  manifests.push(await read('discovery-source-manifest.json'));
   return candidateMetrics({
     normalized: await read('normalized-candidates.json', true),
     observations: await read('event-evidence-observations.json'),
@@ -50,10 +53,12 @@ try {
   } else {
     const second = await load(dirs[1]);
     const diff = compareMetrics(first, second);
-    if (json) console.log(JSON.stringify({ before: first, after: second, diff }, null, 2));
+    const coverage = manifests[0] && manifests[1] ? compareSourceCoverage(manifests[0], manifests[1]) : null;
+    if (json) console.log(JSON.stringify({ before: first, after: second, diff, coverage }, null, 2));
     else {
       console.log('\n=== RADARRISAS — COMPARACIÓN DE MÉTRICAS (solo lectura) ===\n');
       console.table(diff);
+      if (coverage) console.log(`Cobertura por fuente: ${coverage.status}${coverage.alerts.length ? ` ${JSON.stringify(coverage.alerts)}` : ''}`);
     }
   }
 } catch (error) {
