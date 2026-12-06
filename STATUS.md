@@ -33,7 +33,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] Motor **cerrado por parada de emergencia del propietario** (2026-12-05 22:41, antes de despachar R5): MANUAL, apagado, `{}`, revisión 52. Allowlist con la candidata sintética `5e16d30a-a148-4222-bf11-5c41a107245e` (`pending`, sin evento). Guardias B.3/C.2 y 013 activas. R4 había dejado HYBRID solo para `Club San Miguel` (revisión 51). R3 completada: observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
+| Staging `stckxqupsgcaifpwpshv` | [C] **R5 completada (2026-12-05): primera publicación automática integral.** Evento sintético `eef79081-f377-449d-9b82-249ecccea847` publicado y visible (2027-12-20 20:00, `PRUEBA SINTETICA NO PUBLICAR`); decisión `published` auditada. **Motor ACTIVO en HYBRID solo para `Club San Miguel` (revisión 53)**; allowlist = fixture (ya aprobada). Guardias B.3/C.2 y 013 activas; ninguna candidata real publicable. Cierre (ocultar el evento, parada, `remove`) en R7. R3 completada: observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
@@ -165,7 +165,7 @@ ejecución.
 2. Mediante `radarrisas_admin_update_config_v1` (o `/admin/control`):
    HYBRID, activado, única fuente `Club San Miguel`.
 
-**R5 — Ejecución B.** Nuevo despacho con `c2_synthetic_run=true` y aprobación
+**R5 — Ejecución B.** ✅ Completada el 2026-12-05 (ver «Resultado de R5»). Nuevo despacho con `c2_synthetic_run=true` y aprobación
 de `staging-verifier`. Esperado: ingesta `existing_candidate` (sin tocar los
 campos editoriales), observación nueva asociada a la misma candidata,
 reclamación `claimed`, verificación `verified` (sin atestación de año),
@@ -422,6 +422,44 @@ Sin ejecuciones de workflows en espera, en cola ni en curso.
   (revisión esperada 52 → 53) mediante la RPC auditada, previa decisión del
   propietario.
 
+### Resultado de R5 (2026-12-05) [C]
+
+Evidencia: `~/RadarRisas-backups/staging/r5-20261205-224254/` (estados `pre`,
+`mid` antes de la aprobación, `post1` y `post`; artefactos de descubrimiento y
+del verificador).
+
+- Reactivación tras la parada: `r5-check.sh enable` (propietario) →
+  `radarrisas_admin_update_config_v1(52,…)` = revisión 53, HYBRID,
+  `{"Club San Miguel": true}`; guardias repetidas con el motor activo (aprobación
+  y alta reales rechazadas, edición de evento visible rechazada, 013 presente).
+  Sin ejecuciones concurrentes.
+- Ejecución `47594758467` (n.º 4) sobre `4acf195` (`codex/fase2-p0`,
+  `workflow_dispatch`, `c2_synthetic_run=true`); ejecución del pipeline
+  `77de119d-7cd1-4460-b4c9-1ea1c5e5455f`.
+- Descubrimiento: una sola fuente; reingesta idempotente
+  (`existing_candidate`, historia `same_source_record`, 0 errores; fila de la
+  candidata idéntica, campos editoriales intactos); observación nueva
+  `174a6c90-279f-4acc-bcaf-68c7070c2e93` (fecha `confirmed`) asociada a
+  `5e16d30a-…` (`same_source_record`).
+- Aprobación de `staging-verifier` por el propietario (`SebaFloresFuentes`).
+  Job verificador correcto: reclamación persistente (ejecución, observación),
+  verificación independiente `8a2cf16b-415f-4f37-94db-8f518c088e84`
+  `verified` contra `https://radarrisas-c2-synthetic.vercel.app/valid.json`
+  (ejecución de verificación `0aa1fe34-…`, caduca a las 24 h), evaluación por
+  el motor transaccional existente y decisión
+  `cc2a4991-16fe-4203-877e-8dd4ee4ab7a6`: HYBRID, revisión 53, `published`,
+  sin motivos, `event_id` = `eef79081-…`. Sin forzar elegibilidad ni
+  evidencias.
+- Base de datos tras la ejecución: +1 evento (40; visibles 17), +1 decisión
+  (29), +1 verificación (30), +1 enlace de compra verificado (29), 1
+  reclamación; candidata sintética `approved` con `published_event_id`;
+  ninguna función fechada duplicada. Candidatas reales (240,
+  `e888a3a4…`) y los 39 eventos preexistentes (`62230d5c…`, huella que
+  excluye el evento sintético) idénticos. Sin cambios entre dos comprobaciones
+  posteriores. `main` intacta; 0 ejecuciones en espera o en curso.
+- Pendiente: R6 (reintento del job verificador en otro runner sin
+  checkpoint: `already_claimed`, 0 decisiones nuevas) y R7 (cierre).
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -458,8 +496,8 @@ Sin ejecuciones de workflows en espera, en cola ni en curso.
 
 1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
    autorización.
-   R1–R4 completadas; motor cerrado por parada de emergencia antes de R5;
-   R5–R7 pendientes. Secretos productivos: ver «P0 previos al lanzamiento».
+   R1–R5 completadas (primera publicación automática sintética; motor
+   activo en HYBRID acotado); R6–R7 pendientes de autorización. Secretos productivos: ver «P0 previos al lanzamiento».
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
