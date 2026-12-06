@@ -13,6 +13,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 
 - [C] Rama de trabajo `codex/fase2-p0`; rama por defecto del remoto: `main`
   (`4f86624`, igual en local y remoto).
+- [C] R2 (2026-12-05): push fast-forward sin force de `codex/fase2-p0`
+  `7086ca3..b377357` (48 commits); el remoto coincide con el local. `main`
+  remota intacta en `4f86624`. Sin PR ni merge.
 - [C] Antes de este bloque: HEAD `addf87f` (posterior al `65fbfc7` del último
   informe de Codex), 41 commits sin push respecto de `origin/codex/fase2-p0`
   (`7086ca3`) y 76 por delante de `main`.
@@ -90,7 +93,7 @@ Ninguna migración de la rama se asume aplicable a producción.
 | Cadena local integral | [C] PostgreSQL aislado: candidata con la forma real (ingesta incompleta, clasificación v3), paso editorial R4, verificador de producción en modo sintético contra HTTPS real, publicación única, reejecución y runner nuevo idempotentes, reversión idéntica por hash y ACL. **No sustituye la ejecución en staging (R1–R7)** |
 | Workflow → Supabase staging → motor → auditoría | Pendiente de R1–R7 (no autorizadas) |
 | Año inferido | Bloqueado por `202612010013`; retenido en HYBRID y EXTENDED en ambas RPC [C] |
-| Vercel | [C] `vercel.json` desactiva despliegues de `codex/fase2-p0` desde `11397d3` (también en el remoto); [I] efectividad pendiente de comprobar en el panel (R2) |
+| Vercel | [C] `vercel.json` (`git.deploymentEnabled`) desactiva despliegues de `codex/fase2-p0`; efectivo: 0 despliegues de la rama en la API de Vercel antes y después del push de R2 |
 
 ### Hallazgos del bloque 2 [C]
 
@@ -132,7 +135,7 @@ conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
    014 sin `EXECUTE` para `anon`, `authenticated` ni `radarrisas_automation`,
    y rechazo anónimo de las RPC administrativas.
 
-**R2 — Vercel, entornos y push.**
+**R2 — Vercel, entornos y push.** ✅ Completada el 2026-12-05 (ver «Resultado de R2»).
 1. Comprobar en el panel de Vercel (lectura) que no existe ningún despliegue
    de `codex/fase2-p0` posterior a `11397d3`. Si existiera, el propietario
    añade un *Ignored Build Step* limitado a la rama
@@ -225,6 +228,47 @@ y respaldo en `~/RadarRisas-backups/staging/r1-20261205-212314/` (0700/0600).
 - Estado final: MANUAL, apagado, `{}`, revisión 50; allowlist vacía; 0
   reclamaciones. Nada publicado; R2–R7 no ejecutadas.
 
+### Resultado de R2 (2026-12-05) [C]
+
+Comprobaciones previas (solo lectura; ningún valor de secreto leído):
+- Repositorio local limpio; respaldo Git `~/RadarRisas-backups/git/20261205-214623/`
+  verificado con HEAD `b377357`. El diff pendiente de subir (118 archivos) no
+  contiene nombres de archivo sensibles ni patrones de secretos.
+- Vercel (proyecto `risas-rm`): `vercel.json` de `b377357` mantiene
+  `git.deploymentEnabled {"codex/fase2-p0": false}`; la API no registra ningún
+  despliegue de la rama (sí de otras ramas, p. ej. `rebranding-radarrisas`),
+  pese a los pushes anteriores de Codex con ese archivo → bloqueo efectivo; no
+  se necesitó Ignored Build Step ni ningún cambio en Vercel.
+- Entornos de GitHub: `staging` (rama `codex/fase2-p0`, sin revisores) y
+  `staging-verifier` (rama `codex/fase2-p0`, revisor obligatorio del
+  propietario, sin bypass de administradores) solo contienen secretos
+  `STAGING_*`. Permisos por defecto de Actions: lectura; Actions no puede
+  aprobar PR.
+- Workflows: `discover-events.yml` y `verify-commercial.yml` (producción) solo
+  se activan por `schedule`/`workflow_dispatch` y su único job exige
+  `github.ref == 'refs/heads/main'`, así que ninguna ejecución desde la rama
+  de staging alcanza sus pasos con secretos productivos. Los workflows de
+  staging solo referencian secretos `STAGING_*`. El único con disparador
+  `push` (`verify-source-staging.yml`) filtra por su propia ruta, que no
+  cambia en este push. `workflow-separation` y pruebas de workflows: 18/18.
+
+Posteriores al push:
+- `origin/codex/fase2-p0` = `b3773579f5b9…` = HEAD local; `main` remota sigue
+  en `4f86624`.
+- 0 ejecuciones de GitHub Actions para `b377357` (las últimas ejecuciones son
+  las programadas de `main`); 0 check runs; ningún despliegue nuevo de GitHub
+  Environments.
+- 0 despliegues de Vercel para la rama; el último de producción sigue siendo
+  `4f86624`.
+
+Riesgo residual (no corregido; requiere autorización): los secretos
+productivos están a nivel de repositorio, no en un entorno `production`
+restringido a `main`. Hoy los aísla solo la condición `if` de los jobs, y
+cualquier workflow nuevo en cualquier rama podría referenciarlos. Se
+recomienda moverlos a un entorno `production` con política de rama `main`.
+Antecedente: el 29-11 Codex ejecutó manualmente los workflows de producción
+sobre esta rama (antes de la condición `main`).
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -249,8 +293,10 @@ y respaldo en `~/RadarRisas-backups/staging/r1-20261205-212314/` (0700/0600).
 
 ## Próximos bloques (no autorizados todavía)
 
-1. Cierre de C.2 en staging: ejecución de R1–R7 (código y pruebas locales
-   listos en el bloque 2).
+1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
+   autorización.
+   Mejora recomendada: secretos productivos en un entorno `production`
+   restringido a `main` (ver «Resultado de R2»).
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
