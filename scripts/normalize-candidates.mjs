@@ -9,6 +9,7 @@ import { C2_EDITORIAL_MARKER, c2SyntheticMode, isExactC2Event } from "./lib/c2-s
 import { confirmedPerformerRegistry, identifyPerformers } from "./lib/performer-identification.mjs";
 import { VENUES } from "./lib/evidence-assessment.mjs";
 import { applyVenueCatalogue, communesMentioned } from "./lib/venue-catalogue.mjs";
+import { identifyShow } from "./lib/show-title.mjs";
 
 const c2Synthetic = c2SyntheticMode();
 
@@ -179,13 +180,14 @@ function normalizeTime(value) {
   return `${match[1].padStart(2, "0")}:${match[2]}`;
 }
 
-function detectShow(event) {
-  if (clean(event.show)) {
-    return clean(event.show);
-  }
+// D2: título del espectáculo con procedencia; sin regla segura se mantiene
+// el nombre provisional, que requiere revisión editorial.
+function detectShow(showMatch) {
+  return showMatch.show ?? "Stand-up comedy";
+}
 
-  // Nombre provisional: requiere revisión editorial.
-  return "Stand-up comedy";
+function showNote(showMatch) {
+  return showMatch.provenance ? `; espectáculo según ${showMatch.provenance}: ${showMatch.show}` : "";
 }
 
 const today = todayChile();
@@ -204,6 +206,7 @@ for (const event of feed.events) {
   if (event.auditStatus === 'possible_duplicate') issues.push('possible_duplicate');
 
   const identification = identifyPerformers(event, performerContext);
+  const showMatch = identifyShow(event, identification, performerContext);
   const comedian = identification.status === "confirmed" ? identification.names.join(" + ") : null;
   // D4: un recinto del catálogo editorial verificado aporta comuna y región
   // con procedencia; una comuna contradictoria queda sin confirmar.
@@ -242,7 +245,7 @@ for (const event of feed.events) {
 
   const candidate = {
     comedian,
-    show: detectShow(event),
+    show: detectShow(showMatch),
     event_date: date,
     event_time: time,
     venue,
@@ -261,13 +264,13 @@ for (const event of feed.events) {
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
     // The staging fixture carries its marker first so the database guards can
     // recognise it; only the exact fixture in explicit synthetic mode.
-    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}${venueNote(venueMatch)}`
+    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}${showNote(showMatch)}${venueNote(venueMatch)}`
   };
 
   if (issues.length) {
     needsVerification.push({
       ...candidate,
-      show: clean(event.show) || null,
+      show: showMatch.show,
       original_title: clean(event.name),
       region_status: event.region,
       issues: [...new Set(issues)]
