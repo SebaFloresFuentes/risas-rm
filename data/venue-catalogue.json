@@ -1,0 +1,389 @@
+{
+  "version": 2,
+  "policy": {
+    "summary": "Catálogo de recintos verificados. Crece por commit revisado que cumpla esta política; no requiere aprobación individual del propietario por recinto, pero nunca lo modifica la automatización. La validación (scripts/lib/venue-catalogue.mjs, verifyCatalogueEntry) la exige en las pruebas.",
+    "bases": {
+      "official_address": "Una fuente oficial del recinto (sitio propio o cuenta oficial) publica calle, número y comuna.",
+      "official_location_plus_reference": "Una fuente oficial confirma identidad y ubicación sin número, y una referencia independiente (enciclopedia, prensa, directorio) publica calle, número y comuna compatibles.",
+      "independent_references": "Dos referencias independientes, ninguna de boletería, publican la misma calle, número y comuna.",
+      "inherited_editorial": "Solo para recintos que ya estaban en el catálogo editorial antes de esta política; se conservan sin ampliarse y deben recontrastarse."
+    },
+    "rules": [
+      "Las boleterías cuyas funciones se clasifican con el catálogo no bastan por sí solas: se registran como observaciones.",
+      "Toda evidencia que nombre comuna debe coincidir con la del recinto; una contradicción deja el recinto pendiente.",
+      "Una variante de número publicada por terceros se conserva en addressVariants con su motivo; el número de la fuente oficial prevalece.",
+      "Sedes distintas con el mismo nombre no comparten alias: si no se distingue la sede, el recinto queda pendiente.",
+      "Santiago como ciudad no es comuna; solo «Santiago Centro» o evidencia explícita la confirman."
+    ]
+  },
+  "entries": [
+    {
+      "id": "club-san-miguel",
+      "name": "Club San Miguel",
+      "aliases": [
+        "Club San Miguel",
+        "Club de San Miguel",
+        "El Club San Miguel"
+      ],
+      "address": "Llano Subercaseaux 3597",
+      "commune": "San Miguel",
+      "region": "rm",
+      "official": "https://www.elclubsanmiguel.com/shows/",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.elclubsanmiguel.com/",
+          "states": {
+            "address": "Llano Subercaseaux 3597",
+            "commune": "San Miguel"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://www.ticketealo.cl/",
+          "states": {
+            "commune": "San Miguel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "palermo-teatro-bar",
+      "name": "Palermo Teatro Bar",
+      "aliases": [
+        "Palermo Teatro Bar"
+      ],
+      "address": "José Manuel Infante 1414",
+      "commune": "Providencia",
+      "region": "rm",
+      "official": "https://www.palermoteatrobar.cl/",
+      "basis": "inherited_editorial",
+      "verifiedAt": "2026-12-06",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.palermoteatrobar.cl/",
+          "states": {
+            "location": "Cartelera propia «Palermo Teatro Bar»"
+          }
+        }
+      ],
+      "inheritedFrom": "VENUES de scripts/lib/evidence-assessment.mjs (catálogo editorial previo a D4)",
+      "notes": "Entrada heredada del catálogo editorial previo. La portada oficial (2026-12-06) confirma el recinto y su cartelera, pero no publica dirección: la dirección heredada queda pendiente de recontraste."
+    },
+    {
+      "id": "comedy-restobar",
+      "name": "Comedy Restobar",
+      "aliases": [
+        "Comedy Restobar"
+      ],
+      "address": "Seminario 614",
+      "commune": "Providencia",
+      "region": "rm",
+      "official": "https://www.comedy.cl/",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.comedy.cl/",
+          "states": {
+            "address": "Seminario 614",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://comedypass.online/",
+          "states": {
+            "address": "Seminario 614",
+            "commune": "Providencia"
+          }
+        }
+      ]
+    },
+    {
+      "id": "casa-comedia",
+      "name": "Casa Comedia",
+      "aliases": [
+        "Casa Comedia"
+      ],
+      "address": "Constitución 97",
+      "commune": "Providencia",
+      "region": "rm",
+      "official": "https://www.casacomedia.cl/",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "notes": "El bloque de dirección del sitio oficial escribe «Contitución 97»; sus términos y la prensa escriben «Constitución 97». Un local anterior con el mismo nombre estuvo en Antonia López de Bello 0125: no es alias.",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.casacomedia.cl/",
+          "states": {
+            "address": "Constitución 97",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://www.latercera.com/culto/noticia/casa-comedia-abre-un-nuevo-espacio-para-el-humor-en-el-barrio-bellavista/",
+          "states": {
+            "address": "Constitución 97",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://www.puntoticket.com/evento/una-noche-en-casa-comedia",
+          "states": {
+            "commune": "Providencia"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gales-6030-restobar",
+      "name": "Gales 6030 Restobar",
+      "aliases": [
+        "Gales 6030 Restobar",
+        "Gales 6030"
+      ],
+      "address": "Príncipe de Gales 6030",
+      "commune": "La Reina",
+      "region": "rm",
+      "official": "https://centrolareina.cl/",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "notes": "Restobar del Centro La Reina; su sitio oficial publica «Av. Príncipe de Gales 6030, La Reina».",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://centrolareina.cl/contacto/",
+          "states": {
+            "address": "Av. Príncipe de Gales 6030",
+            "commune": "La Reina"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://comedypass.online/",
+          "states": {
+            "address": "Principe de Gales 6030",
+            "commune": "La Reina"
+          }
+        }
+      ]
+    },
+    {
+      "id": "happy-people",
+      "name": "Happy People",
+      "aliases": [
+        "Happy People",
+        "Happy People Teatro Restaurant"
+      ],
+      "address": "Rancagua 395",
+      "addressVariants": [
+        {
+          "address": "Rancagua 396",
+          "reason": "Notas de prensa del lanzamiento (Radio Agricultura y Meganoticias, 2026-05-20); la cuenta oficial y Comedy Pass publican 395."
+        }
+      ],
+      "commune": "Providencia",
+      "region": "rm",
+      "official": "https://www.threads.com/@happypeopleoficial",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "notes": "Barrio Italia, esquina Condell. Una ficha de Comedy Pass escribe «Santiago» (ciudad), lo que no contradice la comuna.",
+      "sources": [
+        {
+          "kind": "official_social",
+          "url": "https://www.threads.com/@happypeopleoficial/post/DZivZvSj6Lo",
+          "states": {
+            "address": "Rancagua 395",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://www.meganoticias.cl/tendencias/522594-sergio-freire-lanza-su-emprendimiento-dedicado-al-humor-20-05-2026.html",
+          "states": {
+            "address": "Rancagua 396",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://www.radioagricultura.cl/entretencion/sergio-freire-inaugura-happy-people-comedia-y-gastronomia-en-un-solo-lugar-en-santiago_20260520/",
+          "states": {
+            "address": "Rancagua 396",
+            "commune": "Providencia"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://comedypass.online/",
+          "states": {
+            "address": "Rancagua 395",
+            "commune": "Providencia"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ruta-78",
+      "name": "Ruta 78",
+      "aliases": [
+        "Ruta 78",
+        "Ruta 78 Bar & Food",
+        "Ruta 78 Bar y Food",
+        "Bar Ruta 78"
+      ],
+      "address": "Independencia 043",
+      "commune": "Puente Alto",
+      "region": "rm",
+      "official": "https://barruta78.cl/",
+      "basis": "official_address",
+      "verifiedAt": "2026-12-06",
+      "notes": "«Independencia» es la calle, no la comuna: el sitio oficial publica «Independencia 043, Puente Alto». La duda de D4 queda resuelta.",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://barruta78.cl/",
+          "states": {
+            "address": "Independencia 043",
+            "commune": "Puente Alto"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://club90.cl/local/bar-ruta-78/",
+          "states": {
+            "address": "Independencia 43",
+            "commune": "Puente Alto"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://www.puntoticket.com/evento/edocaroe-ruta-78",
+          "states": {
+            "commune": "Puente Alto"
+          }
+        }
+      ],
+      "addressVariants": [
+        {
+          "address": "Independencia 43",
+          "reason": "Grafía sin cero inicial de Club 90. Se conserva el cero de la fuente oficial porque en Santiago un número con cero inicial puede designar otro tramo."
+        }
+      ]
+    },
+    {
+      "id": "santander-arena",
+      "name": "Santander Arena",
+      "aliases": [
+        "Santander Arena",
+        "Movistar Arena"
+      ],
+      "address": "Beauchef 1204",
+      "addressVariants": [
+        {
+          "address": "Beaucheff 1204",
+          "reason": "Grafía usada por PuntoTicket y otras fuentes."
+        }
+      ],
+      "commune": "Santiago",
+      "region": "rm",
+      "official": "https://www.santanderarena.cl/",
+      "basis": "official_location_plus_reference",
+      "verifiedAt": "2026-12-06",
+      "notes": "Ex Movistar Arena (cambio de nombre en septiembre de 2026). El sitio oficial indica acceso por el Parque O'Higgins (calles Viel y Tupper), sin número.",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.santanderarena.cl/como-llegar-a-movistar-arena",
+          "states": {
+            "location": "Parque O'Higgins, calles Viel y Tupper"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://es.wikipedia.org/wiki/Santander_Arena",
+          "states": {
+            "address": "Av. Beauchef 1204",
+            "commune": "Santiago"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://www.puntoticket.com/",
+          "states": {
+            "address": "Beaucheff 1204",
+            "commune": "Santiago"
+          }
+        }
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "distrito-04",
+      "name": "Distrito 04",
+      "reason": "Dos sedes. El sitio oficial (distritos.cl) solo publica José Joaquín Vallejos 1315, San Miguel; las funciones de comedia (Comedy Pass «San Ignacio de Loyola 3199, San Miguel» y Ticketplus «Distrito San Ignacio») corresponden a otra sede que ninguna fuente oficial legible confirma. Sin distinguir la sede no se asigna alias; la comuna ya figura en la dirección publicada.",
+      "sources": [
+        {
+          "kind": "official_site",
+          "url": "https://www.distritos.cl/",
+          "states": {
+            "address": "José Joaquín Vallejos 1315",
+            "commune": "San Miguel"
+          }
+        },
+        {
+          "kind": "reference",
+          "url": "https://www.claudiomichaux.cl/events/distrito-04-san-miguel",
+          "states": {
+            "address": "José Joaquín Vallejos 1315",
+            "commune": "San Miguel"
+          }
+        },
+        {
+          "kind": "ticketing",
+          "url": "https://comedypass.online/",
+          "states": {
+            "address": "San Ignacio de Loyola 3199",
+            "commune": "San Miguel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "la-barra-perrucha-quilicura",
+      "name": "La Barra Perrucha Quilicura",
+      "reason": "Contradicción de dirección: Comedy Pass publica «Av Santa Luisa 163, Quilicura» y un directorio publica «La barra perucha, Av. Lo Cruzat 0205, Quilicura». Sin fuente oficial.",
+      "sources": [
+        {
+          "kind": "reference",
+          "url": "https://restaurantess.cl/la-barra-perucha-quilicura/",
+          "states": {
+            "address": "Av. Lo Cruzat 0205",
+            "commune": "Quilicura"
+          }
+        }
+      ]
+    },
+    {
+      "id": "la-barra-perrucha-providencia",
+      "name": "La Barra Perrucha Providencia",
+      "reason": "Solo la observación de Comedy Pass (Av. Manuel Montt 808, Providencia); ninguna fuente oficial ni referencia independiente.",
+      "sources": []
+    },
+    {
+      "id": "la-cantera-restobeer",
+      "name": "La Cantera Restobeer",
+      "reason": "Los resultados de búsqueda indican José Domingo Cañas 2936, Ñuñoa, pero las páginas (Toteat, Waze) no se pudieron leer: evidencia no comprobada.",
+      "sources": []
+    }
+  ]
+}

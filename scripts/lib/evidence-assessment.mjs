@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { normalizeEventUrl, normalizeText, normalizeTime } from './event-normalization.mjs';
 
 // This is an editorial policy, not independent verification of source claims.
@@ -14,12 +15,17 @@ export function officialSource(source, url) {
   try { const parsed = new URL(url); const host = parsed.hostname.replace(/^www\./, '').toLowerCase(); return parsed.protocol === 'https:' && host === SOURCE_HOSTS[source]; } catch { return false; }
 }
 
-// Minimal, version-controlled catalogue. Sources are public venue websites;
-// additions and alias changes require editorial verification, never automation.
-export const VENUES = Object.freeze([
-  { id: 'club-san-miguel', name: 'Club San Miguel', aliases: ['Club San Miguel', 'Club de San Miguel', 'El Club San Miguel'], commune: 'San Miguel', region: 'rm', address: null, official: 'https://www.elclubsanmiguel.com/shows/', evidence: 'official_venue_listing', verified: true },
-  { id: 'palermo-teatro-bar', name: 'Palermo Teatro Bar', aliases: ['Palermo Teatro Bar'], commune: 'Providencia', region: 'rm', address: 'José Manuel Infante 1414', official: 'https://www.palermoteatrobar.cl/', evidence: 'official_venue_listing', verified: true },
-]);
+// Version-controlled catalogue (data/venue-catalogue.json). Entries are added
+// by reviewed commits that satisfy the documented verification policy
+// (scripts/lib/venue-catalogue.mjs, verifyCatalogueEntry); automation never
+// modifies it. Pending venues are not loaded.
+const VENUE_CATALOGUE = JSON.parse(readFileSync(new URL('../../data/venue-catalogue.json', import.meta.url), 'utf8'));
+export const VENUES = Object.freeze(VENUE_CATALOGUE.entries.map(entry => Object.freeze({
+  ...entry,
+  aliases: Object.freeze([...entry.aliases]),
+  evidence: entry.basis,
+  verified: true,
+})));
 
 export function resolveVenue(value, explicitCommune = null) {
   const key = normalizeText(value);
