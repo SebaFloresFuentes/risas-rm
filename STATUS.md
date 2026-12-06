@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-06 (validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -2230,7 +2230,16 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
              visibles y 7 archivados; **1 de C.2**, oculto. El sitio de
              staging solo muestra eventos de QA.
            - Staging no contiene datos copiados de producción.
-         - **Limpieza preparada, no ejecutada:** `b1-validate.sh cleanup`
+         - **Limpieza ejecutada por el propietario (2026-12-06) y
+           verificada [C]:** `evidence-before-cleanup.json` (SHA-256
+           `2a35cb8f18bafe11…`, verificado) conserva las 20 candidatas y 22
+           sugerencias (13 aceptadas, 2 descartadas, 7 superadas), con 0
+           eventos desde sintéticas y motor `MANUAL|false|{}`. Después:
+           `cleanup|remaining|0|0`, huella idéntica a la previa a R1
+           (202/202), 0 sugerencias en la tabla, 241 candidatas y 40 eventos
+           con md5 idéntico a la línea base. Validación del panel de
+           sugerencias en staging **cerrada**.
+         - Procedimiento de limpieza: `b1-validate.sh cleanup`
            exporta antes `evidence-before-cleanup.json` (+ SHA-256), borra
            solo las sintéticas R1 y R2 (exige 9 o 20, marcador, todas
            `pending`, 0 eventos y 0 sugerencias ajenas; las sugerencias se
