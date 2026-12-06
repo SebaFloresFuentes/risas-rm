@@ -7,17 +7,18 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F2 y F3 sin merge).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3; `main` en `c38941b`).
 
 ## Punto de partida para la próxima sesión
 
 - Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo.
   Trabajo en curso: P0 de secretos productivos, con F0 (cambio local), F1
   (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
-  2026-12-06, y F3 preparada: PR
-  https://github.com/SebaFloresFuentes/risas-rm/pull/1 abierto **sin merge**.
-  Merge y F4–F6 sin autorizar (ver «P0 previos al lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
-  intacta en `4f86624`.
+  2026-12-06, y F3 integrada: PR
+  https://github.com/SebaFloresFuentes/risas-rm/pull/1 fusionado en `main`
+  (`c38941b`). F4–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  F5 los secretos de repositorio siguen existiendo y el aislamiento no es
+  efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
 - C.3 **no iniciada** ni autorizada. Antes de cualquier trabajo remoto se
@@ -38,7 +39,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 ## Git
 
 - [C] Rama de trabajo `codex/fase2-p0`; rama por defecto del remoto: `main`
-  (`4f86624`, igual en local y remoto).
+  en `c38941b` desde el 2026-12-06 (merge del PR #1 de
+  `fix/production-environment`, `376042a`, sobre `4f86624`; solo los dos
+  workflows productivos). `codex/fase2-p0` no se ha promovido.
 - [C] R2 (2026-12-05): push fast-forward sin force de `codex/fase2-p0`
   `7086ca3..b377357` (48 commits); el remoto coincide con el local. `main`
   remota intacta en `4f86624`. Sin PR ni merge.
@@ -62,7 +65,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 
 | Entorno | Estado |
 | --- | --- |
-| Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
+| Producción `jfvvawackvodlvhrcndl` | [I] Código de `main` ([C] `c38941b` desde 2026-12-06: workflows con entorno `production`; app idéntica a `4f86624`); migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
 | Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 173 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde tras F0 del P0 (2026-12-06); 166 al cierre de C.2 (también estables con Node 22 en contenedor). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
@@ -77,8 +80,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | `staging-verify-commercial.yml` | Staging | solo manual en `codex/fase2-p0` |
 | `verify-source-staging.yml`, `c2-isolated-local.yml` | Staging / local | solo `codex/fase2-p0` |
 
-Los productivos de esta rama son idénticos a `main` salvo tres protecciones
-que **`main` todavía no tiene** [C] (2026-12-06, `origin/main` = `4f86624`):
+Los productivos de esta rama son idénticos byte a byte a los de `main`
+desde `c38941b` (2026-12-06, F3 del P0); hasta entonces `main` carecía de
+estas tres protecciones [C]:
 la condición `github.ref == 'refs/heads/main'` (el cron siempre usa la rama
 por defecto; impide ejecutar código de otra rama con secretos productivos),
 `environment: production` (F0 del P0) y un primer paso, anterior a descargar
@@ -594,8 +598,8 @@ reales ni C.3.
   - **Hallazgo [C]:** `main` (`4f86624`) carece de la condición `main` y de
     la validación del proyecto que sí tiene esta rama. Cualquier rama nueva
     creada desde `main` (o un despacho manual sobre ella) ejecutaría los
-    workflows productivos con acceso a los secretos productivos. Se corrige
-    solo cuando el cambio de F0 llegue a `main` (F3, no autorizada).
+    workflows productivos con acceso a los secretos productivos. Corregido
+    en `main` con F3 (`c38941b`, 2026-12-06).
   - **F0 [C]** (local, rama `codex/fase2-p0`): cambio en los dos workflows
     productivos y en su prueba descrito en «Workflows». Prueba de mutación:
     con los workflows anteriores fallan 7 de las pruebas nuevas.
@@ -697,6 +701,31 @@ reales ni C.3.
     secretos de repositorio siguen ahí). Escrituras anómalas:
     `RADARRISAS_WRITE_ENABLED=false` de inmediato, sin borrar historial
     comercial. Vercel: reversión instantánea al despliegue indicado.
+  - **F3 integrada [C] (2026-12-06, autorizada por el propietario):** antes
+    del merge se confirmó `main` en `4f86624`, PR con el mismo diff validado
+    (comparación byte a byte), 0 ejecuciones en curso/cola/espera, entorno
+    `production` con 5 secretos y solo `main`, y los 5 secretos de
+    repositorio intactos; merge fuera de los minutos de cron (14:16:05 UTC),
+    commit de merge `c38941b` (sin squash). Tras el merge: `4f86624..c38941b`
+    modifica solo `discover-events.yml` (+33) y `verify-commercial.yml`
+    (+28); 0 cambios en `supabase/`, `app/`, `lib/`, `components/`,
+    `package*.json` o `next.config.*`. Vercel: despliegue de producción
+    `dpl_9LWBtQa1LYp7LHK9EtYV5x4NrraM` (`c38941b`) READY; el anterior
+    `dpl_4jcn7DPZkAgBzQQgsjNnFhVQbU59` (`4f86624`) sigue como candidato de
+    reversión. Sitio: `radarrisas.cl` → 200 en `www`; `/`, `/locales`,
+    `/nosotros`, `/contacto`, `/privacidad`, `/admin/login`, `/admin`,
+    `/admin/import` → 200; en navegador, la cartelera muestra 13 eventos
+    (los mismos 13 que antes del merge), una ficha de evento carga título y
+    enlace de entradas, `/admin` redirige al formulario de acceso; sin
+    errores de consola (no se inició sesión). GitHub Actions: ninguna
+    ejecución iniciada durante el proceso (la última sigue siendo la
+    comercial programada de las 10:17 UTC sobre `4f86624`, en verde).
+    Secretos sin cambios (5 en repositorio, 5 en `production`).
+  - **Nota para F4:** la próxima ejecución programada sobre `c38941b` será la
+    primera que use el entorno `production`. Si sus secretos fallaran, el
+    paso de validación o el inicio de sesión técnico fallarían cerrados, sin
+    escrituras; aplicar la recuperación de F3 conservando las nuevas
+    protecciones antes de considerar revertir.
 
 ## Próximos bloques (no autorizados todavía)
 
