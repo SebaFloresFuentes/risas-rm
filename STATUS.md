@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (bloque de cierre de la etapa D: A, C, D, E y la parte local de B hechos en local; migración 202612070001 con scripts de staging preparados y **no aplicada**; `main` en `3102229`; F4 cerrada: ciclos programados de ambos workflows validados en la base; F5 preparada para `3102229`, sin autorizar).
+Última actualización: 2026-12-06 (F4 cerrada; F5 con comprobación previa final en verde y lista para el propietario; F6 preparada; B1 fase 1 revisada y apta para la fase 2; etapa D local completa; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1095,7 +1095,88 @@ reales ni C.3.
     - Recuperación: `RADARRISAS_WRITE_ENABLED=false` y recargar los
       secretos con el procedimiento F2.
     - Requisito previo: haber validado al menos un ciclo programado de cada
-      workflow.
+      workflow. **Cumplido** (F4 cerrada el 2026-12-06).
+  - **Comprobación previa final de F5 [C] (2026-12-06, 22:4xZ, solo lectura
+    por la API de GitHub; autorizada por el propietario tras confirmar el
+    cierre de F4):**
+    - `main` = `3102229` (`310222914585…`).
+    - Entorno `production`: sin bypass de administradores, sin revisores,
+      política de ramas personalizada con **solo `main`**.
+    - Equivalencias: los cinco secretos de repositorio (2026-11-26) tienen
+      su equivalente en el entorno (cargados el 2026-12-06 a las 14:06Z).
+    - Intactos: `HEALTHCHECKS_COMMERCIAL_PING_URL` y
+      `HEALTHCHECKS_DISCOVERY_PING_URL` (rotación de las 17:16Z) y la
+      variable `RADARRISAS_AUTOMATION_USER_ID`. `RADARRISAS_WRITE_ENABLED`
+      = `true` (repositorio).
+    - No toca `staging` (6 secretos `STAGING_*`) ni `staging-verifier` (4).
+    - Ninguna ejecución activa, en cola, en espera ni pendiente de
+      aprobación. `p0-f4-sched-20261206T223335Z` supera SHA-256 (6/6,
+      incluido el manifiesto).
+    - Consumidores: en todas las ramas remotas, solo `discover-events.yml`
+      y `verify-commercial.yml` usan esos secretos. Todas las versiones
+      declaran `environment: production` y la guarda de `main`, salvo la
+      rama antigua `rebranding-radarrisas` (`33664d8`, 2026-11-24, sin
+      ejecuciones), cuya versión no declara entorno. Un despacho desde ella
+      hoy leería los secretos de repositorio. F5 elimina precisamente esa
+      exposición (después fallaría cerrado) y el cron solo usa `main`. Los
+      secretos de Dependabot y Codespaces están vacíos. Vercel no usa
+      secretos de GitHub. `TICKETMASTER_API_KEY` es opcional y no existe
+      en ningún nivel, así que no cambia.
+  - **Script de F5 revisado [C] (SHA-256 `ca832194d42c3ee6…`; versiones
+    anteriores en `.orig-7f0a485` y `.pre-resume`):**
+    - Eliminación parcial: si GitHub falla a mitad, informa qué se borró y
+      qué queda, y deja evidencia. El estado es seguro porque los workflows
+      usan el entorno. Se reanuda con `RADARRISAS_F5_RESUME=true`, que solo
+      admite un subconjunto de los cinco y borra los restantes; sin ese modo
+      se exigen exactamente los cinco.
+    - Tras la confirmación, y antes de borrar, vuelve a comprobar `main`,
+      las ejecuciones activas y el entorno.
+    - Después compara nombres y fechas de los secretos y variables del
+      entorno antes y después, y que `RADARRISAS_WRITE_ENABLED` no cambió.
+    - Evidencia (solo nombres y fechas) en
+      `p0-f5-run-<marca>/evidence.txt`.
+    - Simulador con `gh` simulado y estado (`p0-f5-simulation.sh`), 8
+      escenarios: éxito; fallo de GitHub en el tercer secreto (eliminación
+      parcial informada, 2 borrados); reanudación (borra los 3 restantes);
+      estado parcial sin modo de reanudación (aborta); ejecución que
+      aparece o entorno que cambia durante la confirmación (no borra
+      nada); entorno que cambia durante el borrado (detectado); `main`
+      distinto. Todos con el resultado esperado.
+    - Recuperación: si un ciclo productivo fallara por credenciales,
+      `RADARRISAS_WRITE_ENABLED=false` y recargar el entorno `production`
+      con `p0-f2-load-production-secrets.sh` (opción SOBRESCRIBIR). No hace
+      falta restaurar secretos de repositorio.
+    - **F5 lista para que la ejecute el propietario. No la ha ejecutado
+      Claude.**
+  - **F6 preparada (no ejecutada) [C]:**
+    `~/RadarRisas-backups/production/p0-f6-scripts/p0-f6-run-check.sh
+    <run-id> dry-run|write`, de solo lectura:
+    - exige la evidencia de F5 con `result=ok` y que la ejecución sea
+      posterior;
+    - repositorio con 0 secretos y entorno igual al registrado por F5;
+    - workflow productivo, `main` en `3102229`, éxito, evento coherente
+      con el modo y despliegue en `production`;
+    - registro sin `##[error]` ni patrones de token;
+    - ensayo: autenticación del usuario técnico y `Modo: dry-run`;
+    - escritura: `Modo: write` y aplicación con `errors` 0.
+
+    Validado en modo de prueba sobre ejecuciones reales: 47697487534 y
+    47690277462 (escritura) y 47662824226 y 47663053345 (ensayos)
+    correctos; con el modo equivocado o sin evidencia de F5, falla.
+    Secuencia, cada paso con autorización del propietario:
+    1. F5 (propietario).
+    2. Ensayos manuales despachados por el propietario sobre `main`, sin
+       escritura (`write_enabled` es falso por defecto), de uno en uno y
+       sin ejecuciones activas:
+       `gh workflow run discover-events.yml --ref main` y
+       `gh workflow run verify-commercial.yml --ref main`; después,
+       `p0-f6-run-check.sh <id> dry-run` para cada uno.
+    3. Siguiente ciclo programado de cada workflow:
+       `p0-f6-run-check.sh <id> write` y después
+       `p0-f4-scheduled-check.mjs` contra el último `p0-f4-sched-*` (hoy
+       `p0-f4-sched-20261206T223335Z`).
+    4. Cierre de F6 en este archivo. Ante cualquier fallo de credenciales,
+       aplicar la recuperación anterior.
 
 ## Próximos bloques (no autorizados todavía)
 
@@ -1965,9 +2046,49 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
          retención 013, permisos y RLS; después, verificación igual a la
          copia, rechazos y huella solo aditiva). El SQL de ambas fases se
          ensayó en PostgreSQL local sin red: guardas que revierten todo y
-         reversión que se niega si ya hay sugerencias. **Pendiente:** que el
-         propietario ejecute `b1-phase1.sh` y, si termina sin desviaciones,
-         `b1-phase2.sh`.
+         reversión que se niega si ya hay sugerencias.
+       - **Fase 1 ejecutada por el propietario (2026-12-06, 22:32Z) y
+         revisada por Claude [C]:** evidencia en
+         `~/RadarRisas-backups/staging/b1-enrich-20261206-193147` (0700,
+         archivos 0600).
+         - Integridad: `phase1-ok`; SHA-256 del volcado, de la transacción,
+           del registro, de la comprobación previa y de la huella; migración
+           idéntica a la del repositorio.
+         - Comprobación previa: 47 migraciones hasta `202612010014`; motor
+           MANUAL, apagado y sin fuentes; allowlist vacía; retención 013;
+           ningún objeto de B1; columnas y dependencias presentes; RLS
+           activa; RPC administrativas denegadas a `anon`. Datos: 241
+           candidatas (204 pendientes), 40 eventos, 240 observaciones, 87
+           enlaces y 29 decisiones.
+         - Restauración: 1 error esperado (`schema public already exists`)
+           y huella 183/183. La única diferencia con el remoto son las ACL
+           del propietario en 4 tablas privadas, efecto de `--no-owner`.
+           Los privilegios por defecto de `public` se restauraron, así que
+           el ensayo reflejó su efecto real.
+         - Migración y registro: 16 sentencias (con el separador validado
+           contra 009–014); huella aditiva 183 → 202, solo objetos de B1 y
+           el registro.
+         - Permisos: tabla con RLS y una única política de lectura para
+           administradores; `authenticated` solo `select`; `anon`,
+           `service_role`, la automatización y el verificador sin acceso
+           directo.
+         - RPC: la de sugerencia solo para `radarrisas_automation` y la de
+           resolución solo para `authenticated` (exige administrador); el
+           auxiliar privado sin `EXECUTE` para nadie. Las tres con
+           `search_path` vacío.
+         - Ensayo funcional revertido (`smoke|ok`, 202/202) y 8/8
+           rechazos. La reversión compensatoria vuelve a la huella
+           restaurada (183/183).
+         - La fase 2 usa esta misma evidencia (`last-work-dir`) y scripts
+           idénticos a los ensayados.
+         - **Conclusión: apta para ejecutar `b1-phase2.sh`**, que exige
+           staging idéntico al respaldo (huella completa) y se detiene ante
+           cualquier deriva.
+         - Riesgo residual: un disparador de eventos remoto que no aparezca
+           en el volcado. Lo cubren las guardas de la transacción y la
+           verificación posterior; un fallo después del `commit` se
+           informa y no se revierte automáticamente
+           (`rollback-b1.sql`).
      - **C. D5, transición a ID estables (`a723d32`):** migración
        `202612070002_source_identity_transition.sql`, **solo local** y fuera
        de `production-migrations.json`. Tabla inmutable de enlaces de
