@@ -10,6 +10,7 @@ import { confirmedPerformerRegistry, identifyPerformers } from "./lib/performer-
 import { VENUES } from "./lib/evidence-assessment.mjs";
 import { applyVenueCatalogue, communesMentioned } from "./lib/venue-catalogue.mjs";
 import { identifyShow } from "./lib/show-title.mjs";
+import { applyCorroboration, corroboratePerformers, crossSourceCorroborationEnabled } from "./lib/cross-source-corroboration.mjs";
 
 const c2Synthetic = c2SyntheticMode();
 
@@ -65,6 +66,12 @@ const performerContext = {
   communeTerms: [...Object.values(geography.provinces).flat(), ...Object.keys(geography.aliases ?? {})],
 };
 performerContext.registry = confirmedPerformerRegistry(feed.events, performerContext);
+// D7: corroboración entre fuentes independientes (apagada por defecto; ver
+// scripts/lib/cross-source-corroboration.mjs). Confirma el intérprete, nunca la fecha.
+const verifiedVenues = VENUES.filter(entry => entry.verified === true);
+const corroboration = crossSourceCorroborationEnabled()
+  ? { ...corroboratePerformers(feed.events, { ...performerContext, venues: verifiedVenues }), venues: verifiedVenues }
+  : null;
 
 function performerNote(identification) {
   if (identification.status === "confirmed") return `; comediante confirmado (${identification.provenance}): ${identification.names.join(" + ")}`;
@@ -206,7 +213,8 @@ for (const event of feed.events) {
   const issues = [...(event.issues ?? [])];
   if (event.auditStatus === 'possible_duplicate') issues.push('possible_duplicate');
 
-  const identification = identifyPerformers(event, performerContext);
+  const baseIdentification = identifyPerformers(event, performerContext);
+  const identification = corroboration ? applyCorroboration(baseIdentification, event, corroboration) : baseIdentification;
   const showMatch = identifyShow(event, identification, performerContext);
   const comedian = identification.status === "confirmed" ? identification.names.join(" + ") : null;
   // D4: un recinto del catálogo editorial verificado aporta comuna y región
