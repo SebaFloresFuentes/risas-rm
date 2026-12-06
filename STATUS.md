@@ -1103,6 +1103,40 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        `codex/fase2-p0` (19 commits locales al registrarlo). El push solo registra
        el workflow (jobs omitidos) y genera una Preview protegida; no toca
        `main`.
+     - **V0 hecho [C] (2026-12-06, 15:58Z, autorizado):**
+       - Respaldo Git verificado en
+         `~/RadarRisas-backups/git/20261206-125713/`.
+       - Revisión de los 20 commits (19 más la corrección del recuento):
+         solo los archivos esperados de P0/C.3, `STATUS.md` y pruebas; sin
+         `.env*`, `supabase/`, `package*`, `next.config` ni `vercel.json`.
+         Sin JWT ni claves reales; solo valores ficticios de prueba (UUID,
+         correo y URL de ping inventados).
+       - Antes del push:
+         - `main` = `7f0a485`;
+         - `production`: solo `main` y sin bypass;
+         - `staging`: solo `codex/fase2-p0`, con bypass de administradores
+           activo (configuración preexistente);
+         - `staging-verifier`: solo `codex/fase2-p0`, con el propietario
+           como revisor;
+         - `main` no tiene protección de rama (preexistente);
+         - ninguna ejecución activa.
+       - Vercel: rama de producción `main`; las dos variables públicas de
+         Supabase de producción aplican a `production` y `preview`, así que
+         una Preview **no** aísla de producción. Las Preview exigen
+         autenticación de Vercel. `codex/fase2-p0` no despliega gracias a su
+         `vercel.json` (`git.deploymentEnabled`).
+       - Push sin force: `f9a33b6..3c5de08`, avance rápido.
+       - Después: el registro `47670114529` (evento `push`) omitió sus dos
+         jobs con 0 pasos; 0 despliegues de GitHub y 0 de Vercel desde el
+         push; `main` sigue en `7f0a485`.
+     - **V1, preparación:** manifiesto de solo lectura de staging
+       `~/RadarRisas-backups/c3-scripts/c3-v1-staging-manifest.sh`
+       (SHA-256 `c79944a5…`).
+       - Mismo canal que R1–R7: TLS verificado, contraseña del Llavero
+         dentro del proceso y usuario `postgres.stckxqupsgcaifpwpshv`.
+       - Recoge la huella completa de R7 y el estado del motor.
+       - Lo ejecuta el propietario: `before` antes del despacho y `after`
+         después.
      - **V1:** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
