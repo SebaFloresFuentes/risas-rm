@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3; `main` en `c38941b`).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3 y ensayos de F4; `main` en `c38941b`).
 
 ## Punto de partida para la próxima sesión
 
@@ -16,7 +16,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
   2026-12-06, y F3 integrada: PR
   https://github.com/SebaFloresFuentes/risas-rm/pull/1 fusionado en `main`
-  (`c38941b`). F4–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  (`c38941b`). F4: ensayos manuales validados; pendientes la prueba de
+  autenticación del usuario técnico y la validación separada de los ciclos
+  programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
@@ -726,6 +728,57 @@ reales ni C.3.
     paso de validación o el inicio de sesión técnico fallarían cerrados, sin
     escrituras; aplicar la recuperación de F3 conservando las nuevas
     protecciones antes de considerar revertir.
+  - **F4, ensayos manuales [C] (2026-12-06, autorizados solo en ensayo):**
+    - Previo (14:22 UTC): `main` en `c38941b`; `production` con 5 secretos,
+      solo `main`, sin bypass ni revisores; 5 secretos de repositorio
+      intactos; 0 ejecuciones desde el merge y 0 activas.
+    - Respaldo e integridad: producción no tiene contraseña de PostgreSQL en
+      el Llavero y Docker estaba apagado, por lo que se usó
+      `~/RadarRisas-backups/production/p0-f4-scripts/p0-f4-production-snapshot.sh`
+      (lo ejecuta el propietario; `supabase db query
+      --remote=jfvvawackvodlvhrcndl --read-only`, comprueba que la
+      transacción es de solo lectura). Respaldo JSON de las 5 tablas de
+      `public` y manifiesto en
+      `~/RadarRisas-backups/production/p0-f4-20261206T142514Z/` (0700/0600,
+      `SHA256SUMS` verificado). Manifiesto previo (14:25:15 UTC): 6
+      migraciones (última `202611250005`); `admin_users` 1,
+      `event_candidates` 25 (todas `approved`),
+      `event_commercial_observations` 641, `events` 28, `events_archive` 5.
+    - `discover-events.yml`, ejecución `47660772519` (`workflow_dispatch`,
+      `c38941b`, `write_enabled=false`), éxito: despliegue GitHub
+      `8327360249` en el entorno `production`; validación de proyecto y
+      credenciales superada (aviso esperado por Ticketmaster opcional); 11/11
+      pruebas de extractores; Ticketplus 9 funciones, PuntoTicket 16, Passline
+      0 válidas, Comedy Pass 15; cartelera unificada 40 (18 a revisión, 15
+      por verificar, 7 fuera de la RM); auditoría con lectura real de
+      Supabase (13 eventos publicados): 13 ya publicados y 5 por verificar
+      (`comedian_not_confirmed`), 0 candidatas nuevas; plan con 13
+      observaciones comerciales; aplicación con `RADARRISAS_WRITE_ENABLED:
+      false`: 13 `dry_run`, 0 completadas, 0 errores. Artefacto
+      `risas-rm-discovery-22` coherente (`mode: dry-run`,
+      `writesEnabled: false`).
+    - `verify-commercial.yml`, ejecución `47661082284` (`workflow_dispatch`,
+      `c38941b`, `write_enabled=false`), éxito: despliegue GitHub
+      `8327400257` en `production`; validación superada; 13 eventos leídos y
+      13 páginas consultadas: 7 `available`, 6 `unknown`, 12 precios, 0
+      fallos; aplicación: 13 `dry_run`, 0 completadas, 0 errores, archivo
+      `dry_run`. Artefacto `radarrisas-commercial-53` coherente.
+    - `available=true` en ambas: los pasos condicionados a esa salida se
+      ejecutaron con lecturas reales.
+    - Sin escrituras: manifiesto posterior (14:31:08 UTC) idéntico en las 5
+      tablas (conteo y MD5), migraciones y candidatas por estado. Entre ambos
+      manifiestos solo hubo las dos ejecuciones manuales (ninguna programada
+      desde el merge).
+    - **Límite [C]:** en modo ensayo `apply-supabase-sync.mjs` y
+      `apply-commercial-sync.mjs` no inician sesión, así que estos ensayos
+      **no** prueban la autenticación del usuario técnico con los secretos de
+      `production`. Pendiente decisión del propietario: probarla con la
+      primera ejecución programada con escritura (validación separada de
+      ciclos) o con una comprobación local solo de autenticación.
+    - Observación (no del P0): producción tiene 0 candidatas `pending`; la
+      ingesta no generó candidatas nuevas porque las 5 restantes quedan en
+      `comedian_not_confirmed`, coherente con el bloque de cobertura
+      pendiente.
 
 ## Próximos bloques (no autorizados todavía)
 
