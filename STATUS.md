@@ -7,21 +7,24 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0, F1 y F2).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F2 y F3 sin merge).
 
 ## Punto de partida para la próxima sesión
 
 - Leer `CLAUDE.md` (reglas de trabajo y autorizaciones) y este archivo.
   Trabajo en curso: P0 de secretos productivos, con F0 (cambio local), F1
   (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
-  2026-12-06; F3–F6 sin autorizar (ver «P0 previos al lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
+  2026-12-06, y F3 preparada: PR
+  https://github.com/SebaFloresFuentes/risas-rm/pull/1 abierto **sin merge**.
+  Merge y F4–F6 sin autorizar (ver «P0 previos al lanzamiento»). Rama `codex/fase2-p0` con commit local sin push; `main`
   intacta en `4f86624`.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
 - C.3 **no iniciada** ni autorizada. Antes de cualquier trabajo remoto se
   necesita autorización explícita y separada del propietario.
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
-  terminar el P0 de secretos productivos (F2–F6); decisión sobre las guardias B.3; bloque de cobertura
+  terminar el P0 de secretos productivos (merge de F3 y F4–F6); decisión
+  sobre las guardias B.3; bloque de cobertura
   (identificación de comediantes y espectáculos incompletos); promoción a
   producción (ver «Próximos bloques»).
 - Forma de trabajo con staging: Claude prepara scripts que fallan cerrado
@@ -656,8 +659,51 @@ reales ni C.3.
     entre las 01:53 y las 20:23; verificación comercial horaria solo unas 4–6
     veces al día, todas en verde). La validación de F4 debe apoyarse en
     despachos manuales sobre `main`, no en la puntualidad del cron.
+    Decisión del propietario (2026-12-06): F4 valida primero las
+    credenciales con despachos manuales en modo ensayo sobre `main`; la
+    validación de los ciclos programados es una comprobación separada. La
+    irregularidad de los cron queda como pendiente de C.3, sin cambiar
+    todavía su programación.
+  - **F3 preparada [C] (2026-12-06), sin merge:** rama
+    `fix/production-environment` (`376042a`) creada desde `origin/main`
+    (`4f86624`) en un worktree aparte, con push sin force y PR
+    https://github.com/SebaFloresFuentes/risas-rm/pull/1. Contiene solo los
+    dos workflows productivos, idénticos byte a byte a los de esta rama; diff
+    respecto de `main` solo aditivo (+33 y +28 líneas, 0 eliminadas): cron,
+    pasos funcionales, concurrencia, entradas manuales e interruptor
+    `RADARRISAS_WRITE_ENABLED` intactos. actionlint 1.7.12: 0 errores; 19/19
+    pruebas de separación. Sin disparadores `push`/`pull_request`: 0
+    ejecuciones de Actions para la rama. Antes del push: 0 ejecuciones en
+    curso, en cola o en espera; 5 secretos de repositorio intactos
+    (2026-11-26); respaldo Git verificado en
+    `~/RadarRisas-backups/git/20261206-110907/`. `codex/fase2-p0` no se
+    promovió ni se mezcló con `main`.
+  - **Vercel y la rama de F3 [C]:** `main` no tiene `vercel.json`, así que la
+    rama genera una Preview. Riesgo evaluado como controlado: el proyecto
+    solo tiene `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+    (valores públicos, destino Production + Preview, sin claves de servicio);
+    las Preview exigen Vercel Authentication (`all_except_custom_domains`); el
+    código de la aplicación es idéntico al de producción (`4f86624`). El merge
+    provocará un redespliegue de producción con el mismo código; punto de
+    reversión instantánea: `dpl_4jcn7DPZkAgBzQQgsjNnFhVQbU59` (`4f86624`).
+    Resultado: Preview `dpl_7ucuz3uepz9cBWBp8LZPjavktB1V` en estado READY;
+    sin sesión responde 302 hacia `vercel.com/sso-api` (protegida);
+    `radarrisas.cl` sigue respondiendo 200 y producción continúa en
+    `4f86624`.
+  - **Recuperación de F3:** antes del merge, cerrar el PR (nada cambia).
+    Tras el merge, un job que falle en la validación o no arranque no
+    escribe nada: corregir el secreto o la política de `production` y volver
+    a despachar; si no se resuelve, revertir el commit de merge en `main` (los
+    secretos de repositorio siguen ahí). Escrituras anómalas:
+    `RADARRISAS_WRITE_ENABLED=false` de inmediato, sin borrar historial
+    comercial. Vercel: reversión instantánea al despliegue indicado.
 
 ## Próximos bloques (no autorizados todavía)
+
+0. **Pendiente de C.3 (registrado el 2026-12-06):** irregularidad de los
+   cron de GitHub en los workflows productivos (retrasos de horas y ciclos
+   horarios omitidos; ver P0, «Observación para F4»). Evaluar y decidir en
+   C.3; la programación no se modifica todavía.
 
 1. ~~Cierre de C.2 en staging~~: **completado el 2026-12-05** (R1–R7).
    Decisión pendiente: retirar o conservar las guardias temporales B.3 de
