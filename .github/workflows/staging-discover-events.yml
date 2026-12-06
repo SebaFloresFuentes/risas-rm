@@ -2,6 +2,15 @@
 name: "[staging] RadarRisas - Descubrimiento de eventos"
 
 on:
+  # Registration only: GitHub cannot dispatch a workflow absent from the
+  # default branch until an event has registered it. Every job requires
+  # workflow_dispatch, so this push runs no step, reads no secret, requests
+  # no environment approval and writes nothing.
+  push:
+    branches:
+      - codex/fase2-p0
+    paths:
+      - .github/workflows/staging-discover-events.yml
   workflow_dispatch:
     inputs:
       write_enabled:
@@ -227,7 +236,7 @@ jobs:
     needs: discover
     # Real observations stay unverifiable remotely. A re-run or a new runner
     # reconciles through persistent database claims and never resends a pair.
-    if: github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 30

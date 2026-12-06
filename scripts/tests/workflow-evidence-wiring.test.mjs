@@ -61,7 +61,7 @@ test('etapas de escritura y verificación están conectadas pero bloqueadas en r
   }
   const verifier = workflow.slice(workflow.indexOf('\n  verify-associated:'));
   assert.match(verifier, /needs: discover/);
-  assert.match(verifier, /if: github\.ref == 'refs\/heads\/codex\/fase2-p0' && inputs\.c2_synthetic_run/);
+  assert.match(verifier, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/codex\/fase2-p0' && inputs\.c2_synthetic_run/);
   assert.match(verifier, /RADARRISAS_C2_SYNTHETIC_ONLY: 'true'/);
   assert.match(verifier, /risas-rm-verifier-\$\{\{ github\.run_number \}\}-\$\{\{ github\.run_attempt \}\}/);
   assert.doesNotMatch(verifier, /RADARRISAS_RECOVER_LOST_CHECKPOINT/);
@@ -109,7 +109,8 @@ test('ruta sintética C.2: apagada por defecto, exclusiva de staging y aislada d
   const secrets = [...workflow.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
   assert.ok(secrets.length > 0);
   assert.deepEqual(secrets.filter((name) => !name.startsWith('STAGING_')), []);
-  assert.doesNotMatch(workflow, /\bschedule:|\bpush:|jfvvawackvodlvhrcndl|SERVICE_ROLE/);
+  // The registration-only push trigger is covered by workflow-separation.test.mjs.
+  assert.doesNotMatch(workflow, /\bschedule:|jfvvawackvodlvhrcndl|SERVICE_ROLE/);
 });
 
 test('los workflows productivos nunca activan el modo sintético C.2', () => {

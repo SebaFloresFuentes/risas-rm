@@ -46,6 +46,13 @@ valores de `.env*`, secretos, tokens ni dumps.
 - `discover-events.yml` y `verify-commercial.yml` son de **producción**:
   mismos cron, secretos y variable `RADARRISAS_WRITE_ENABLED` que `main`.
   Las variantes `staging-*.yml` son solo manuales, sin cron y fijadas a staging.
+- Excepción autorizada (2026-12-05): `staging-discover-events.yml` tiene un
+  disparador `push` limitado a `codex/fase2-p0` y a su propia ruta, solo para
+  que GitHub registre el workflow y permita despacharlo sin estar en `main`.
+  Todos sus jobs exigen `github.event_name == 'workflow_dispatch'`: el push no
+  ejecuta pasos, no lee secretos, no solicita aprobaciones ni escribe. No
+  extender esta excepción a otros workflows ni relajar esas condiciones; lo
+  garantiza una prueba de `workflow-separation.test.mjs`.
 - `scripts/tests/workflow-separation.test.mjs` debe pasar siempre.
 - Antes de proponer cualquier promoción a `main`/producción, ejecutar
   `node scripts/check-production-promotion.mjs` y resolver lo que informe.

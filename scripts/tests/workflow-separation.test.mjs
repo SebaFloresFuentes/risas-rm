@@ -78,3 +78,15 @@ test('los nombres y grupos de concurrencia de staging no colisionan con producci
     assert.ok(!prodGroups.includes(group(text)));
   }
 });
+
+test('staging-discover-events.yml: el push solo registra el workflow y no ejecuta ningún job', () => {
+  const text = read('staging-discover-events.yml');
+  const on = text.slice(text.indexOf('\non:\n'), text.indexOf('\npermissions:'));
+  assert.match(on, /\n {2}push:\n {4}branches:\n {6}- codex\/fase2-p0\n {4}paths:\n {6}- \.github\/workflows\/staging-discover-events\.yml\n {2}workflow_dispatch:/, 'push limitado a la rama y a la ruta del propio workflow');
+  assert.doesNotMatch(on, /pull_request|schedule|workflow_run|repository_dispatch|paths-ignore|branches-ignore|tags/);
+  const jobs = text.slice(text.indexOf('\njobs:\n'));
+  const jobNames = [...jobs.matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]);
+  const ifs = jobIfs(text);
+  assert.ok(jobNames.length >= 2 && ifs.length === jobNames.length, 'cada job declara su condición');
+  assert.ok(ifs.every((cond) => cond.includes("github.event_name == 'workflow_dispatch'")), 'cada job exige workflow_dispatch');
+});
