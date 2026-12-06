@@ -920,7 +920,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     aplicación.
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
-  - **Ciclos programados: pendiente.** A las 14:51Z y a las 15:31Z no
+  - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z y 15:48Z no
     había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
@@ -1023,8 +1023,16 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
        usa.
    - **Monitores de staging [I]:** el propietario los configuró para ignorar
      pings mientras estén pausados y reanudarse solo de forma manual.
-   - **URL expuesta [I]:** la URL de Staging Discovery quedó visible en una
-     captura. Procedimiento preparado, **no ejecutado**: script
+   - **URL expuesta: incidente CERRADO (2026-12-06).** La URL de Staging
+     Discovery quedó visible en una captura.
+     - El propietario ejecutó la rotación [I]: monitor nuevo pausado y con
+       reanudación manual, monitor antiguo borrado (la URL expuesta queda
+       inválida), sin pings.
+     - [C] por API a las 15:48Z: solo cambió
+       `STAGING_HEALTHCHECKS_DISCOVERY_PING_URL` (15:47:58Z). Los demás
+       secretos de `staging`, `staging-verifier`, `production` (7) y del
+       repositorio (5) conservan sus fechas.
+     - Procedimiento utilizado: script
      `~/RadarRisas-backups/c3-scripts/c3-rotate-staging-discovery-ping.sh`
      (SHA-256 `8ee671b2…`).
      1. En Healthchecks, crear un monitor nuevo que la sustituya: 24 h + 2 h,
@@ -1082,7 +1090,43 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
      dos secretos de Healthchecks y aborta ante cualquier otro no
      clasificado (SHA-256 `309dd5e8…`), con siete escenarios simulados. El
      script de F4 no depende de los secretos.
-   - **Rama de promoción local [C]:** `feat/c3-monitoring` (`4017ac3`),
+   - **Paridad en staging [C]:** `staging-discover-events.yml` publica el
+     mismo resumen (script idéntico, comprobado por prueba) antes del aviso,
+     para validar M1 y M2 en remoto. Commit `9900dcd`; 202/202 pruebas.
+   - **Plan de validación remota en staging (no autorizado):**
+     - Solo puede lanzarse `staging-discover-events.yml`.
+       `staging-verify-commercial.yml` no está registrado en GitHub y no se
+       amplía la excepción de `push` (regla de CLAUDE.md): el aviso
+       comercial queda validado solo localmente hasta el primer ciclo
+       productivo tras la promoción.
+     - **V0:** validación local completa y push sin forzar de
+       `codex/fase2-p0`, que lleva 18 commits locales. El push solo registra
+       el workflow (jobs omitidos) y genera una Preview protegida; no toca
+       `main`.
+     - **V1:** despacho de `staging-discover-events.yml` en
+       `codex/fase2-p0` con `write_enabled=false` y
+       `c2_synthetic_run=false`.
+       - Sin escrituras: la ingesta tiene `RADARRISAS_WRITE_ENABLED` fijo en
+         `false`, los pasos de escritura exigen las entradas activadas y el
+         job `staging-verifier` se omite, así que no requiere aprobación.
+       - Evidencia:
+         - el resumen en la página de la ejecución;
+         - el registro «Healthchecks (staging) notificado (…)» sin URL
+           visible;
+         - el job sin alterar;
+         - en Healthchecks, el ping recibido en el monitor nuevo, que sigue
+           pausado [I, propietario].
+
+       Si la cobertura de fuentes falla, el job termina en rojo y el aviso
+       envía `/fail`, lo que también valida esa ruta.
+     - **V2:** tarjeta de `/admin`, sobre la Preview de
+       `feat/c3-monitoring` (requiere push de esa rama y PR sin merge), con
+       sesión de administrador del propietario. Solo lecturas.
+     - **V3:** tras el merge (con autorización), el primer ciclo
+       programado de cada workflow productivo valida el resumen y el aviso
+       a los monitores de producción.
+   - **Rama de promoción local [C]:** `feat/c3-monitoring` (`4017ac3`,
+     prueba sincronizada en `e434562`),
      creada desde `main` (`7f0a485`) en un worktree local. **Sin push.**
      - Contiene 7 archivos (+413/−2), idénticos a `codex/fase2-p0`: los dos
        workflows, el módulo, el componente, una línea de importación más el
