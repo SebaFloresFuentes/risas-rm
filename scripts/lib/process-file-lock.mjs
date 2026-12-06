@@ -9,9 +9,13 @@ try:
  fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
 except BlockingIOError:
  sys.exit(73)
-print('LOCKED',flush=True)
+sys.stdout.write('LOCKED\\n')
+sys.stdout.flush()
 sys.stdin.buffer.read()
 `;
+// Unbuffered print() may emit the text and its newline as separate writes, so
+// the reply is framed by newline rather than by the first stdout chunk.
+const READY_LINE='LOCKED';
 
 export async function acquireProcessFileLock(path, {timeoutMs=5000,onLost=()=>{process.kill(process.pid,'SIGTERM');}}={}) {
   if(typeof path!=='string' || !path || !Number.isInteger(timeoutMs) || timeoutMs<1) throw new Error('Lock inválido');
@@ -22,10 +26,16 @@ export async function acquireProcessFileLock(path, {timeoutMs=5000,onLost=()=>{p
       const timer=setTimeout(()=>reject(new Error('Tiempo de espera de lock agotado')),timeoutMs);
       child.once('error',error=>{clearTimeout(timer);reject(error);});
       child.once('exit',code=>{if(!ready){clearTimeout(timer);reject(new Error(code===73?'Otro proceso conserva el lock':'No se pudo adquirir el lock'));}});
-      child.stdout.once('data',data=>{
-        if(data.toString()!=='LOCKED\n'){clearTimeout(timer);reject(new Error('Respuesta de lock inválida'));return;}
+      let reply='';
+      const onData=data=>{
+        reply+=data.toString();
+        const end=reply.indexOf('\n');
+        if(end<0 && reply.length<=READY_LINE.length)return;
+        child.stdout.off('data',onData);
+        if(end<0 || reply!==`${READY_LINE}\n`){clearTimeout(timer);reject(new Error('Respuesta de lock inválida'));return;}
         ready=true;clearTimeout(timer);resolve();
-      });
+      };
+      child.stdout.on('data',onData);
     });
   } catch(error) {child.kill();throw error;}
   child.once('exit',()=>{if(!releasing)onLost();});
