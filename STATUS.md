@@ -921,7 +921,7 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
   - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
-    y 16:07Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
+    16:07Z y 16:25Z no había corrido ninguno desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
       (todas en success):
@@ -1166,6 +1166,24 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          `64941064…`.
        - Limitación de cobertura, sin cambios: la verificación comercial de
          staging no está registrada y no se amplía la excepción de `push`.
+     - **Repetición de V1 [C] (2026-12-06, autorizada una sola vez):** el
+       primer ping no quedó registrado porque el monitor pausado ignora los
+       pings. El propietario reanudó Staging Discovery y tomó el manifiesto
+       previo `c3-v1-20261206-131725`. Ejecución `47672182197` (`3c5de08`)
+       en success:
+       - dry-run con 141 en ensayo, 0 completadas y 0 errores; fixture,
+         observaciones y `staging-verifier` omitidos;
+       - resumen «Modo: ensayo»;
+       - aviso «notificado (success)» a las 16:20:55Z, con la URL
+         enmascarada;
+       - registro y artefacto `risas-rm-discovery-7` sin URL de ping, JWT ni
+         referencias a producción;
+       - único registro de despliegue en `staging`;
+       - manifiesto posterior idéntico (183 objetos): ninguna escritura;
+         motor MANUAL, apagado y sin fuentes.
+
+       **Pendiente [I]:** que el propietario confirme en Healthchecks el ping
+       de ~13:20:55 (hora de Chile) y que el monitor vuelve a quedar pausado.
      - **V1 (plan original):** despacho de `staging-discover-events.yml` en
        `codex/fase2-p0` con `write_enabled=false` y
        `c2_synthetic_run=false`.
