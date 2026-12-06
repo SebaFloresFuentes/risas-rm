@@ -918,14 +918,100 @@ reales ni C.3.
 char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     programado, que autentica pero escribe datos legítimos de la
     aplicación.
-  - **Ciclos programados:** validación separada, pendiente.
+  - **Pruebas manuales de F4: completadas** (validadas por el propietario
+    el 2026-12-06).
+  - **Ciclos programados: pendiente.** A las 14:51Z no había corrido
+    ninguno desde los ensayos; no se espera ni se consulta en bucle.
+    - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
+      (todas en success):
+      - `verify-commercial` está configurado para unas 32 ejecuciones al día
+        (`13 * * * *` y `41 */3 * * *`), pero llegan de 2 a 6 al día, con un
+        hueco mediano de 5 h y un máximo de 15 h.
+      - `discover-events` está configurado a las 12:17 UTC, pero llega entre
+        las 15:00 y las 22:21 UTC; el 2026-11-30 no se ejecutó.
+    - Cuando llegue el primer ciclo sobre `7f0a485`, comprobar:
+      - `event=schedule`, `headSha` `7f0a485` y un registro de despliegue en
+        `production`;
+      - con `RADARRISAS_WRITE_ENABLED=true`, el paso de autenticación debe
+        mostrar «Modo escritura…» y el paso de aplicación debe terminar con
+        0 errores, lo que prueba que la autenticación de escritura con los
+        secretos del entorno funciona;
+      - el artefacto.
+    - Después, el propietario ejecuta el script de solo lectura
+      `~/RadarRisas-backups/production/p0-f4-scripts/p0-f4-scheduled-check.mjs
+      <respaldo p0-f4-20261206T144553Z>`. El script compara el estado actual
+      con el respaldo previo y verifica que:
+      - candidatas: solo hay inserciones nuevas en `pending` y las previas
+        siguen intactas;
+      - observaciones: solo hay inserciones nuevas, todas válidas;
+      - `events`: mantiene los mismos IDs y los 17 campos editoriales
+        intactos; solo cambian campos comerciales, o `archived_at` en
+        funciones pasadas;
+      - `admin_users`, `events_archive` y las migraciones no cambian;
+      - no hay duplicados de función fechada ni de claves;
+      - `sold_out` es coherente con `availability_status` y ningún estado
+        confirmado se degradó a `unknown`.
+
+      También guarda un respaldo nuevo. Probado localmente con el estado
+      idéntico, con escrituras legítimas (sale 0) y con cinco mutaciones
+      indebidas (las detecta y sale 2). Una aprobación editorial manual en
+      la ventana aparecería como «candidata modificada» y debe contrastarse.
+  - **Procedimiento de F5 (preparado, no autorizado):** script
+    `~/RadarRisas-backups/production/p0-f5-scripts/p0-f5-remove-repository-secrets.sh`
+    (SHA-256 `5aaaf96a5a7f1b10…`).
+    - Elimina exactamente estos secretos de **repositorio**:
+      - `NEXT_PUBLIC_SUPABASE_URL`;
+      - `NEXT_PUBLIC_SUPABASE_ANON_KEY`;
+      - `SUPABASE_PUBLISHABLE_KEY`;
+      - `SUPABASE_AUTOMATION_EMAIL`;
+      - `SUPABASE_AUTOMATION_PASSWORD`.
+
+      Todos con fecha 2026-11-26. Solo los referencian `discover-events.yml`
+      y `verify-commercial.yml`, en `main` y en la rama de trabajo; los
+      workflows de staging usan `STAGING_*` de sus entornos.
+    - Antes de borrar, aborta si no se cumple:
+      - `main` = `7f0a485`;
+      - entorno solo `main`, sin bypass y sin revisores;
+      - entorno con los cinco secretos y la variable técnica;
+      - repositorio con exactamente esos cinco secretos;
+      - ninguna ejecución activa;
+      - confirmación tecleando `ELIMINAR`.
+    - Después verifica: repositorio con 0 secretos, entorno intacto y el
+      interruptor sin cambios. Probado con un `gh` simulado en cinco
+      escenarios (correcto, cancelado, secreto extra, `main` distinto,
+      ejecución activa); en los cuatro de fallo no borra nada.
+    - Comprobaciones posteriores (F5/F6), cada una con su autorización:
+      - el siguiente ciclo programado de cada workflow, o un ensayo
+        despachado, autentica sin secretos de repositorio;
+      - `p0-f4-scheduled-check.mjs` en verde;
+      - los workflows de staging no se ven afectados;
+      - el sitio no cambia (Vercel no usa secretos de GitHub).
+    - Recuperación: `RADARRISAS_WRITE_ENABLED=false` y recargar los
+      secretos con el procedimiento F2.
+    - Requisito previo: haber validado al menos un ciclo programado de cada
+      workflow.
 
 ## Próximos bloques (no autorizados todavía)
 
-0. **Pendiente de C.3 (registrado el 2026-12-06):** irregularidad de los
-   cron de GitHub en los workflows productivos (retrasos de horas y ciclos
-   horarios omitidos; ver P0, «Observación para F4»). Evaluar y decidir en
-   C.3; la programación no se modifica todavía.
+0. **C.3 — monitorización e historial de automatizaciones (plan propuesto
+   el 2026-12-06; implementación no autorizada).** Motivo: los cron de
+   GitHub llegan con horas de retraso y omiten ciclos (ver «Ciclos
+   programados» en el P0), y hoy una omisión pasa desapercibida.
+   - Imprescindible para diciembre, sin migraciones:
+     - **M1:** resumen por ejecución en `$GITHUB_STEP_SUMMARY` y artefactos
+       con 90 días de retención. El repositorio es público: solo conteos.
+     - **M2:** aviso de omisión externo (*dead man's switch*), con ping al
+       final de cada ejecución correcta. Requiere una decisión del
+       propietario sobre el servicio y su URL como secreto del entorno.
+     - **M3:** frescura comercial en `/admin`, calculada con
+       `availability_last_attempt_at` y `source_checked_at` existentes.
+     - **M4:** guía de actuación ante retrasos o fallos.
+     - **M5:** revisar la desactivación de cron por 60 días sin actividad
+       en repositorios públicos.
+   - Diferido hasta después del lanzamiento:
+     - tabla `automation_runs` con RPC (migración productiva);
+     - historial en el panel;
+     - sustituir el cron de GitHub.
 
 1. ~~Cierre de C.2 en staging~~: **completado el 2026-12-05** (R1–R7).
    Decisión pendiente: retirar o conservar las guardias temporales B.3 de
