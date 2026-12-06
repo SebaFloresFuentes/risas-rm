@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-05.
+Última actualización: 2026-12-05 (cierre de C.2 en staging).
 
 ## Git
 
@@ -33,7 +33,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] **R5 completada (2026-12-05): primera publicación automática integral.** Evento sintético `eef79081-f377-449d-9b82-249ecccea847` publicado y visible (2027-12-20 20:00, `PRUEBA SINTETICA NO PUBLICAR`); decisión `published` auditada. **Motor ACTIVO en HYBRID solo para `Club San Miguel` (revisión 53)**; allowlist = fixture (ya aprobada). Guardias B.3/C.2 y 013 activas; ninguna candidata real publicable. Cierre (ocultar el evento, parada, `remove`) en R7. R3 completada: observación y asociación registradas; nada verificado ni publicado. R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
+| Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
@@ -91,7 +91,7 @@ Ninguna migración de la rama se asume aplicable a producción.
 | Modo sintético exacto (`RADARRISAS_C2_SYNTHETIC_ONLY`) | [C] Descubrimiento, ingesta, evidencia, registro, verificador y coordinador fallan cerrado ante cualquier elemento distinto de la fixture exacta (namespace `club san miguel`, ID, URL de origen y de compra); exige proyecto staging. La allowlist de la BD sigue siendo la autorización definitiva |
 | Recuperación entre runners | [C] Reclamación persistente por (ejecución, observación) antes de enviar nada (014); una pareja ya reclamada solo se concilia en lectura y nunca se reenvía, con independencia de `run_attempt`. Probado con SIGKILL y runner nuevo sin checkpoint |
 | Cadena local integral | [C] PostgreSQL aislado: candidata con la forma real (ingesta incompleta, clasificación v3), paso editorial R4, verificador de producción en modo sintético contra HTTPS real, publicación única, reejecución y runner nuevo idempotentes, reversión idéntica por hash y ACL. **No sustituye la ejecución en staging (R1–R7)** |
-| Workflow → Supabase staging → motor → auditoría | Pendiente de R1–R7 (no autorizadas) |
+| Workflow → Supabase staging → motor → auditoría | [C] **Completada en staging (R1–R7, 2026-12-05):** publicación automática integral de la fixture sintética, recuperación entre runners sin reenvío y cierre con restauración exacta. No autoriza producción ni fuentes reales |
 | Año inferido | Bloqueado por `202612010013`; retenido en HYBRID y EXTENDED en ambas RPC [C] |
 | Vercel | [C] `vercel.json` (`git.deploymentEnabled`) desactiva despliegues de `codex/fase2-p0`; efectivo: 0 despliegues de la rama en la API de Vercel antes y después del push de R2 |
 
@@ -112,7 +112,7 @@ Ninguna migración de la rama se asume aplicable a producción.
   verificador sintético usa la identidad persistida (fuente, ID, URL) y exige
   la URL de compra exacta en la propia fuente.
 
-## Procedimiento remoto definitivo R1–R7 (ninguna etapa autorizada)
+## Procedimiento remoto definitivo R1–R7 (ejecutado y cerrado el 2026-12-05)
 
 Cada etapa requiere autorización explícita y separada del propietario. Canal
 SQL: `psql` con `sslmode=verify-full` y la contraseña rotada, siempre contra
@@ -171,13 +171,13 @@ campos editoriales), observación nueva asociada a la misma candidata,
 reclamación `claimed`, verificación `verified` (sin atestación de año),
 decisión `published`: exactamente un evento nuevo y una decisión auditada.
 
-**R6 — Recuperación entre runners.** Re-ejecutar solo el job verificador de B
+**R6 — Recuperación entre runners.** ✅ Completada el 2026-12-05 (ver «Resultado de R6»). Re-ejecutar solo el job verificador de B
 (runner nuevo, sin checkpoint). Esperado: reclamación `already_claimed`,
 publicación confirmada en lectura, 0 verificaciones y 0 decisiones nuevas.
 [I] La descarga del artefacto de descubrimiento en un reintento de job se
 confirma en esta etapa; si fallara, el job termina sin enviar nada.
 
-**R7 — Cierre.**
+**R7 — Cierre.** ✅ Completada el 2026-12-05 (ver «Resultado de R7»).
 1. `radarrisas_admin_emergency_stop_v1` y comprobar que deja por sí sola
    MANUAL, apagado y fuentes vacías; si no, restaurarlo explícitamente con
    `radarrisas_admin_update_config_v1` y registrar la discrepancia.
@@ -191,7 +191,7 @@ confirma en esta etapa; si fallara, el job termina sin enviar nada.
    administrativas; actualizar este archivo con los identificadores y
    resultados (sin secretos).
 
-Criterio de cierre de C.2: R3–R7 completadas con evidencia registrada aquí.
+Criterio de cierre de C.2: R3–R7 completadas con evidencia registrada aquí. **Cumplido el 2026-12-05.**
 
 ### Resultado de R1 (2026-12-05) [C]
 
@@ -460,6 +460,69 @@ del verificador).
 - Pendiente: R6 (reintento del job verificador en otro runner sin
   checkpoint: `already_claimed`, 0 decisiones nuevas) y R7 (cierre).
 
+### Resultado de R6 (2026-12-05) [C]
+
+- Artefacto original `risas-rm-discovery-4` disponible (caduca 2026-12-20);
+  digest de GitHub `sha256:0615983e…` igual al zip descargado y contenido
+  idéntico al usado en R5.
+- `gh run rerun 47594758467 --job 145909355896`: intento 2 de la misma
+  ejecución; solo el job verificador (id `145921110439`) en un runner nuevo
+  (`GitHub Actions 1000000076`; intento 1: `…074`/`…075`); el job de
+  descubrimiento no se reejecutó (conserva marcas y runner del intento 1).
+  Aprobación de `staging-verifier` por el propietario.
+- Checkpoint `risas-rm-verifier-4-2`: `claim: already_claimed`,
+  `reconciled: true`, `published`, misma verificación `8a2cf16b-…`, decisión
+  `cc2a4991-…` y evento `eef79081-…`; sin reenvío de publicación.
+- Base de datos idéntica byte a byte a la posterior de R5 (huella completa,
+  estado y registros C.2): 0 eventos, verificaciones, decisiones y
+  reclamaciones adicionales; 240 candidatas reales y 39 eventos
+  preexistentes intactos.
+
+### Resultado de R7 (2026-12-05) [C]
+
+Ejecutado por el propietario (`r7.sh`; comprobación final con
+`r7-final.sh`); evidencia en `~/RadarRisas-backups/staging/r7-20261205-233425/`.
+
+- Comprobación previa: huella idéntica a la posterior de R6.
+- Parada de emergencia (RPC auditada) → revisión 54: MANUAL, apagado, `{}`.
+- Con el motor cerrado: evento sintético `eef79081-…` oculto
+  (`verified=false`, `archived_at`), allowlist vaciada (1 fila); ningún
+  evento sintético visible. Nada borrado: candidata, 2 observaciones, 2
+  asociaciones, verificación, reclamación, decisión e historial conservados.
+- `c2_synthetic_remove.sql`: guardia C.2 de eventos existentes, función de
+  identidad exacta, `patch_once` y tabla de definiciones retiradas; las 5
+  definiciones parcheadas restauradas con md5 y ACL verificados. Puntos de
+  parche idénticos a la comprobación previa de R1.
+- Esquema final frente a la línea base de R1 (antes de 014): funciones,
+  ACL, triggers, políticas, ACL de tablas y restricciones idénticos salvo los
+  objetos permanentes de 014 (3 RPC solo para `radarrisas_verifier`, tabla
+  `private.radarrisas_verifier_claims` con RLS y sus 3 restricciones). 013
+  vigente; 47 migraciones.
+- `anon` rechazado (`permission denied`) en parada y actualización de
+  configuración.
+- Datos frente a R1: solo filas de la prueba sintética (+1 candidata, +1
+  evento oculto, +2 observaciones, +2 asociaciones, +1 verificación, +1
+  enlace verificado, +1 decisión, +1 reclamación) y 4 revisiones de
+  configuración (50→54). Cohorte real (240, `e888a3a4…`) y 39 eventos
+  preexistentes (`62230d5c…`) idénticos; 16 eventos visibles como antes.
+- Incidencias sin efecto: la primera comprobación final falló por leer la
+  tabla de andamiaje ya retirada (consulta corregida y repetida en solo
+  lectura); una segunda ejecución accidental de `r7.sh` se detuvo en la
+  comprobación previa sin escribir (`r7-20261205-233537`).
+- GitHub: 0 ejecuciones en espera, en cola o en curso; `main` en `4f86624`;
+  rama remota en `4acf195`. Vercel: último despliegue de producción sigue
+  siendo `4f86624`; 0 despliegues de la rama. Producción: ninguna operación
+  en esta sesión [C]; su estado no se inspeccionó directamente.
+
+### Cierre de C.2 (2026-12-05)
+
+C.2 queda **completada en staging** con datos exclusivamente sintéticos.
+Validaciones finales locales: 166/166 pruebas, ESLint, `tsc --noEmit`, build
+Webpack, actionlint y `git diff --check` en verde;
+`check-production-promotion.mjs` sigue en BLOQUEADA (52 objetos ausentes en
+producción, esperado). No implica autorización para producción, fuentes
+reales ni C.3.
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -481,6 +544,10 @@ del verificador).
 - Pendientes heredados: actualizar acciones afectadas por la deprecación de
   Node 20 (producción usa `@v4`), evaluar protección de contraseñas filtradas,
   consolidar políticas de actualización de candidatos.
+- Excepción vigente: `staging-discover-events.yml` con `push` de solo
+  registro (ver `CLAUDE.md`); verificado que el push omite todos los jobs.
+- Fechas inferidas: publicación automática con año inferido bloqueada por
+  `202612010013`; la prueba positiva con año inferido sigue diferida.
 
 ## P0 previos al lanzamiento
 
@@ -494,10 +561,9 @@ del verificador).
 
 ## Próximos bloques (no autorizados todavía)
 
-1. Cierre de C.2 en staging: R1 y R2 completadas; R3–R7 pendientes de
-   autorización.
-   R1–R5 completadas (primera publicación automática sintética; motor
-   activo en HYBRID acotado); R6–R7 pendientes de autorización. Secretos productivos: ver «P0 previos al lanzamiento».
+1. ~~Cierre de C.2 en staging~~: **completado el 2026-12-05** (R1–R7).
+   Decisión pendiente: retirar o conservar las guardias temporales B.3 de
+   staging (anteriores a C.2; retirada con autorización separada).
 2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
    comediantes y espectáculos de las candidatas hoy incompletas
    (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
