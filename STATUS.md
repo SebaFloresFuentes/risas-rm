@@ -1229,6 +1229,26 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
        Se harán después de la rotación consolidada, sobre los monitores
        nuevos.
+     - **Plan de pruebas de alerta (A1–A4, no autorizado), solo sobre
+       «Staging - Discovery»:**
+       - A0: manifiesto `before` del propietario; el propietario reanuda el
+         monitor.
+       - A1 («up»): despacho de `staging-discover-events.yml` con
+         `write_enabled=false` y `c2_synthetic_run=false`. El registro del
+         monitor debe mostrar el ping como aceptado (no «Ignored») y el
+         estado «up».
+       - A2 (alerta): el propietario reduce temporalmente el plazo y la
+         gracia al mínimo (1 min + 1 min). En unos minutos el monitor pasa a
+         «down» y debe llegar el correo de alerta. No se envía ningún ping a
+         mano ni se fuerza un fallo del workflow.
+       - A3 (recuperación): segundo despacho idéntico; el monitor vuelve a
+         «up» y debe llegar el correo de recuperación.
+       - A4: restaurar 24 h + 2 h, volver a pausar, manifiesto `after`
+         idéntico.
+       - Fuera de alcance: «Staging - Commercial» (su workflow no está
+         registrado; solo «Send test notification» del canal de correo) y
+         la ruta `/fail` (validada localmente). Los monitores de producción
+         siguen en «new», que no alerta, hasta V3.
    - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
      CERRADO (17:16Z).** En una captura quedaron visibles las cinco URL de ping: las
      cuatro operativas (Production Discovery, Production Commercial, Staging
