@@ -23,7 +23,9 @@ const stepScript = (step) => {
 };
 
 const PRODUCTION = { 'discover-events.yml': 'HEALTHCHECKS_DISCOVERY_PING_URL', 'verify-commercial.yml': 'HEALTHCHECKS_COMMERCIAL_PING_URL' };
-const STAGING = { 'staging-discover-events.yml': 'STAGING_HEALTHCHECKS_DISCOVERY_PING_URL', 'staging-verify-commercial.yml': 'STAGING_HEALTHCHECKS_COMMERCIAL_PING_URL' };
+// Los workflows de staging solo existen en la rama de desarrollo; en main se omiten.
+const STAGING = Object.fromEntries(Object.entries({ 'staging-discover-events.yml': 'STAGING_HEALTHCHECKS_DISCOVERY_PING_URL', 'staging-verify-commercial.yml': 'STAGING_HEALTHCHECKS_COMMERCIAL_PING_URL' })
+  .filter(([name]) => existsSync(new URL(name, dir))));
 const PING = 'Notificar a Healthchecks';
 const SUMMARY = 'Publicar resumen de la ejecución';
 const PING_IF = "always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.write_enabled))";
