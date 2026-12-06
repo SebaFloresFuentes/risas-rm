@@ -924,7 +924,21 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     aplicación.
   - **Pruebas manuales de F4: completadas** (validadas por el propietario
     el 2026-12-06).
-  - **Ciclos programados: pendiente.** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
+  - **Primer ciclo programado de `verify-commercial` sobre `7f0a485` [C]
+    (2026-12-06):** ejecución `47684226752`, 18:16:29–18:17:49Z, en
+    success.
+    - `event=schedule`, `main` `7f0a485`, registro de despliegue en
+      `production`; sin JWT ni referencias a staging en el registro.
+    - Paso de autenticación: «Modo escritura: la autenticación la realiza el
+      paso de aplicación». Ensayo: 13 leídos, 7 disponibles, 6 `unknown`,
+      12 precios, 0 fallos. Aplicación en modo escritura: 13 planificadas,
+      13 completadas, 0 errores, lo que prueba la autenticación de escritura
+      con los secretos del entorno.
+    - Artefacto `radarrisas-commercial-55`.
+    - **Pendiente:** que el propietario ejecute
+      `p0-f4-scheduled-check.mjs` (solo lectura) y el primer ciclo
+      programado de `discover-events` sobre `7f0a485`.
+  - **Ciclos programados (registro anterior).** A las 14:51Z, 15:31Z, 15:48Z, 15:59Z
     16:07Z, 16:23Z, 16:54Z, 16:59Z, 17:17Z, 17:20Z y 18:02Z no había corrido ninguno (el último `verify-commercial` programado fue a las 10:17Z, un hueco de ~8 h dentro del máximo observado de 15 h) desde los ensayos; no se espera ni se consulta en
     bucle.
     - Evidencia [C] de las 57 ejecuciones programadas desde el 2026-11-24
@@ -1306,9 +1320,20 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
          estado **idénticos**, ninguna escritura en staging; motor MANUAL,
          `enabled=false`, sin fuentes, revisión 54 (candidatas 241,
          pendientes 204, eventos 40, observaciones 240).
-       - **A4 — monitor [pendiente de confirmación, I]:** restaurar 24 h +
-         2 h y dejarlo pausado, ignorando pings, con reanudación solo
-         manual; y si llegó correo de recuperación al restaurar.
+       - **A4 — CERRADA [I, propietario]:** Staging Discovery restaurado a
+         24 h + 2 h, pausado, ignorando pings y con reanudación solo
+         manual. Al restaurar no llegó ningún correo de caída ni de
+         recuperación.
+       - **Resultado de las pruebas:** A1 validada; **A2 validada
+         parcialmente** (transición a «down» sí, correo no); **A3 no
+         ejecutada**; A4 cerrada con integridad de staging confirmada.
+       - **Tarea paralela, no bloqueante:** investigar por qué no llegan
+         los correos automáticos (caída y recuperación) aunque sí llega el
+         de prueba. Sin más rotaciones de URL (decisión del propietario).
+         Comprobaciones sugeridas al propietario: el interruptor de correo
+         en la página de detalle del monitor, el registro del monitor hacia
+         las 14:34, la carpeta de no deseado de iCloud y
+         status.healthchecks.io.
        - **Limitaciones pendientes:** la alerta por correo ante ausencia
          de señal **no está validada**; la recuperación tampoco.
    - **Segundo incidente: cinco URL de ping expuestas (2026-12-06) —
@@ -1408,7 +1433,38 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
 
        Si la cobertura de fuentes falla, el job termina en rojo y el aviso
        envía `/fail`, lo que también valida esa ruta.
-     - **V2 (plan detallado, no autorizado):** validar la promoción sin
+     - **V2 ejecutada [C] (2026-12-06, autorizada; sin merge):**
+       - Respaldo Git verificado en
+         `~/RadarRisas-backups/git/20261206-152350/` (bundles de
+         `feat/c3-monitoring` y `codex/fase2-p0`).
+       - Validación de `feat/c3-monitoring` (`e434562`, base `7f0a485`):
+         26/26 pruebas, ESLint, build Webpack (valores públicos ficticios,
+         sin `.env`), `tsc --noEmit`, actionlint y `git diff --check`. Se
+         usó el `node_modules` de la rama de desarrollo mediante enlace,
+         porque `package-lock.json` es idéntico.
+       - `check-production-promotion.mjs` (con el comprobador, su
+         biblioteca y el manifiesto copiados de la rama de desarrollo sobre
+         una exportación de la rama): **COMPATIBLE**, 0 bloqueantes; las 6
+         migraciones productivas son idénticas a las de `main`.
+       - Revisión de secretos del diff (7 archivos, +424/−2): sin JWT,
+         claves, correos ni URL de ping reales (solo una URL ficticia de
+         prueba); sin `.env`, `supabase/`, `package*`, `next.config` ni
+         `vercel.json`. Workflows: solo retención 14→90 y los pasos de
+         resumen y aviso; cron, permisos, entorno y escritura sin cambios.
+       - Push sin force de la rama nueva (18:25:13Z) y PR
+         https://github.com/SebaFloresFuentes/risas-rm/pull/3 hacia `main`,
+         **sin merge**. Ninguna ejecución de Actions ni registro de
+         despliegue de GitHub nuevos.
+       - Vercel: Preview `dpl_3KHxfFbe65QBVPYUfiZjibkvtMsP` (READY), con
+         acceso protegido por la autenticación de Vercel (redirige a SSO).
+         Producción sin cambios: `dpl_AuSKmskmUqstotBhTMzDJf1QZcQK`
+         (`7f0a485`). `radarrisas.cl` y `/admin/login` responden 200.
+       - **Pendiente [I]:** revisión visual de la tarjeta por el
+         propietario en la Preview con su sesión de administrador.
+         Esperado: verde («Última verificación comercial hace … h»), porque
+         el ciclo comercial de 18:16Z confirmó 7 funciones y dejó 6 en
+         `unknown`.
+     - **V2 (plan detallado):** validar la promoción sin
        tocar `main`.
        - Requisito cumplido: rotación consolidada hecha (2026-12-06).
        - Antes del push, en el worktree: respaldo Git, `npm test`, lint,
