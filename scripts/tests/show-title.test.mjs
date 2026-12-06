@@ -18,7 +18,8 @@ test('reglas positivas con procedencia', () => {
   assert.deepEqual(run('Edo Caroe: Habla, Cobarde! Solo interacciones', conf(['Edo Caroe'])), { show: 'Habla, Cobarde! Solo interacciones', provenance: 'title_after_confirmed_performer' });
   assert.deepEqual(run('Martes de pololeo con Alison Mandel y Pedro Ruminot', conf(['Alison Mandel', 'Pedro Ruminot'], 'source_structured_artists')), { show: 'Martes de pololeo', provenance: 'title_before_con' });
   assert.deepEqual(run('Docente Indecente', conf(['Angelo Soul'], 'source_structured_artists')), { show: 'Docente Indecente', provenance: 'title_without_performer_names' });
-  assert.deepEqual(run('DALIA GUTMANN «NO ME CALMO NADA» 30 ENERO', { status: 'inferred', names: ['Dalia Gutmann'], show: 'NO ME CALMO NADA' }), { show: 'No Me Calmo Nada', provenance: 'title_quoted_or_segment' });
+  assert.deepEqual(run('DALIA GUTMANN «NO ME CALMO NADA» 30 ENERO', { status: 'inferred', names: ['Dalia Gutmann'], show: 'NO ME CALMO NADA' }), { show: 'No Me Calmo Nada', provenance: 'title_quoted' });
+  assert.deepEqual(run('Entradas Si Hacemos Uno - Lucho Miranda y Pedro Ruminot en Club San Miguel', conf(['Lucho Miranda', 'Pedro Ruminot'], 'catalogue_alias', 'Si Hacemos Uno')), { show: 'Si Hacemos Uno', provenance: 'title_segment_rule' });
   assert.deepEqual(run('X', conf(['A B']), { show: 'Show oficial de la fuente' }), { show: 'Show oficial de la fuente', provenance: 'source_show_field' });
 });
 

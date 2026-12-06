@@ -50,9 +50,12 @@ export function identifyShow(event, identification, context = {}) {
   context = { ...context, venueTerms: [...(context.venueTerms ?? []), event?.venue].filter(Boolean) };
   const fromSource = cleanShowTitle(event?.show, context);
   if (fromSource) return { show: fromSource, provenance: 'source_show_field' };
-  // Texto entre comillas o segmento «Entradas <show> - …» que ya leyó D1.
+  // Texto entre comillas: afirmación explícita del título.
+  const quotedTitle = cleanShowTitle((String(event?.name ?? '').match(/[«"“]([^»"”]{1,80})[»"”]/) ?? [])[1], context);
+  if (quotedTitle) return { show: quotedTitle, provenance: 'title_quoted' };
+  // Segmento derivado que ya leyó D1 («Entradas <show> - …», texto antes de «con»).
   const fromTitleRule = cleanShowTitle(identification?.show, context);
-  if (fromTitleRule) return { show: fromTitleRule, provenance: 'title_quoted_or_segment' };
+  if (fromTitleRule) return { show: fromTitleRule, provenance: 'title_segment_rule' };
   const confirmed = identification?.status === 'confirmed' ? identification.names ?? [] : [];
   if (!confirmed.length) return { show: null, provenance: null };
 

@@ -120,3 +120,38 @@ export function planEnrichment({ existing, fresh }) {
     hints,
   };
 }
+
+// Procedencias del espectáculo que son afirmaciones explícitas de la fuente.
+// Las derivaciones (texto tras el intérprete, título sin nombres) quedan solo
+// en las notas editoriales: no se convierten en sugerencias confirmadas.
+export const EXPLICIT_SHOW_PROVENANCE = new Set(['source_show_field', 'title_quoted']);
+
+/**
+ * Cargas para radarrisas_suggest_candidate_enrichment_v1 a partir de una
+ * salida normalizada. Solo comediante confirmado y espectáculo explícito; la
+ * identidad es la misma que usa la ingesta. No llama a ninguna RPC.
+ * @param {{ candidateActions: any[] }} plan
+ * @param {any} normalized
+ */
+export function buildSuggestionPayloads(plan, normalized, { runId = null } = {}) {
+  const slot = x => `${x.source_url ?? ''}|${x.event_date ?? ''}|${String(x.event_time ?? '').slice(0, 5)}`;
+  const comedians = new Map((normalized?.comedianIdentification ?? []).map(x => [slot(x), x]));
+  const shows = new Map((normalized?.showIdentification ?? []).map(x => [slot(x), x]));
+  const payloads = [];
+  for (const action of plan?.candidateActions ?? []) {
+    const c = action.candidate;
+    if (!c) continue;
+    const identity = c.source_id_verified === true && text(c.source_namespace) && text(c.source_id)
+      ? { source_namespace: c.source_namespace, source_id: c.source_id, event_date: c.event_date, event_time: c.event_time?.slice(0, 5) }
+      : !String(action.action).startsWith('source_') && text(action.idempotencyKey)
+        ? { discovery_key: action.idempotencyKey, event_date: c.event_date, event_time: c.event_time?.slice(0, 5) }
+        : null;
+    if (!identity) continue;
+    const base = { ...identity, evidence_status: 'confirmed', run_id: runId, ...(text(c.source_url)?.startsWith('https://') ? { source_url: c.source_url } : {}) };
+    const who = comedians.get(slot(c));
+    if (who?.status === 'confirmed' && who.names?.length) payloads.push({ ...base, field: 'comedian', value: who.names.join(' + '), provenance: who.provenance });
+    const show = shows.get(slot(c));
+    if (show?.show && EXPLICIT_SHOW_PROVENANCE.has(show.provenance)) payloads.push({ ...base, field: 'show', value: show.show, provenance: show.provenance });
+  }
+  return payloads;
+}

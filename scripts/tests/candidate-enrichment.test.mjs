@@ -63,3 +63,22 @@ test('el mismo elenco en otro orden no es conflicto', () => {
   });
   assert.equal(r.conflicts.length, 0);
 });
+
+test('las cargas solo llevan comediante confirmado y espectáculo explícito, con la identidad de la ingesta', async () => {
+  const { buildSuggestionPayloads } = await import('../lib/candidate-enrichment.mjs');
+  const a = { source_url: 'https://ticketealo.cl/events/a', event_date: '2026-12-15', event_time: '19:30' };
+  const b = { source_url: 'https://comedypass.online/tienda/b', event_date: '2026-12-16', event_time: '20:00' };
+  const plan = { candidateActions: [
+    { action: 'source_incomplete_history_check_required', idempotencyKey: 'origin|perf', candidate: { ...a, source_id_verified: true, source_namespace: 'ticketealo', source_id: 'id-1' } },
+    { action: 'incomplete_history_check_required', idempotencyKey: 'url|b|2026-12-16|20:00', candidate: { ...b, source_id_verified: false } },
+  ] };
+  const normalized = {
+    comedianIdentification: [{ ...a, status: 'inferred', names: ['Lu Namor'], provenance: 'title_names_before_date_after_con' }, { ...b, status: 'confirmed', names: ['Ignacio Socias'], provenance: 'catalogue_alias' }],
+    showIdentification: [{ ...a, show: 'Colitas de Mono', provenance: 'title_segment_rule' }, { ...b, show: 'Ponte Tú', provenance: 'title_quoted' }],
+  };
+  const p = buildSuggestionPayloads(plan, normalized, { runId: 'r' });
+  assert.deepEqual(p.map(x => [x.field, x.value, x.discovery_key ?? x.source_id, x.evidence_status]), [
+    ['comedian', 'Ignacio Socias', 'url|b|2026-12-16|20:00', 'confirmed'],
+    ['show', 'Ponte Tú', 'url|b|2026-12-16|20:00', 'confirmed'],
+  ]);
+});

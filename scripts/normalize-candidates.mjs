@@ -196,6 +196,7 @@ const needsVerification = [];
 const duplicates = [];
 const excluded = [];
 const comedianIdentification = [];
+const showIdentification = [];
 
 for (const event of feed.events) {
   if (!['needs_manual_review', 'possible_duplicate'].includes(event.auditStatus)) {
@@ -232,6 +233,7 @@ for (const event of feed.events) {
 
   if (!comedian) issues.push("comedian_not_confirmed");
   comedianIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, status: identification.status, names: identification.names, provenance: identification.provenance });
+  showIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, show: showMatch.show, provenance: showMatch.provenance });
   if (!comuna) issues.push("commune_not_confirmed");
   if (!venue) issues.push("venue_not_confirmed");
   if (!date) issues.push("date_not_confirmed");
@@ -293,8 +295,9 @@ const output = {
   needsVerification,
   duplicates,
   excluded,
-  // Trazabilidad de D1; no se envía a Supabase.
-  comedianIdentification
+  // Trazabilidad de D1 y D2; no se envía a Supabase.
+  comedianIdentification,
+  showIdentification
 };
 
 await writeFile(
