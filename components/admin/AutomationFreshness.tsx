@@ -16,12 +16,15 @@ export default async function AutomationFreshness() {
   const today = todayInChile();
   const upcoming = () =>
     supabase.from("events").select("id", { count: "exact", head: true }).is("archived_at", null).gte("event_date", today);
-  const latest = (column: "availability_last_attempt_at" | "availability_verified_at") =>
-    supabase.from("events").select(column).not(column, "is", null).order(column, { ascending: false }).limit(1).maybeSingle();
-
+  // Columnas literales: el comprobador de promoción las contrasta con las
+  // migraciones aplicadas en producción (202611250001).
   const [attempt, verified, total, unknown] = await Promise.all([
-    latest("availability_last_attempt_at"),
-    latest("availability_verified_at"),
+    supabase.from("events").select("availability_last_attempt_at")
+      .not("availability_last_attempt_at", "is", null)
+      .order("availability_last_attempt_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("events").select("availability_verified_at")
+      .not("availability_verified_at", "is", null)
+      .order("availability_verified_at", { ascending: false }).limit(1).maybeSingle(),
     upcoming(),
     upcoming().eq("availability_status", "unknown"),
   ]);
@@ -34,11 +37,9 @@ export default async function AutomationFreshness() {
     );
   }
 
-  const row = (value: unknown, column: string) =>
-    value && typeof value === "object" ? ((value as Record<string, unknown>)[column] as string | null) : null;
   const status = commercialFreshness({
-    latestAttemptAt: row(attempt.data, "availability_last_attempt_at"),
-    latestVerifiedAt: row(verified.data, "availability_verified_at"),
+    latestAttemptAt: attempt.data?.availability_last_attempt_at ?? null,
+    latestVerifiedAt: verified.data?.availability_verified_at ?? null,
     upcomingEvents: total.count,
     upcomingUnknown: unknown.count,
   });
