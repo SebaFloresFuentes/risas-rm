@@ -1011,6 +1011,15 @@ char un ensayo. Alternativa sin cambios: esperar al primer ciclo
      (SHA-256 `96986393…`). El script usa entrada oculta, valida
      `https://hc-ping.com/…`, exige URL distintas, no envía pings y comprueba
      que los cinco secretos productivos conservan sus fechas.
+     **Cargados [C] (2026-12-06, 15:17:33–36Z)** y verificados por API:
+     - `production`: los cinco productivos con su fecha (14:06Z) más los dos
+       de Healthchecks;
+     - `staging`: los cuatro `STAGING_SUPABASE_*` más sus dos de
+       Healthchecks;
+     - `staging-verifier`: sin cambios;
+     - repositorio: los cinco del 2026-11-26, intactos hasta F5;
+     - ningún workflow lanzado ni ping enviado; el `main` actual aún no los
+       usa.
    - **M1 [C]:** paso final «Publicar resumen de la ejecución» en los dos
      workflows productivos, con evento, modo, estado del job y conteos de
      cada artefacto. Sin datos de eventos ni secretos, porque el repositorio
