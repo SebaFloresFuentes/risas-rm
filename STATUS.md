@@ -2115,6 +2115,32 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
            contra el proyecto de staging; `.env.local` no se toca). El
            propietario inicia sesión; Claude valida escritorio y móvil sin
            escribir contraseñas.
+         - **Ejecución (2026-12-06) [I propietario]:** `seed`, `editorial` y
+           `concurrency` correctos; servidor en `localhost:3001` con la clave
+           de staging validada.
+         - **Diagnóstico del acceso (solo lectura) [C]:** el intento con
+           `radarrisas-c1-staging@radarrisas.invalid` terminó en
+           `?error=unauthorized` porque es la cuenta **no administradora** de
+           C.1 (existe, confirmada, sin fila en `admin_users`, como debe
+           ser). La sesión y las cookies eran válidas y la aplicación usaba
+           solo `stckxqupsgcaifpwpshv` (proceso y paquetes del navegador). El
+           único administrador de staging es
+           `radarrisas-admin-staging@radarrisas.invalid`. No se tocaron
+           permisos, usuarios ni contraseñas; la cuenta C.1 no debe
+           añadirse a `admin_users`.
+         - **Corrección del login (local, autorizada) [C]:** el botón quedaba
+           en «Ingresando...» y no se mostraba el motivo.
+           `lib/admin-login.mjs` distingue credenciales incorrectas, falta de
+           autorización («Esta cuenta no tiene permisos de administración»)
+           y fallo al comprobarla (nunca autoriza). Tras iniciar sesión se lee
+           la propia fila de `admin_users` (RLS) solo para informar; si falta,
+           se cierra la sesión local (`scope: "local"`) para entrar con otra
+           cuenta. `?error=unauthorized` muestra el mensaje y libera el botón.
+           Las guardas del servidor, RLS y RPC no cambian. Pruebas
+           `scripts/tests/admin-login.test.mjs` (5); 279/279, ESLint, `tsc`
+           y build Webpack (exportación limpia). Comprobado en
+           `localhost:3001`: mensaje con `?error=unauthorized` y credenciales
+           incorrectas con el botón liberado, peticiones solo a staging.
          - Permisos ya probados en las fases 1 y 2 (8/8 rechazos: `anon`,
            no administrador, automatización contra la RPC de resolución,
            acceso directo a la tabla).

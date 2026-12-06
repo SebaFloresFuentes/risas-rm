@@ -1,41 +1,92 @@
-
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { messageForErrorParam, resolveLoginOutcome } from "@/lib/admin-login.mjs";
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-export default function AdminLogin() {
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<AdminLogin errorParam={null} />}>
+      <AdminLoginWithParams />
+    </Suspense>
+  );
+}
+
+function AdminLoginWithParams() {
+  return <AdminLogin errorParam={useSearchParams().get("error")} />;
+}
+
+function AdminLogin({ errorParam }: { errorParam: string | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [paramDismissed, setParamDismissed] = useState(false);
+  const shownError = error || (paramDismissed ? "" : messageForErrorParam(errorParam));
+
+  // El servidor redirige aquí con ?error=unauthorized cuando la sesión es
+  // válida pero la cuenta no está en admin_users. Se cierra solo la sesión
+  // de este navegador para poder entrar con otra cuenta y se libera el botón.
+  useEffect(() => {
+    if (errorParam !== "unauthorized") return;
+    let active = true;
+    supabase.auth.signOut({ scope: "local" }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [errorParam]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setParamDismissed(true);
 
-    const { error: loginError } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password,
+    try {
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+      // Comprobación anticipada solo para informar; /admin vuelve a exigir
+      // la pertenencia en el servidor y RLS limita la lectura a la propia fila.
+      const membership = loginError || !data.user
+        ? null
+        : await supabase
+            .from("admin_users")
+            .select("user_id")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+      const outcome = resolveLoginOutcome({
+        loginError: loginError ?? (data.user ? null : "sin usuario"),
+        membership,
       });
 
-    if (loginError) {
-      setError("No fue posible iniciar sesión. Revisa tus credenciales.");
-      setLoading(false);
-      return;
-    }
+      if (outcome.kind !== "ok") {
+        if (outcome.signOut) await supabase.auth.signOut({ scope: "local" });
+        setError(outcome.message);
+        setLoading(false);
+        return;
+      }
 
-    router.replace("/admin");
-    router.refresh();
+      router.replace("/admin");
+      router.refresh();
+    } catch {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      setError(resolveLoginOutcome({ membership: null }).message);
+      setLoading(false);
+    }
   }
 
   return (
@@ -84,9 +135,9 @@ export default function AdminLogin() {
             />
           </div>
 
-          {error && (
+          {shownError && (
             <p role="alert" className="text-sm text-red-400">
-              {error}
+              {shownError}
             </p>
           )}
 
