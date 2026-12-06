@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3 y ensayos de F4; `main` en `c38941b`).
+Última actualización: 2026-12-06 (P0 de secretos productivos: F0–F3 y F4 en ensayo con autenticación desde Actions; `main` en `7f0a485`).
 
 ## Punto de partida para la próxima sesión
 
@@ -16,11 +16,11 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
   2026-12-06, y F3 integrada: PR
   https://github.com/SebaFloresFuentes/risas-rm/pull/1 fusionado en `main`
-  (`c38941b`). F4: ensayos manuales y autenticación local validados;
-  paso de comprobación de autenticación en ensayo propuesto en el PR
-  https://github.com/SebaFloresFuentes/risas-rm/pull/2 (abierto, sin merge);
-  pendientes la autenticación efectiva desde GitHub Actions y la validación
-  separada de los ciclos programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  (`c38941b`). F4: ensayos manuales, autenticación local y autenticación
+  desde GitHub Actions (entorno `production`) validados. Para ello se
+  fusionó el PR https://github.com/SebaFloresFuentes/risas-rm/pull/2 en
+  `main` (`7f0a485`). Pendiente: la validación separada de los ciclos
+  programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
@@ -846,10 +846,75 @@ reales ni C.3.
       `radarrisas-production-automation-user-id`). Sin ella, el ensayo
       falla cerrado.
     - Respaldo Git previo: `~/RadarRisas-backups/git/20261206-113926/`.
-    - Pendiente de autorización:
-      - merge;
-      - la variable;
-      - un ensayo despachado que demuestre la autenticación desde Actions.
+    - Autorizados después y hechos (ver el punto siguiente): merge, la
+      variable y un ensayo despachado que demuestra la autenticación desde
+      Actions.
+  - **F4, autenticación desde GitHub Actions [C] (2026-12-06, autorizada
+    con creación de variable, merge y dos ensayos sin escritura):**
+    - **Variable.** `RADARRISAS_AUTOMATION_USER_ID` se creó **solo** en el
+      entorno `production` (14:43:50Z) desde la entrada del Llavero
+      `radarrisas-production-automation-user-id`, sin mostrar su valor.
+      - Es la misma entrada contra la que la autenticación local comprobó
+        `sub` y `/auth/v1/user`, y la API devuelve exactamente ese UUID
+        (comparado sin imprimirlo).
+      - En el repositorio sigue habiendo solo la variable
+        `RADARRISAS_WRITE_ENABLED`.
+      - Los cinco secretos de `production` y los cinco del repositorio
+        conservan sus fechas.
+    - **Antes del merge (14:44Z).** `main` = `c38941b`. Archivos del PR
+      idénticos a `da21dce` (+106/−0). Sin ejecuciones activas ni ciclos
+      programados desde las 10:17Z. Entorno solo `main`, sin bypass y solo
+      la regla de rama.
+    - **Merge.** PR #2 fusionado fijado a `4645bd5`, con nuevo commit
+      productivo `7f0a485` (padres `c38941b` y `4645bd5`); solo cambian los
+      dos workflows. No se promovió `codex/fase2-p0`.
+      - Vercel: `dpl_AuSKmskmUqstotBhTMzDJf1QZcQK` READY en producción. El
+        anterior, `dpl_9LWBtQa1LYp7LHK9EtYV5x4NrraM`, queda como candidato
+        de reversión.
+      - Sitio: `www` 200 en `/`, `/locales`, `/nosotros`, `/contacto`,
+        `/privacidad`, `/admin/login`, `/admin` y `/admin/import`.
+      - En el navegador, la cartelera muestra los mismos 13 eventos y no hay
+        errores de consola.
+      - El merge no lanzó ninguna ejecución de Actions.
+    - **Respaldo y manifiestos.** El propietario ejecutó el respaldo previo
+      en `~/RadarRisas-backups/production/p0-f4-20261206T144553Z/`
+      (manifiestos 14:45:54Z → 14:50:26Z). La comparación dio **ninguna
+      escritura**:
+      - las 5 tablas tienen el mismo conteo y la misma huella MD5;
+      - siguen 6 migraciones;
+      - siguen 25 candidatas aprobadas.
+
+      En esa ventana no corrió ningún ciclo programado.
+    - **Ensayos secuenciales sobre `main` (`7f0a485`) con
+      `write_enabled=false`, ambos en success y sin pasos omitidos:**
+
+      | | Descubrimiento | Verificación comercial |
+      |---|---|---|
+      | Ejecución | `47662824226` | `47663053345` |
+      | Registro de despliegue | `8327622672` | `8327653072` |
+      | Paso de autenticación | correcto (14:46:23Z) | correcto (14:48:41Z) |
+      | Paso de aplicación | dry-run, 13/0/0 (planificadas, completadas, errores) | dry-run, 13/0/0 |
+      | Artefacto | `risas-rm-discovery-23` | `radarrisas-commercial-54` |
+
+      - En ambos, el paso de autenticación mostró «Usuario técnico
+        autenticado en producción con rol radarrisas_automation e identidad
+        esperada; sesión de prueba cerrada (scope=local).» Ese mensaje
+        implica que coinciden el emisor (`<proyecto>/auth/v1`), el rol, `sub`
+        con la variable y `/auth/v1/user`, y que el cierre fue correcto.
+      - Los artefactos son coherentes con los ensayos anteriores:
+        - cartelera: 40 en total, 18 a revisión, 15 por verificar y 7
+          excluidas;
+        - candidatas: 0 pendientes y 5 que necesitan verificación;
+        - comercial: 13 eventos y 13 páginas, 7 disponibles, 6 `unknown`,
+          0 agotados y 0 fallos.
+
+        No contienen tokens, claves ni contraseñas.
+    - **Conclusión.** Queda demostrada la autenticación efectiva con los
+      secretos del entorno `production`.
+      - Hasta F5, los secretos de repositorio existen con los mismos
+        nombres, pero los del entorno prevalecen.
+      - El aislamiento no es efectivo hasta borrar los de repositorio (F5,
+        no autorizada).
 char un ensayo. Alternativa sin cambios: esperar al primer ciclo
     programado, que autentica pero escribe datos legítimos de la
     aplicación.
