@@ -30,7 +30,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main`; migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [I] Migraciones 001–013 de diciembre aplicadas; 014 y `supabase/staging/*` **no aplicadas** (009–013 el 2026-12-05 con `verify-full`); guardia sintética con allowlist vacía (también bloquea aprobaciones manuales en staging); motor MANUAL, apagado, sin fuentes; 240 candidatas, 39 eventos. Contraseña PostgreSQL rotada y verificada. |
+| Staging `stckxqupsgcaifpwpshv` | [C] R1 completada (2026-12-05): 47 migraciones registradas hasta `202612010014`; andamiaje `c2_synthetic_apply.sql` instalado con la guardia de eventos existentes; motor MANUAL, apagado, sin fuentes (revisión 50); allowlist vacía; 013 vigente. Las guardias bloquean en staging aprobaciones, altas de eventos y la reactivación o edición pública de eventos visibles (cambios comerciales permitidos) hasta R7. `c2_synthetic_enable.sql` **no ejecutado**. |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 165 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack, actionlint 1.7.12 e integración PostgreSQL 17 en Docker con todas las banderas (incluida la fuente HTTPS sintética) sin errores (2026-12-05, bloque 2). |
 
@@ -76,7 +76,7 @@ Ninguna migración de la rama se asume aplicable a producción.
 | Recuperación de emergencia de staging | `202612010005`, `006` | Exclusivas de staging (no repetir); producción necesitaría una secuencia consolidada |
 | Centro de control y conflictos | `202612010007`, `008` | Por decidir (necesarias para `/admin/control`) |
 | C.2: asociación, publicación vinculada, reconciliación, bloqueo de inferidas | `202612010009`–`013` | Por decidir; 013 obligatoria si se habilita el motor |
-| C.2: reclamaciones persistentes del verificador y recuperación de solo lectura | `202612010014` | Solo staging (R1); necesaria para el motor si se promueve |
+| C.2: reclamaciones persistentes del verificador y recuperación de solo lectura | `202612010014` | Aplicada y registrada en staging (R1, 14 sentencias); necesaria para el motor si se promueve |
 | Andamiaje temporal C.2 | `supabase/staging/c2_synthetic_{apply,enable,remove}.sql` | Solo staging, fuera de `migrations/`; protegido por `staging-sql-isolation.test.mjs` |
 | Borradores `supabase/drafts/*` y guardias `supabase/tests/database/staging-*` | — | Exclusivos de staging/local; nunca en producción. `c2_recover_*` quedan sustituidos por 014 y `c2_synthetic_staging_domains.sql` / `c2_guard_existing_event_visibility.sql` por `supabase/staging/c2_synthetic_apply.sql` (se conservan como antecedente) |
 
@@ -117,7 +117,7 @@ SQL: `psql` con `sslmode=verify-full` y la contraseña rotada, siempre contra
 enlazado a producción). Ante cualquier desviación: parada de emergencia,
 conciliar con las RPC 011, 012 y 014, no reintentar a ciegas.
 
-**R1 — Preparar staging.**
+**R1 — Preparar staging.** ✅ Completada el 2026-12-05 (ver «Resultado de R1»).
 1. Respaldo externo (directorio 0700) y registro de conteos (240 candidatas,
    39 eventos [I]), huella de campos editoriales de la cohorte real, md5 y ACL
    de las cinco funciones que parchea `c2_synthetic_apply.sql`, configuración
@@ -189,6 +189,42 @@ confirma en esta etapa; si fallara, el job termina sin enviar nada.
 
 Criterio de cierre de C.2: R3–R7 completadas con evidencia registrada aquí.
 
+### Resultado de R1 (2026-12-05) [C]
+
+Ejecutada por el propietario en su terminal (la contraseña rotada se leyó del
+Llavero dentro del script, sin mostrarse), con TLS `verify-full` y la CA de
+Supabase verificada por huella SHA-256 (`807025ad…e6cafa`). Evidencia, scripts
+y respaldo en `~/RadarRisas-backups/staging/r1-20261205-212314/` (0700/0600).
+
+- Comprobación previa: PostgreSQL 17.12; 46 migraciones hasta 013; MANUAL,
+  apagado, `{}`, revisión 50; allowlist vacía; 013 presente; guardias B.3
+  activas; RLS en las seis tablas revisadas; sin objetos de 014 ni andamiaje;
+  sin colisiones con la fixture; `anon`, `authenticated` y
+  `radarrisas_automation` sin `EXECUTE` en publicación/verificación ni `anon`
+  en las RPC administrativas. Sin cambios entre fase 1 y fase 2.
+- Respaldo `staging-r1.dump` (`public`, `private`, `auth`,
+  `supabase_migrations`; SHA-256 `3a1870928d8a0094…`). Restaurado en
+  PostgreSQL sin red: 18 tablas (conteo y md5), huella editorial, 43
+  funciones con ACL, 5 triggers, 16 políticas y 74 restricciones idénticos;
+  un error benigno (`schema public already exists`). Ensayo de 014, `apply` y
+  `remove` sobre la copia: correcto y reversión idéntica.
+- 014 aplicada y registrada en una transacción bajo el bloqueo del motor; el
+  separador se validó contra el registro real de 009–013 (14 sentencias).
+- `c2_synthetic_apply.sql` aplicado: 5 definiciones originales guardadas con
+  ACL intacta, guardia de eventos existentes activa, 013 presente.
+- Permisos: las tres RPC de 014 solo para `radarrisas_verifier`; tablas
+  `radarrisas_verifier_claims` (RLS) y `radarrisas_c2_original_defs` sin
+  privilegios para ningún rol de API; la función de identidad exacta sin
+  `EXECUTE` público. Rechazos reales: `anon` en parada de emergencia y en la
+  reclamación (`permission denied`); autenticado no administrador en la parada
+  (`Acceso administrativo no autorizado`).
+- Huella posterior: las 17 tablas preexistentes de `public`/`private`, la
+  huella editorial, políticas y restricciones previas, sin cambios; solo
+  cambian las 5 funciones parcheadas y se añaden los objetos de 014 y del
+  andamiaje y una fila de historial.
+- Estado final: MANUAL, apagado, `{}`, revisión 50; allowlist vacía; 0
+  reclamaciones. Nada publicado; R2–R7 no ejecutadas.
+
 ## Contradicciones documentales resueltas
 
 - `AGENTS.md` indica staging hasta 008; `C2_TASKS.md` (posterior) registra
@@ -215,8 +251,11 @@ Criterio de cierre de C.2: R3–R7 completadas con evidencia registrada aquí.
 
 1. Cierre de C.2 en staging: ejecución de R1–R7 (código y pruebas locales
    listos en el bloque 2).
-2. Decidir la vía de identidad completa o confirmación editorial para
-   candidatas incompletas (requisito para la publicación automática real).
+2. **Requisito pendiente del bloque de cobertura (no iniciado):** identificar
+   comediantes y espectáculos de las candidatas hoy incompletas
+   (`comedian_not_confirmed`), con helpers compartidos y evidencia, para que
+   la aprobación editorial manual no se convierta en requisito general de
+   publicación. No desarrollar hasta su autorización.
 3. Promoción a producción: decidir la clasificación de migraciones, respaldo,
    verificación del historial real, aplicación por lotes, comprobador en verde,
    merge a `main` con workflows separados.
