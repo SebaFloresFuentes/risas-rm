@@ -16,9 +16,9 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   (inventario) y F2 (entorno `production` con sus cinco secretos) hechas el
   2026-12-06, y F3 integrada: PR
   https://github.com/SebaFloresFuentes/risas-rm/pull/1 fusionado en `main`
-  (`c38941b`). F4: ensayos manuales validados; pendientes la prueba de
-  autenticación del usuario técnico y la validación separada de los ciclos
-  programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
+  (`c38941b`). F4: ensayos manuales y autenticación local validados;
+  pendientes la autenticación efectiva desde GitHub Actions y la validación
+  separada de los ciclos programados. F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
   F5 los secretos de repositorio siguen existiendo y el aislamiento no es
   efectivo. Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
@@ -779,6 +779,34 @@ reales ni C.3.
       ingesta no generó candidatas nuevas porque las 5 restantes quedan en
       `comedian_not_confirmed`, coherente con el bloque de cobertura
       pendiente.
+  - **F4, autenticación local [C] (2026-12-06, opción 2 elegida por el
+    propietario):** script
+    `~/RadarRisas-backups/production/p0-f4-scripts/p0-f4-auth-check.mjs`,
+    probado antes con dobles (caso correcto y 6 de rechazo; sin valores en la
+    salida) y ejecutado por el propietario. Mismo mecanismo que
+    `scripts/lib/supabase-automation.mjs`: `POST /auth/v1/token?grant_type=password`
+    contra `jfvvawackvodlvhrcndl` con la clave publicable de `.env.local` y
+    el correo y la contraseña de las entradas del Llavero usadas en F2.
+    Resultado: HTTP 200; token emitido por producción con rol
+    `radarrisas_automation`; usuario = `radarrisas-production-automation-user-id`
+    (en el token y en `/auth/v1/user`); sesión de prueba cerrada con
+    `/auth/v1/logout?scope=local` (HTTP 204), sin afectar otras sesiones. Sin
+    llamadas a `/rest/v1` ni RPC; sin credenciales ni permisos modificados;
+    nada impreso ni guardado. Efecto solo en Auth (una sesión creada y
+    revocada).
+  - **F4, autenticación desde GitHub Actions: pendiente.** La prueba local
+    demuestra que las credenciales del Llavero son válidas, **no** que los
+    secretos cargados en el entorno `production` autentiquen dentro de un
+    job. Hasta las 14:35 UTC no ha corrido ningún ciclo programado desde el
+    merge (última programada: 10:17 UTC). Propuesta pendiente de
+    autorización: añadir a los dos workflows productivos, tras la
+    validación y antes de descargar el código, un paso que haga el mismo
+    inicio de sesión, compruebe rol y emisor y cierre la sesión con
+    `scope=local`; probarlo localmente, integrarlo con PR en `main` y
+    despachar un ensayo. Alternativa sin cambios: esperar al primer ciclo
+    programado, que autentica pero escribe datos legítimos de la
+    aplicación.
+  - **Ciclos programados:** validación separada, pendiente.
 
 ## Próximos bloques (no autorizados todavía)
 
