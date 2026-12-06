@@ -2178,6 +2178,65 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
                 provisional que se sustituirá.
              5. El nombre accesible de cada casilla es el UUID; conviene una
                 etiqueta legible.
+         - **Mejoras del panel (local, autorizadas; sin push) [C]:**
+           envío controlado desde el estado (las casillas, el contador y los
+           botones ya no se desincronizan tras un rechazo); resultado siempre
+           visible, también sin sugerencias abiertas, con cinco tipos
+           (completada, parcial, sin cambios, sin confirmar, rechazada) y un
+           resumen junto a la barra de acciones fija; responsable «Tú» o
+           «Otro administrador (8 caracteres del UUID)», sin correos ni
+           consultas nuevas; valor provisional «Stand-up comedy» marcado
+           «aceptar lo reemplaza»; etiquetas accesibles por casilla; casillas
+           de 20 px; contraste `zinc-500` → `zinc-300/400`; segundo enlace a
+           administración; botones compactos en móvil. Sin filtros ni
+           buscador. Protecciones de servidor, RLS y RPC sin cambios.
+           `scripts/tests/candidate-suggestions-ui.test.mjs` (6); 285/285,
+           ESLint, `tsc`, build Webpack (exportación limpia) y diff check.
+         - **Revalidación con la tanda R2 (2026-12-06, 23:34–23:38Z) [C]:**
+           11 candidatas `b1-r2-*` y 12 sugerencias sembradas por el
+           propietario (`seed2`, idempotencia correcta), ensayado antes en
+           PostgreSQL aislado sobre la copia de staging. Resultados:
+           - lote sin confirmación rechazado conservando selección, contador
+             y botones; lote confirmado (R2-3/4) completado;
+           - aceptación individual con nota (R2-1), descarte (R2-2);
+           - lote mixto «Aplicada parcialmente»: R2-5 superada conservando
+             «Santiago», R2-6 A aceptada y B `other_value_accepted`;
+           - provisional reemplazado (R2-7);
+           - pestaña desactualizada: «Sin cambios: ya estaban resueltas»
+             (R2-9);
+           - cambio editorial con la página abierta (`editorial-live`,
+             «Maipú»): aceptar desde la página antigua → superada y «Maipú»
+             intacta; el resultado se ve con la lista vacía (375 px);
+           - concurrencia en la base (`concurrency2`): R2-10 superada tras
+             el editor; R2-11 una aceptada y una `already_resolved`;
+           - escritorio, 768 y 375 px sin desbordamiento horizontal.
+         - **Integridad tras R1 y R2 [C]** (consultas de solo lectura
+           guardadas en `b1-validate/ui-state-*.json` con SHA-256): motor
+           `MANUAL|false|{}`; 241 candidatas preexistentes y 40 eventos con
+           huella md5 idéntica a la línea base; 0 sugerencias sobre
+           candidatas no sintéticas; 0 eventos desde sintéticas; las 20
+           sintéticas siguen `pending` y sin publicar.
+         - **Composición de staging [C]** (consulta de solo lectura):
+           - 241 candidatas preexistentes: **202 de fuentes reales**
+             descubiertas por las ejecuciones de staging (112 sin espacio de
+             nombres, 25 Club San Miguel, 32 Palermo Teatro Bar, 9 Ticketéalo,
+             24 Ticketplus; 14 de ellas aprobadas) y **39 de pruebas
+             históricas**: 38 con URL `example.com` (QA de staging de
+             noviembre, C.1 y ensayos manuales: 22 aprobadas, 16 pendientes)
+             y 1 de C.2 (`radarrisas-c2-synthetic`, aprobada). Coincide con
+             la «cohorte de 240» de C.2 más la candidata sintética de C.2.
+           - 40 eventos: **16 de fuentes reales**, todos archivados y
+             `verified=false` (no visibles); **23 de QA** (`example.com`): 16
+             visibles y 7 archivados; **1 de C.2**, oculto. El sitio de
+             staging solo muestra eventos de QA.
+           - Staging no contiene datos copiados de producción.
+         - **Limpieza preparada, no ejecutada:** `b1-validate.sh cleanup`
+           exporta antes `evidence-before-cleanup.json` (+ SHA-256), borra
+           solo las sintéticas R1 y R2 (exige 9 o 20, marcador, todas
+           `pending`, 0 eventos y 0 sugerencias ajenas; las sugerencias se
+           eliminan en cascada) y exige huella idéntica a la previa a R1.
+           Ensayada en PostgreSQL aislado (202/202). La evidencia previa
+           (`*.txt`, `ui-state-*.json`) se conserva.
          - Permisos ya probados en las fases 1 y 2 (8/8 rechazos: `anon`,
            no administrador, automatización contra la RPC de resolución,
            acceso directo a la tabla).

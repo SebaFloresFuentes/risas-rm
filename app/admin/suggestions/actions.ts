@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseSuggestionDecision, resolutionStatus, summarizeResolutions } from "@/lib/candidate-suggestions.mjs";
 
-export type SuggestionActionState = { ok: boolean; message: string; items?: { id: string; status: string }[] };
+export type SuggestionResultKind = "success" | "partial" | "unchanged" | "unconfirmed" | "rejected";
+export type SuggestionActionState = { ok: boolean; kind?: SuggestionResultKind; message: string; items?: { id: string; status: string }[] };
 
 async function adminClient() {
   const supabase = await createClient();
@@ -21,9 +22,9 @@ async function adminClient() {
 // una y, ante un error, el resto queda sin enviar.
 export async function resolveSuggestions(_: SuggestionActionState, form: FormData): Promise<SuggestionActionState> {
   const parsed = parseSuggestionDecision({ ids: form.getAll("ids"), decision: form.get("decision"), note: form.get("note"), confirmBulk: form.get("confirm_bulk") });
-  if (!parsed.ok) return { ok: false, message: parsed.message };
+  if (!parsed.ok) return { ok: false, kind: "rejected", message: parsed.message };
   const supabase = await adminClient();
-  if (!supabase) return { ok: false, message: "No tienes permisos administrativos." };
+  if (!supabase) return { ok: false, kind: "rejected", message: "No tienes permisos administrativos." };
   const items: { id: string; status: string }[] = [];
   for (const id of parsed.ids) {
     const { data, error } = await supabase
@@ -35,5 +36,5 @@ export async function resolveSuggestions(_: SuggestionActionState, form: FormDat
   }
   revalidatePath("/admin/suggestions");
   const summary = summarizeResolutions(items, parsed.ids.length);
-  return { ok: summary.ok, message: summary.message, items };
+  return { ok: summary.ok, kind: summary.kind, message: summary.message, items };
 }
