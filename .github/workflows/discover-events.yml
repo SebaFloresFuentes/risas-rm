@@ -204,4 +204,56 @@ jobs:
             data/supabase-sync-plan.json
             data/supabase-sync-result.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 90
+
+      - name: Publicar resumen de la ejecución
+        if: always()
+        env:
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_SUMMARY_FILES: data/unified-review-feed.json data/ticketplus-discovered.json data/multisource-discovered.json data/comedypass-discovered.json data/normalized-candidates.json data/supabase-sync-plan.json data/supabase-sync-result.json
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # C.3: historial legible en la ejecución. Solo conteos y modos, nunca
+          # datos de eventos ni credenciales (el repositorio es público).
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          const env = process.env;
+          const write = env.RADARRISAS_WRITE_ENABLED?.trim().toLowerCase() === "true";
+          const lines = [`### ${env.GITHUB_WORKFLOW}`, "", `- Evento: ${env.GITHUB_EVENT_NAME} · Modo: ${write ? "escritura" : "ensayo"} · Estado del job: ${env.JOB_STATUS}`];
+          for (const file of (env.RADARRISAS_SUMMARY_FILES ?? "").split(/\s+/).filter(Boolean)) {
+            let data;
+            try { data = JSON.parse(readFileSync(file, "utf8")); } catch { lines.push(`- ${file}: no generado`); continue; }
+            const source = data?.summary && typeof data.summary === "object" ? data.summary : { total: data?.total, failures: Array.isArray(data?.failures) ? data.failures.length : undefined };
+            const counts = Object.entries(source).filter(([, v]) => typeof v === "number" || typeof v === "boolean").map(([k, v]) => `${k}=${v}`);
+            lines.push(`- ${file}: ${counts.join(", ") || "sin conteos"}`);
+          }
+          appendFileSync(env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+          console.log(lines.join("\n"));
+          JS
+
+      - name: Notificar a Healthchecks
+        # C.3: aviso de ciclos omitidos. Solo ciclos programados o con escritura:
+        # un ensayo manual no demuestra que la automatización esté al día.
+        if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.write_enabled))
+        env:
+          HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_DISCOVERY_PING_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # Sin valor o con formato inesperado no se envía nada; el monitor
+          # avisará por ausencia de pings. Un fallo de red no altera el job.
+          # La URL va por la entrada estándar de curl, no por argumentos.
+          if [ -z "$HEALTHCHECKS_PING_URL" ]; then
+            echo "::warning::Monitorización sin configurar: falta HEALTHCHECKS_DISCOVERY_PING_URL."
+            exit 0
+          fi
+          if ! printf '%s' "$HEALTHCHECKS_PING_URL" | grep -Eq '^https://hc-ping\.com/[A-Za-z0-9][A-Za-z0-9_/-]*$'; then
+            echo "::warning::HEALTHCHECKS_DISCOVERY_PING_URL no tiene el formato https://hc-ping.com/…; no se envía."
+            exit 0
+          fi
+          suffix=""
+          [ "$JOB_STATUS" = "success" ] || suffix="/fail"
+          if printf 'url = "%s%s"\n' "$HEALTHCHECKS_PING_URL" "$suffix" | curl -fsS -m 10 --retry 3 --retry-all-errors -o /dev/null -K -; then
+            echo "Healthchecks notificado (${JOB_STATUS})."
+          else
+            echo "::warning::No se pudo notificar a Healthchecks; si persiste, el monitor avisará por ausencia de pings."
+          fi

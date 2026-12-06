@@ -10,6 +10,7 @@ import {
 } from "./actions";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
+import AutomationFreshness from "@/components/admin/AutomationFreshness";
 
 type Candidate = {
   id: string;
@@ -423,6 +424,7 @@ return (
         <LogoutButton />
       </header>
 
+      <AutomationFreshness />
 
 <section className="mt-10">
   <h2 className="mb-5 text-xl font-bold text-white">
