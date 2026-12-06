@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 // Guards against a promotion that silently disables production automation or
@@ -115,6 +118,122 @@ for (const name of Object.keys(PRODUCTION)) {
         assert.match(r.out, new RegExp(`::error::Faltan credenciales obligatorias:.*\\b${n}\\b`));
         assertNoValues(r.out);
       }
+    }
+  });
+}
+
+// Paso de autenticación del usuario técnico (solo ensayo): se ejecuta el script
+// real del YAML con un fetch simulado; nunca contacta Supabase.
+const AUTH_STEP = 'Comprobar autenticación del usuario técnico (solo ensayo)';
+const stepNamed = (text, name) => text.split(/\n {6}- name: /).find((s) => s.startsWith(name));
+const stepScript = (step) => {
+  const lines = step.slice(step.indexOf('        run: |\n') + '        run: |\n'.length).split('\n');
+  const body = [];
+  for (const line of lines) {
+    if (line.trim() === '') { body.push(''); continue; }
+    if (!line.startsWith('          ')) break;
+    body.push(line.slice(10));
+  }
+  return body.join('\n');
+};
+const TECH_ID = '11111111-2222-3333-4444-555555555555';
+const AUTH_ENV = {
+  RADARRISAS_WRITE_ENABLED: 'false',
+  NEXT_PUBLIC_SUPABASE_URL: `https://${PRODUCTION_REF}.supabase.co`,
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_valor-ficticio',
+  SUPABASE_AUTOMATION_EMAIL: 'tecnico-ficticio@example.test',
+  SUPABASE_AUTOMATION_PASSWORD: 'contrasena-ficticia',
+  RADARRISAS_AUTOMATION_USER_ID: TECH_ID,
+};
+const stubDir = mkdtempSync(join(tmpdir(), 'radarrisas-auth-stub-'));
+const stubFile = join(stubDir, 'fetch-stub.mjs');
+writeFileSync(stubFile, `
+import { appendFileSync } from 'node:fs';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const base = 'https://${PRODUCTION_REF}.supabase.co';
+const e = process.env;
+globalThis.fetch = async (url, init = {}) => {
+  appendFileSync(e.FAKE_LOG, (init.method ?? 'GET') + ' ' + url.replace(base, '') + '\\n');
+  if (!url.startsWith(base)) return new Response('', { status: 599 });
+  if (url.includes('/auth/v1/token?grant_type=password')) {
+    const body = JSON.parse(init.body);
+    if (init.headers.apikey !== 'sb_publishable_valor-ficticio' || body.password !== 'contrasena-ficticia') {
+      return new Response(JSON.stringify({ error_code: 'invalid_credentials' }), { status: 400 });
+    }
+    const claims = { iss: e.FAKE_ISS ?? base + '/auth/v1', role: e.FAKE_ROLE ?? 'radarrisas_automation', sub: e.FAKE_SUB ?? '${TECH_ID}', session_id: 's1' };
+    return new Response(JSON.stringify({ access_token: 'h.' + b64(claims) + '.token-ficticio', refresh_token: 'refresh-ficticio' }), { status: 200 });
+  }
+  if (url.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: e.FAKE_SUB ?? '${TECH_ID}' }), { status: 200 });
+  if (url.includes('/auth/v1/logout?scope=local')) return new Response(null, { status: Number(e.FAKE_LOGOUT ?? 204) });
+  return new Response('', { status: 599 });
+};
+`);
+const runAuth = (text, overrides = {}) => {
+  const log = join(stubDir, `calls-${Math.random().toString(36).slice(2)}.log`);
+  writeFileSync(log, '');
+  const r = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', stepScript(stepNamed(text, AUTH_STEP))], {
+    env: { PATH: process.env.PATH, NODE_OPTIONS: `--import=${pathToFileURL(stubFile).href}`, FAKE_LOG: log, ...AUTH_ENV, ...overrides },
+    encoding: 'utf8',
+  });
+  const out = `${r.stdout}${r.stderr}`;
+  for (const secret of ['contrasena-ficticia', 'token-ficticio', 'refresh-ficticio', 'tecnico-ficticio', 'sb_publishable_valor-ficticio']) {
+    assert.ok(!out.includes(secret), 'no muestra credenciales ni tokens');
+  }
+  return { status: r.status, out, calls: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) };
+};
+const LOGIN = 'POST /auth/v1/token?grant_type=password';
+const FULL = [LOGIN, 'GET /auth/v1/user', 'POST /auth/v1/logout?scope=local'];
+
+test('el paso de autenticación es idéntico en ambos workflows y va antes de descargar código', () => {
+  const [a, b] = Object.keys(PRODUCTION).map((n) => read(n));
+  assert.equal(stepNamed(a, AUTH_STEP), stepNamed(b, AUTH_STEP));
+  for (const text of [a, b]) {
+    const names = text.split(/\n {6}- name: /).slice(1).map((s) => s.split('\n')[0]);
+    assert.deepEqual(names.slice(0, 3), ['Validar proyecto Supabase de producción', AUTH_STEP, 'Descargar repositorio']);
+    const step = stepNamed(text, AUTH_STEP);
+    const writeExpr = (s) => s.match(/RADARRISAS_WRITE_ENABLED: (\$\{\{.+\}\})/)[1];
+    const applyStep = text.split(/\n {6}- name: /).find((s) => s.includes('npm run automation:apply'));
+    assert.equal(writeExpr(step), writeExpr(applyStep), 'mismo criterio de escritura que el paso de aplicación');
+    assert.doesNotMatch(step, /secrets\.NEXT_PUBLIC_SUPABASE_ANON_KEY|SERVICE_ROLE|STAGING_|rest\/v1|\/rpc\//);
+    assert.doesNotMatch(stepScript(step), /console\.(log|error)\([^)]*(password|email|apiKey|access_token|refresh_token|session\b)/);
+  }
+});
+
+for (const name of Object.keys(PRODUCTION)) {
+  test(`${name}: autenticación correcta en ensayo, sin datos de la aplicación y cerrando solo su sesión`, () => {
+    const r = runAuth(read(name));
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /Usuario técnico autenticado en producción/);
+    assert.deepEqual(r.calls, FULL);
+  });
+
+  test(`${name}: la autenticación falla de forma explícita ante cada anomalía`, () => {
+    const text = read(name);
+    const cases = [
+      [{ SUPABASE_AUTOMATION_PASSWORD: 'otra' }, /rechazó el inicio de sesión \(HTTP 400, invalid_credentials\)/, [LOGIN]],
+      [{ FAKE_ROLE: 'authenticated' }, /Rol inesperado: authenticated/, FULL],
+      [{ FAKE_ISS: `https://${STAGING_REF}.supabase.co/auth/v1` }, /emisor del token no es el proyecto de producción/, FULL],
+      [{ FAKE_SUB: '99999999-2222-3333-4444-555555555555' }, /no es la identidad técnica esperada/, FULL],
+      [{ FAKE_LOGOUT: '500' }, /No se pudo cerrar la sesión de prueba \(HTTP 500\)/, FULL],
+      [{ RADARRISAS_AUTOMATION_USER_ID: '' }, /Falta la variable RADARRISAS_AUTOMATION_USER_ID/, []],
+      [{ SUPABASE_AUTOMATION_PASSWORD: '' }, /Faltan credenciales de autenticación/, []],
+      [{ NEXT_PUBLIC_SUPABASE_URL: `https://${STAGING_REF}.supabase.co` }, /Destino Supabase distinto/, []],
+    ];
+    for (const [overrides, message, calls] of cases) {
+      const r = runAuth(text, overrides);
+      assert.equal(r.status, 1, `${JSON.stringify(overrides)}: ${r.out}`);
+      assert.match(r.out, /::error::/);
+      assert.match(r.out, message);
+      assert.deepEqual(r.calls, calls, `${JSON.stringify(overrides)}: llamadas`);
+    }
+  });
+
+  test(`${name}: con escritura no duplica la autenticación`, () => {
+    for (const value of ['true', ' TRUE ']) {
+      const r = runAuth(read(name), { RADARRISAS_WRITE_ENABLED: value, SUPABASE_AUTOMATION_PASSWORD: '' });
+      assert.equal(r.status, 0, r.out);
+      assert.match(r.out, /Modo escritura: la autenticación la realiza el paso de aplicación/);
+      assert.deepEqual(r.calls, []);
     }
   });
 }
