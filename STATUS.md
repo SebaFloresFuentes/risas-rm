@@ -2141,6 +2141,43 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
            y build Webpack (exportación limpia). Comprobado en
            `localhost:3001`: mensaje con `?error=unauthorized` y credenciales
            incorrectas con el botón liberado, peticiones solo a staging.
+         - **Validación de `/admin/suggestions` en staging (2026-12-06,
+           23:2xZ) [C]:** sesión del administrador de staging iniciada por el
+           propietario en el panel del navegador (`localhost:3001`; la
+           contraseña se recuperó del Llavero, sin restablecerla).
+           - Visual: escritorio, 768 y 375 px sin desbordamiento horizontal;
+             aviso de campo cambiado (s5) visible; botones ≥ 44 px de alto.
+             Sin sesión, la página redirige a `/admin/login`.
+           - Aceptar individual (s1), descartar con nota (s2), lote con
+             confirmación (s3–s4; sin confirmación el servidor lo rechaza y
+             no escribe), lote mixto: s5 superada conservando «Santiago»
+             (`editorial_change`), s6 A aceptada y B superada
+             (`other_value_accepted`). s8: el espectáculo provisional
+             «Stand-up comedy» se sustituyó (regla de la migración).
+           - Idempotencia: dos pestañas; tras aceptar s8 en una, descartarla
+             desde la otra no cambió nada (s8 sigue `accepted`).
+           - Historial con estado, valor, candidata, fecha, responsable y
+             motivo o nota.
+           - Integridad (consulta de solo lectura antes y después): motor
+             `MANUAL|false|{}`; 241 candidatas reales y 40 eventos con huella
+             md5 idéntica; 0 sugerencias sobre candidatas reales; 0 eventos
+             desde sintéticas; las 9 sintéticas siguen `pending`. Sin
+             `cleanup` todavía.
+           - **Mejoras detectadas (no corregidas):**
+             1. Tras un envío rechazado (p. ej. lote sin confirmación),
+                React reinicia el formulario: las casillas aparecen
+                desmarcadas mientras el contador sigue en «2 seleccionadas»
+                y el botón activo; reenviar da «Selecciona al menos una
+                sugerencia». Falla cerrado, pero confunde.
+             2. Al resolver la última abierta, el formulario desaparece con
+                su mensaje: no se ve el resultado (ni «ya resuelta» desde una
+                pestaña desactualizada).
+             3. El responsable se muestra como UUID; sería más claro «tú» o
+                un alias del administrador.
+             4. «valor actual: Stand-up comedy» no indica que es un valor
+                provisional que se sustituirá.
+             5. El nombre accesible de cada casilla es el UUID; conviene una
+                etiqueta legible.
          - Permisos ya probados en las fases 1 y 2 (8/8 rechazos: `anon`,
            no administrador, automatización contra la RPC de resolución,
            acceso directo a la tabla).
