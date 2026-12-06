@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (F4 cerrada; F5 con comprobación previa final en verde y lista para el propietario; F6 preparada; B1 fase 1 revisada y apta para la fase 2; etapa D local completa; `main` en `3102229`).
+Última actualización: 2026-12-06 (F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -20,9 +20,10 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   desde GitHub Actions (entorno `production`) validados. Para ello se
   fusionó el PR https://github.com/SebaFloresFuentes/risas-rm/pull/2 en
   `main` (`7f0a485`). Ciclos programados de ambos workflows validados en la
-  base (F4 cerrada el 2026-12-06). F5–F6 sin autorizar (ver «P0 previos al lanzamiento»); hasta
-  F5 los secretos de repositorio siguen existiendo y el aislamiento no es
-  efectivo. Rama `codex/fase2-p0` con commits locales sin push.
+  base (F4 cerrada el 2026-12-06). **F5 completada** (repositorio sin
+  secretos; aislamiento efectivo) y ensayos F6 correctos; falta validar el
+  siguiente ciclo programado de cada workflow (ver «P0 previos al
+  lanzamiento»). Rama `codex/fase2-p0` con commits locales sin push.
 - C.2 completada en staging (R1–R7). Staging: motor MANUAL, apagado y sin
   fuentes; sin andamiaje temporal de C.2; guardias B.3 aún instaladas.
 - C.3: implementada en `codex/fase2-p0` y en la rama local de promoción
@@ -78,7 +79,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main` ([C] `c38941b` desde 2026-12-06: workflows con entorno `production`; app idéntica a `4f86624`); migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
+| Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes); desde el 2026-12-06, 48 con `202612070001` (B1, sugerencias; 0 filas). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 173 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde tras F0 del P0 (2026-12-06); 166 al cierre de C.2 (también estables con Node 22 en contenedor). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
 
@@ -1146,8 +1147,7 @@ reales ni C.3.
       `RADARRISAS_WRITE_ENABLED=false` y recargar el entorno `production`
       con `p0-f2-load-production-secrets.sh` (opción SOBRESCRIBIR). No hace
       falta restaurar secretos de repositorio.
-    - **F5 lista para que la ejecute el propietario. No la ha ejecutado
-      Claude.**
+    - F5 la ejecutó el propietario (ver «F5 completada» abajo).
   - **F6 preparada (no ejecutada) [C]:**
     `~/RadarRisas-backups/production/p0-f6-scripts/p0-f6-run-check.sh
     <run-id> dry-run|write`, de solo lectura:
@@ -1177,6 +1177,39 @@ reales ni C.3.
        `p0-f4-sched-20261206T223335Z`).
     4. Cierre de F6 en este archivo. Ante cualquier fallo de credenciales,
        aplicar la recuperación anterior.
+
+  - **F5 completada [C] (ejecutada por el propietario, revisada por
+    Claude):** evidencia
+    `~/RadarRisas-backups/production/p0-f5-run-20261206T224234Z/evidence.txt`
+    (`result=ok`): `main` `3102229`, F4 de referencia
+    `p0-f4-sched-20261206T223335Z`, los cinco secretos de repositorio
+    eliminados (`repo_secrets_after` vacío), entorno `production` con los
+    mismos 7 secretos y la variable `RADARRISAS_AUTOMATION_USER_ID`
+    (nombres y fechas idénticos antes y después) y
+    `RADARRISAS_WRITE_ENABLED=true` sin cambios.
+  - **F6, ensayos (2026-12-06) [C]:**
+    - Comprobación previa: `main` `3102229`; entorno `production` sin bypass,
+      política de ramas solo `main`; repositorio con 0 secretos; entorno
+      igual al de F5; ninguna ejecución activa.
+    - Referencia previa: `p0-f4-sched-20261206T224541Z` (SHA-256 correcto,
+      `problems` 0).
+    - Descubrimiento `47712061740` (`workflow_dispatch`, 22:45:51Z):
+      `p0-f6-run-check.sh … dry-run` correcto: autenticación del usuario
+      técnico en producción, `Modo: dry-run`, planned 13, dryRun 13,
+      completed 0, errors 0, sin `##[error]` ni patrones de token;
+      artefacto `risas-rm-discovery-25`.
+    - Verificación comercial `47712286060` (22:48:04Z): correcto, planned 13,
+      dryRun 13; artefacto `radarrisas-commercial-57`.
+    - Posterior: `p0-f4-sched-20261206T225001Z`; los 5 archivos de datos
+      idénticos byte a byte a la referencia previa; migraciones sin cambios.
+      Los ensayos no modificaron producción.
+    - Corrección del comprobador: el registro incluye el código del paso
+      (`::error::Faltan credenciales`), así que solo se buscan mensajes
+      emitidos (`##[error]`).
+    - **Pendiente para cerrar F6:** el siguiente ciclo programado de cada
+      workflow: `p0-f6-run-check.sh <id> write` y después
+      `p0-f4-scheduled-check.mjs` contra el último `p0-f4-sched-*` (hoy
+      `p0-f4-sched-20261206T225001Z`).
 
 ## Próximos bloques (no autorizados todavía)
 
@@ -2034,7 +2067,7 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
          `RADARRISAS_CANDIDATE_SUGGESTIONS_MAX` entre 1 y 25; valida la forma
          de cada carga antes de enviarla. Sin autorización de procesamiento
          masivo no debe activarse.
-       - Staging: **migración no aplicada.** Scripts que fallan cerrado en
+       - Staging: migración aplicada el 2026-12-06 (ver «Fase 2» abajo). Scripts que fallan cerrado en
          `~/RadarRisas-backups/staging/b1-scripts/` (0700): fase 1 de solo
          lectura (comprobación de compatibilidad con el esquema real,
          huella, `pg_dump` con SHA-256, restauración aislada sin red con
@@ -2047,6 +2080,44 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
          copia, rechazos y huella solo aditiva). El SQL de ambas fases se
          ensayó en PostgreSQL local sin red: guardas que revierten todo y
          reversión que se niega si ya hay sugerencias.
+       - **Fase 2 ejecutada por el propietario (2026-12-06, 22:43:58Z) y
+         revisada por Claude [C]:** `phase2-ok`; deriva previa vacía y
+         huella inicial igual al respaldo; registro idéntico al ensayado
+         (16 sentencias); registro de aplicación sin errores;
+         `verify-diff` y diferencia de objetos nuevos vacíos; 8/8
+         rechazos; huella solo aditiva 183 → 202. Staging: 48
+         migraciones hasta `202612070001`; motor MANUAL, apagado, `{}`; 0
+         sugerencias. **`202612070001` aplicada solo en staging**; no es
+         productiva.
+       - **Validación integral de sugerencias, preparada [C] (sin
+         ejecutar en staging):** `~/RadarRisas-backups/staging/b1-validate/`
+         (0700). `b1-validate.sh` reutiliza el canal de B1 y comprueba el
+         motor (MANUAL, apagado, `{}`) antes de cada orden:
+         - `seed`: 9 candidatas sintéticas (`b1b1b1b1-5157-…-0000000000N`,
+           espacio `radarrisas b1 synthetic`, URL `.invalid`, enero de
+           2027, nota «SINTÉTICO B1 … no aprobar») y 10 sugerencias por la
+           RPC como principal de automatización, con nueva comprobación de
+           idempotencia; se niega a sembrar dos veces.
+         - Casos: aceptar (s1), descartar (s2), lote (s3–s4), cambio
+           editorial previo → superada (s5), dos valores para un campo →
+           `other_value_accepted` (s6), concurrencia editor/administrador
+           con bloqueo de 5 s → superada (s7), doble aceptación →
+           `already_resolved` (s9).
+         - `cleanup`: guardas (≤ 9 filas, todas `pending`, marcador) y
+           huella comparada con la previa a la siembra.
+         - Ensayo completo en PostgreSQL aislado: siembra 9/10,
+           idempotencia, s7 superada, s9 aceptada + ya resuelta, 0
+           eventos desde sintéticas, limpieza 0|0 y huella igual
+           (189/189).
+         - Interfaz: `dev-staging.sh` levanta `localhost:3001` contra
+           staging (clave anónima desde el Llavero
+           `radarrisas-staging-anon-key` o entrada oculta, verificada
+           contra el proyecto de staging; `.env.local` no se toca). El
+           propietario inicia sesión; Claude valida escritorio y móvil sin
+           escribir contraseñas.
+         - Permisos ya probados en las fases 1 y 2 (8/8 rechazos: `anon`,
+           no administrador, automatización contra la RPC de resolución,
+           acceso directo a la tabla).
        - **Fase 1 ejecutada por el propietario (2026-12-06, 22:32Z) y
          revisada por Claude [C]:** evidencia en
          `~/RadarRisas-backups/staging/b1-enrich-20261206-193147` (0700,
@@ -2135,6 +2206,9 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
      - Validación: 274/274 pruebas (incluida `workflow-separation`), ESLint,
        `tsc` y build Webpack. Sin cambios en workflows, por lo que no se
        necesitó `actionlint`.
+   - **Planes preparados (2026-12-06):** validación integral de D2–D7 y
+     transición de identidades D5 en `docs/etapa-d-validacion-integral.md`
+     (§7 y §8); cierre de C.3 y etapa E en `docs/c3-cierre-y-etapa-e.md`.
    - **Fuera de alcance:** encender el motor o HYBRID, migraciones de
      producción, cambiar competencias de fuentes y publicación automática.
    - **Autorizaciones necesarias:** implementación local; altas de

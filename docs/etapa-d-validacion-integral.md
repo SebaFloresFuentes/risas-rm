@@ -6,10 +6,9 @@ Estado de partida (2026-12-06), según `STATUS.md`:
   identidad D5, la corroboración D7, las restricciones de acceso D6 y la
   interfaz y el paso de pipeline de sugerencias. Todo está en
   `codex/fase2-p0`, sin push.
-- **Staging:** D1 está validada.
-  - `202612070001` no está aplicada; sus scripts están preparados en
-    `~/RadarRisas-backups/staging/b1-scripts/`.
-  - `202612070002` no está autorizada en remoto.
+- **Staging:** D1 está validada. `202612070001` (B1) **aplicada el
+  2026-12-06** (fases 1 y 2 revisadas [C]); 48 migraciones. `202612070002`
+  (D5) no está autorizada en remoto.
 
 Este plan no autoriza nada. Cada paso remoto (staging, push, despacho,
 producción) requiere autorización expresa y se detiene ante la primera
@@ -45,7 +44,10 @@ entorno objetivo.
    - la huella final es solo aditiva;
    - los objetos nuevos son idénticos a los ensayados;
    - el motor sigue MANUAL, apagado y sin fuentes.
-3. Probar la interfaz contra staging. Requiere autorización para escrituras
+3. **Preparado [C]:** `~/RadarRisas-backups/staging/b1-validate/`
+   (`b1-validate.sh seed|editorial|concurrency|status|cleanup` y
+   `dev-staging.sh`), ensayado completo en PostgreSQL aislado. Probar la
+   interfaz contra staging. Requiere autorización para escrituras
    sintéticas:
    - Se crean 2 o 3 sugerencias sobre candidatas sintéticas o de prueba,
      nunca sobre lotes reales.
@@ -111,14 +113,63 @@ entorno objetivo.
    `p0-f4-sched-20261206T184341Z`, después de corregir el script para que
    use respaldos intermedios. F4 está cerrada y la nueva referencia es
    `p0-f4-sched-20261206T223335Z`.
-2. F5 (borrar los secretos de repositorio) sigue sin autorizar. Su script
-   ya espera `main` = `3102229` y exige la evidencia de F4. Si `main`
-   cambia antes de F5, hay que repetir la comprobación de F4 y actualizar
-   ambas referencias.
+2. **Hecho (2026-12-06):** F5 ejecutada por el propietario
+   (`p0-f5-run-20261206T224234Z`, `result=ok`) y ensayos F6 de ambos
+   workflows correctos sin cambios en los datos. Pendiente: el siguiente
+   ciclo programado de cada workflow.
 3. El incidente OAuth sigue abierto hasta que el propietario lo confirme.
 4. Siguen vigentes la retención `202612010013` (sin publicación automática
    con año inferido), el motor MANUAL y apagado, y la regla permanente de
    inferencia de año.
+
+## 7. Validación integral restante de D2–D7 (preparada, sin ejecutar)
+
+Todo en modo de simulación sobre artefactos o despachos de staging; ninguna
+escritura real salvo las sintéticas de B. Cada fila compara contra la línea
+base D0 (`risas-rm-discovery-9`) con `compare` de D0 y su alerta D6.
+
+| Bloque | Despacho / entrada | Criterio de aceptación |
+|---|---|---|
+| D2 espectáculo | staging dry-run | `show` solo con procedencia `title_quoted` o `title_segment_rule`; ninguna sugerencia de segmento derivado; 0 cambios en eventos publicados |
+| D3 fechas | mismo artefacto | 0 desajustes hora título/fuente sin conflicto; Comedy Pass conserva día y mes originales y año `inferred`; ninguna función ya iniciada hoy movida al año siguiente |
+| D4 recintos | mismo artefacto + catálogo v2 | comuna y región solo desde recintos verificados con procedencia; «Santiago» ciudad sigue sin confirmar; conflictos conservados; pendientes del catálogo (Distrito 04, La Barra Perrucha, La Cantera) sin efecto |
+| D5 identidad | ver §8 | — |
+| D6 cobertura | `discover-atrapalo-leads.mjs` una vez | `access_restricted` registrado sin reintentos; Passline deshabilitada; pistas nunca candidatas |
+| D7 corroboración | staging dry-run con `RADARRISAS_CROSS_SOURCE_CORROBORATION=true` | mismas confirmaciones que el informe local; Mey Zamora sin aprobación y año `inferred`; Don Carter sin confirmar |
+
+Salida: un informe por bloque en la carpeta de evidencia, con SHA-256, y su
+resumen [C] en `STATUS.md`. Autorizaciones: despacho de staging (propietario).
+
+## 8. Plan de transición de identidades D5 (no autorizado)
+
+Objetivo: pasar de clave por URL a ID estable (`postid` de Comedy Pass,
+`productID` de Ticketplus) sin duplicar, reactivar ni modificar candidatas.
+
+1. **Medición (solo lectura):** contar en staging las candidatas de Comedy
+   Pass y Ticketplus por estado y cuántas tienen `sourceProductId` en el
+   último artefacto; simular localmente la conciliación con el volcado de
+   B1 (restaurado sin red) para clasificar: enlazable (clave antigua exacta,
+   misma URL, fecha, hora y proveedor), retenida por motivo, sin
+   equivalente.
+2. **Fase 1 (patrón B1, solo lectura):** huella, `pg_dump` con SHA-256,
+   restauración aislada, ensayo de `202612070002` + registro, ensayo
+   funcional revertido (enlazar, retener, revocar), rechazos y reversión
+   compensatoria comparada con la huella. Criterio: aditiva, 0 candidatas
+   modificadas.
+3. **Fase 2 (autorización aparte):** aplicar en staging con las mismas
+   guardas (motor MANUAL, apagado, `{}`; retención 013).
+4. **Ejecuciones:** despacho de staging dry-run con
+   `RADARRISAS_SOURCE_ID_TRANSITION=true`, revisión de enlaces propuestos y
+   retenciones; después escritura limitada (autorización) y segunda
+   ejecución: 0 candidatas nuevas, solo `existing`.
+5. **Recuperación ensayada:** revocar un enlace →
+   `identity_review_required`; nunca borrar.
+6. **Producción:** fuera de alcance; requiere decisión documentada en
+   `production-migrations.json` y la promoción general.
+
+Riesgos: un `postid` reutilizado entre funciones (mitigado: el enlace exige
+fecha y hora iguales y unicidad por función fechada); PuntoTicket sin ID
+(sigue por URL, revisión).
 
 ## Criterio de cierre de la etapa D
 
