@@ -6,7 +6,7 @@ import EventCard from "@/components/EventCard";
 import EventFilters from "@/components/EventFilters";
 import { supabase } from "@/lib/supabase";
 import type { Event } from "@/types/event";
-import { todayInChile } from "@/lib/chile-date";
+import { activeListingFromDate, activePerformances } from "@/lib/performance-schedule.mjs";
 
 type SupabaseEvent = {
   id: string;
@@ -53,7 +53,9 @@ export default function EventsGrid() {
         .from("events")
         .select("*")
         .eq("verified", true)
-        .gte("event_date", todayInChile())
+        // Desde el día anterior: una función nocturna sigue activa hasta 120
+        // min después de su inicio aunque ya sea otro día civil.
+        .gte("event_date", activeListingFromDate())
         .order("event_date", { ascending: true })
         .order("event_time", { ascending: true });
 
@@ -88,7 +90,7 @@ export default function EventsGrid() {
         })
       );
 
-      setEvents(mappedEvents);
+      setEvents(activePerformances(mappedEvents));
       setLoading(false);
     }
 

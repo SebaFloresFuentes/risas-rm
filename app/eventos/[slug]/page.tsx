@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import EventCard from "@/components/EventCard";
 import type { Event } from "@/types/event";
-import { todayInChile } from "@/lib/chile-date";
+import { activeListingFromDate, activePerformances, isPerformanceFinished } from "@/lib/performance-schedule.mjs";
 
 type PageProps = {
   params: Promise<{
@@ -112,17 +112,17 @@ export default function EventPage({ params }: PageProps) {
         .eq("comedian", currentEvent.comedian)
         .eq("verified", true)
         .neq("id", currentEvent.id)
-        .gte("event_date", todayInChile())
+        .gte("event_date", activeListingFromDate())
         .order("event_date", { ascending: true })
         .order("event_time", { ascending: true })
-        .limit(3);
+        .limit(8);
 
       if (relatedError) {
         console.error(relatedError);
         setRelatedEvents([]);
       } else {
         setRelatedEvents(
-          ((relatedData ?? []) as SupabaseEvent[]).map(mapEvent)
+          activePerformances(((relatedData ?? []) as SupabaseEvent[]).map(mapEvent)).slice(0, 3)
         );
       }
 
@@ -159,6 +159,10 @@ export default function EventPage({ params }: PageProps) {
     );
   }
 
+  // Ficha histórica: accesible por su URL, pero identificada como finalizada
+  // (120 min después del inicio, America/Santiago) y sin enlace de compra.
+  const finished = isPerformanceFinished(event);
+
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">
       <header className="border-b border-white/10">
@@ -185,6 +189,12 @@ export default function EventPage({ params }: PageProps) {
           >
             {event.venue} · {event.comuna}
           </Link>
+
+          {finished && (
+            <p role="status" className="mt-5 inline-block rounded-full border border-zinc-400/40 bg-white/5 px-4 py-1 text-sm font-bold text-zinc-200">
+              Función finalizada
+            </p>
+          )}
 
           <h1 className="mt-5 text-5xl font-black tracking-tight md:text-7xl">
             {event.comedian}
@@ -227,13 +237,13 @@ export default function EventPage({ params }: PageProps) {
             {formatPrice(event.priceFrom)}
           </p>
 
-          {event.availabilityStatus === "limited" && (
+          {!finished && event.availabilityStatus === "limited" && (
             <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-bold text-amber-200">
               Últimas entradas informadas por la ticketera.
             </p>
           )}
 
-          {event.ticketUrl && !event.soldOut ? (
+          {event.ticketUrl && !event.soldOut && !finished ? (
             <a
               href={event.ticketUrl}
               target="_blank"
@@ -247,9 +257,11 @@ export default function EventPage({ params }: PageProps) {
               disabled
               className="mt-8 w-full cursor-not-allowed rounded-xl bg-white/5 px-6 py-4 font-bold text-zinc-600"
             >
-              {event.soldOut
-                ? "Entradas agotadas"
-                : "Entradas por confirmar"}
+              {finished
+                ? "Función finalizada"
+                : event.soldOut
+                  ? "Entradas agotadas"
+                  : "Entradas por confirmar"}
             </button>
           )}
 

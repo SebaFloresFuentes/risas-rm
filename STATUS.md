@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-06 (bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1220,31 +1220,25 @@ Restricciones vigentes en todo el bloque:
 - sin push ni merge;
 - producción sin cambios.
 
-### A. Cierre de pruebas administrativas — pendiente del propietario
+### A. Cierre de pruebas administrativas — **CERRADO (2026-12-07)**
 
-Preparado [C]:
-- `scripts/test-c1-nonadmin-access.mjs`:
-  - acepta un origen local validado (`RADARRISAS_C1_APP_ORIGIN`, solo
-    `127.0.0.1` o `localhost`);
-  - incluye `/admin/suggestions`.
-- `~/RadarRisas-backups/staging/c1-check/c1-nonadmin-check.sh` (0700):
-  - lee la contraseña y la clave publicable del Llavero, sin mostrarlas;
-  - comprueba que la clave es de staging y que el servidor local
-    responde;
-  - comprueba que los RPC devuelven 403, que las rutas redirigen y que no
-    hay fila en `admin_users`;
-  - termina con `signOut({scope:'global'})`, solo en staging.
-- No cambia contraseñas ni permisos.
-
-Pasos del propietario:
-1. Iniciar sesión con la cuenta C.1 en el panel del navegador
-   (`localhost:3001/admin/login`).
-2. Ejecutar el script.
-
-Claude verifica después, en solo lectura, que:
-- la cuenta tiene 0 sesiones;
-- el usuario sigue existiendo;
-- no tiene fila en `admin_users`.
+- Login corregido con la cuenta C.1 real, comprobado visualmente por el
+  propietario: aparece el mensaje «Esta cuenta no tiene permisos de
+  administración» y el botón vuelve a «Iniciar sesión».
+- `c1-nonadmin-check.sh`, ejecutado por el propietario
+  (`c1-check/c1-check-20261207T002412Z.json`):
+  - proyecto staging correcto;
+  - las 3 RPC protegidas responden 403;
+  - las 4 rutas administrativas redirigen;
+  - `testSessionsSignedOut=true`;
+  - `c1|ok|sesiones cerradas globalmente`.
+- **Verificación de solo lectura de Claude [C]:**
+  - 0 filas en `auth.sessions` y 0 tokens de refresco activos;
+  - el usuario `b09688cb…` existe, sin borrar ni bloquear;
+  - 0 filas en `admin_users` (1 administrador en total);
+  - motor `MANUAL|false|{}`.
+- No se cambiaron contraseñas ni permisos. Pruebas administrativas
+  cerradas; solo se reabren ante un defecto relevante.
 
 ### B. D5 (`202612070002`) — ensayada en aislado, **no aplicada**
 
@@ -1305,8 +1299,15 @@ Claude verifica después, en solo lectura, que:
 - la v2 solo se usa con `RADARRISAS_SOURCE_ID_TRANSITION=true`, que
   ningún workflow define.
 
+**Autorizado (2026-12-07):** solo la fase 1 (lectura, respaldo y ensayo
+aislado), que ejecuta el propietario:
+`bash ~/RadarRisas-backups/staging/d5-scripts/d5-phase1.sh`.
+No están autorizadas la fase 2 ni la activación de
+`RADARRISAS_SOURCE_ID_TRANSITION`. Los 7 pares se conservan para revisión
+manual, sin fusionarse.
+
 **Decisiones pendientes:**
-1. Autorizar la fase 1 (lectura) y después la fase 2 en staging.
+1. Fase 2 en staging, tras revisar la evidencia de la fase 1.
 2. Revisar los 2 pares ambiguos y los 5 duplicados de Ticketéalo/Club
    San Miguel.
 3. D5 no está en `production-migrations.json`.
@@ -1366,6 +1367,120 @@ Detalle en `docs/etapa-e0-diagnostico-comercial.md`.
   - Fase 2: archivado `v2` por hora de inicio, como migración posterior.
   - Margen sugerido: 120 min; lo decide el propietario.
 - No se implementó ninguna migración comercial.
+
+
+### Continuación del bloque (2026-12-07)
+
+**C. Despacho de staging en simulación [C]**
+
+- Despacho 47722192644, sobre `codex/fase2-p0@9b1c370` en el remoto.
+  Ese código remoto no tiene diferencias de descubrimiento respecto al
+  local.
+- Parámetros: `write_enabled=false`, `c2_synthetic_run=false`.
+- Resultado: éxito en unos 4 min.
+- Huella de solo lectura de staging antes y después: idéntica (70/70
+  líneas; tablas, funciones y motor `MANUAL|false|{}`).
+- Artefactos en `~/RadarRisas-backups/staging/c-dryrun-*`
+  (`risas-rm-discovery-11` y la línea base D0 `risas-rm-discovery-9`). No
+  se tocaron los permisos del artefacto R5.
+- Fuentes: 6 en verde; 211 hallazgos, como en D0.
+- Comparación con D0:
+  - candidatas: 141 → 140;
+  - listas para revisión: 54 → 90;
+  - por verificar: 87 → 50;
+  - `comedian_not_confirmed`: 81 → 43 (Palermo 27 → 1);
+  - comediantes confirmados 97, inferidos 34 y desconocidos 9.
+- Plan de sincronización: 0 actualizaciones comerciales y 0 cambios en
+  eventos publicados.
+
+**Resultado por bloque:**
+- **D2: desviación.** Hay 21 espectáculos con procedencia: 8
+  `title_quoted`, 2 `title_segment_rule` y **11 de reglas derivadas
+  posteriores al criterio de §7**:
+  - 4 `title_after_confirmed_performer`;
+  - 6 `title_without_performer_names`;
+  - 1 `title_before_con`.
+
+  Ejemplos dudosos: «Especial Navidad», «Noche de Brujas», «La Elvira»
+  (podría ser un local). Todos entran como candidatas pendientes y no se
+  publica nada, pero el criterio de aceptación no se cumple. Hace falta
+  decidir si se admiten esas reglas o se restringen.
+- **D3: correcto.**
+  - 100 con año inferido (Comedy Pass); 3 de Paloma Salas en revisión
+    por año mencionado distinto.
+  - 2 desajustes de hora en la descripción, que siguen en revisión.
+  - 0 funciones pasadas y 0 movidas al año siguiente en torno a hoy.
+- **D4: correcto.** 127 emparejadas, 0 conflictos, 0 comunas borradas y
+  4 comunas completadas con procedencia. Los pendientes del catálogo no
+  tienen efecto.
+- **D6: parcial.** Passline no figura entre las fuentes. No se ejecutó
+  `discover-atrapalo-leads.mjs`: es una petición en línea a un sitio con
+  desafío y no forma parte del despacho autorizado; queda pendiente de
+  decisión.
+- **D7: correcto.** Hay 3 confirmaciones (Felipe Avello, Claudio
+  Michaux y Mey Zamora), las mismas que en el informe local. Mey Zamora
+  tiene Comedy Pass solo como apoyo, con año inferido, y no se aprueba;
+  Don Carter sigue sin confirmar. La regla no está activa en el
+  workflow, así que la comparación se hizo con el informe sobre el
+  artefacto.
+
+**D. F6 [C]**
+
+- A las 00:31Z del 07-12 seguía sin haber ciclos programados posteriores
+  a F5.
+- Diagnóstico de cadencia: el descubrimiento diario (`17 12 * * *`)
+  empieza con unas 8 h de retraso y faltó el 30-11.
+- Alternativas analizadas en `docs/programacion-ciclos-alternativas.md`.
+  Recomendación: disparador externo (Cloudflare Workers Cron con una
+  GitHub App `actions:write`) hacia `workflow_dispatch`, con `schedule`
+  de respaldo.
+- Requisito previo de seguridad: hoy un `workflow_dispatch` con
+  `write_enabled=true` escribe aunque la variable esté en `false`. Antes
+  de cualquier disparador externo hay que limitarlo al propietario.
+- No se implementó nada ni se cambiaron los cron.
+
+**E. Mejoras comerciales locales, sin migraciones [C]**
+
+- `lib/performance-schedule.mjs`:
+  - una función deja la cartelera activa 120 min después de su inicio,
+    o al terminar si la fuente confirma la hora de término;
+  - con hora desconocida, al final del día;
+  - con fecha inválida, nunca;
+  - todo en America/Santiago, con cambios de horario.
+- La cartelera, los destacados, `locales` y los relacionados consultan
+  desde el día anterior (funciones nocturnas) y filtran.
+- La ficha `/eventos/[slug]` sigue accesible, muestra «Función
+  finalizada» y quita el enlace de compra.
+- `scripts/lib/restock-policy.mjs` decide la reposición:
+  - nivel A inmediato: producto principal de Comedy Pass emparejado,
+    tarjeta principal de Ticketéalo o JSON-LD con fecha y hora de la
+    función;
+  - nivel B: segunda verificación de la misma página en la misma
+    ejecución, tras `RADARRISAS_RESTOCK_RECHECK_SECONDS` (60 s por
+    defecto, máximo 300).
+- Una señal desconocida, un fallo, un agotado posterior o una
+  contradicción en la página (`availabilityContradiction`) retienen la
+  reposición. La observación se envía como `unknown` con el marcador
+  `restock_withheld:*`: el agotado vigente se conserva y queda en el
+  historial.
+- El verificador lee `availability_status` y omite las funciones
+  finalizadas. Nunca borra ni desarchiva.
+- 14 pruebas de regresión nuevas: funciones nocturnas, medianoche, horas
+  de término, cambios de horario, zonas del equipo, contradicciones,
+  fallos y retención.
+- Limitaciones:
+  1. Sin migración no se lee el historial entre ciclos: las dos
+     verificaciones del nivel B son de la misma ejecución, separadas en
+     el tiempo, y no de dos ciclos.
+  2. La RLS pública oculta los eventos con `archived_at`. Una ficha se
+     ve como «finalizada» hasta que el ciclo comercial la archiva (el
+     primero después de medianoche); después da «No encontramos este
+     show». Mantenerla accesible requiere una migración posterior
+     (lectura pública limitada de eventos archivados verificados).
+  3. El archivado sigue siendo `event_date < hoy`: una función de las
+     23:30 puede archivarse a las 00:xx, antes de cumplir 120 min (solo
+     afecta a la ficha).
+- Estos cambios no están en `main` ni en producción.
 
 ## Próximos bloques (no autorizados todavía)
 

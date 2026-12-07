@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Event } from "@/types/event";
+import { activeListingFromDate, activePerformances } from "@/lib/performance-schedule.mjs";
 
 type SupabaseEvent = {
   id: string;
@@ -74,19 +75,15 @@ export default function FeaturedEvents() {
 
   useEffect(() => {
     async function loadFeaturedEvents() {
-      const today = new Date().toLocaleDateString("en-CA", {
-        timeZone: "America/Santiago",
-      });
-
       const { data, error } = await supabase
         .from("events")
         .select("*")
         .eq("verified", true)
         .eq("featured", true)
-        .gte("event_date", today)
+        .gte("event_date", activeListingFromDate())
         .order("event_date", { ascending: true })
         .order("event_time", { ascending: true })
-        .limit(2);
+        .limit(8);
 
       if (error) {
         console.error("Error cargando destacados:", error);
@@ -95,7 +92,7 @@ export default function FeaturedEvents() {
         return;
       }
 
-      setEvents(((data ?? []) as SupabaseEvent[]).map(mapEvent));
+      setEvents(activePerformances(((data ?? []) as SupabaseEvent[]).map(mapEvent)).slice(0, 2));
       setLoading(false);
     }
 

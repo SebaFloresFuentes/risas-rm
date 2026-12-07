@@ -194,6 +194,12 @@ export function extractAvailability(html, options = {}) {
   const structured = isComedyPass ? { status: "unknown", evidence: [] } : jsonLdAvailability($, options.startDate);
   const fallback = isComedyPass ? comedyPassAvailability($, options.startDate) : htmlAvailability($, options.provider);
   const selected = structured.status !== "unknown" ? structured : fallback;
+  // Señales confirmadas opuestas (agotado frente a disponible) en la misma
+  // página: se conserva el comportamiento anterior, pero se marca la
+  // contradicción para que nunca justifique una reposición.
+  const restockish = (s) => s === "available" || s === "limited";
+  const contradiction = (structured.status === "sold_out" && restockish(fallback.status))
+    || (fallback.status === "sold_out" && restockish(structured.status));
 
   return {
     availabilityStatus: selected.status,
@@ -207,6 +213,7 @@ export function extractAvailability(html, options = {}) {
     availabilityCheckedAt: checkedAt,
     availabilityVerifiedAt:
       CONFIRMED_STATES.has(selected.status) ? checkedAt : null,
+    ...(contradiction ? { availabilityContradiction: true } : {}),
   };
 }
 

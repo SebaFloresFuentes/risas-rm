@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
-import { todayInChile } from "@/lib/chile-date";
+import { activeListingFromDate, activePerformances } from "@/lib/performance-schedule.mjs";
 
 type Venue = {
   name: string;
@@ -22,9 +22,9 @@ async function LocalesContent() {
     await connection();
     const { data, error } = await supabase
     .from("events")
-    .select("venue, comuna, event_date")
+    .select("venue, comuna, event_date, event_time")
     .eq("verified", true)
-    .gte("event_date", todayInChile())
+    .gte("event_date", activeListingFromDate())
     .order("event_date", { ascending: true });
 
   if (error) {
@@ -33,7 +33,7 @@ async function LocalesContent() {
 
   const venueMap = new Map<string, Venue>();
 
-  for (const event of data ?? []) {
+  for (const event of activePerformances(data ?? [])) {
     const key = `${event.venue}-${event.comuna}`;
 
     const existing = venueMap.get(key);
