@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1343,10 +1343,41 @@ manual, sin fusionarse.
 - **Staging después de la fase 1 [C]:** 48 migraciones, sin objetos D5 y
   huella de solo lectura idéntica a la previa al despacho.
 
+**Fase 2 autorizada (solo staging) y ejecutada por el propietario;
+revisada por Claude [C] (2026-12-07, `fase2|ok|2026-12-07T01:20:54Z`,
+mismo directorio de evidencia):**
+
+- **Antes de aplicar:**
+  - SHA-256 del respaldo y de los artefactos verificados de nuevo;
+  - comprobación previa sin deriva (`precheck-drift.diff` vacío): 48
+    migraciones sin D5, motor `MANUAL|false|{}` y retención 013;
+  - huella idéntica al respaldo (202/202).
+- **Aplicación:** migración y registro en una única transacción con
+  guardas.
+- **Después:**
+  - `migrations|49|202612070002` (20 sentencias); `verify-diff.txt` y
+    `rejections-diff.txt` vacíos (9/9 rechazos);
+  - huella aditiva (202 → 219), con objetos nuevos idénticos a los
+    ensayados (`new-objects-diff.txt` vacío). Solo cambian la tabla de
+    vínculos (vacía), las 4 funciones, el disparador, la política, la ACL,
+    las 9 restricciones y el registro de migraciones;
+  - motor `MANUAL|false|{}`, allowlist vacía, retención 013 y RLS activa.
+- **Consultas independientes de solo lectura:**
+  - 241 candidatas y 40 eventos (24 archivados) con md5 idéntico al
+    respaldo; 0 sugerencias; 0 vínculos;
+  - 0 `discovery_key` duplicadas y 0 identidades de origen duplicadas;
+  - las 2 parejas de Chiqui Aguayo (03-12 y 17-12, 19:30) siguen
+    `pending`, sin publicar y sin vincular, para revisión manual.
+- **No activado:** `RADARRISAS_SOURCE_ID_TRANSITION`. La v2 no la llama
+  ningún workflow. D5 no está en `production-migrations.json` y no se
+  promueve a producción.
+- **Reversión disponible:** `d5-rollback.sh`, que exige una variable de
+  autorización y falla cerrada si hay vínculos. No hace falta.
+
 **Decisiones pendientes:**
-1. Fase 2 en staging (`RADARRISAS_D5_STAGING_AUTHORIZED=202612070002`):
-   lista para ejecutarse sobre esta evidencia si no cambia nada en
-   staging; requiere autorización expresa.
+1. Activar la transición de identidades (`RADARRISAS_SOURCE_ID_TRANSITION`)
+   en una prueba controlada de staging. No autorizado.
+2. Revisión editorial de los 7 pares de posibles duplicados existentes.
 2. Revisar los 2 pares ambiguos y los 5 duplicados de Ticketéalo/Club
    San Miguel.
 3. D5 no está en `production-migrations.json`.
@@ -1465,8 +1496,23 @@ Detalle en `docs/etapa-e0-diagnostico-comercial.md`.
 
 **D. F6 [C]**
 
-- A las 00:31Z del 07-12 seguía sin haber ciclos programados posteriores
-  a F5.
+- **Verificación comercial: F6 correcta.**
+  - El ciclo programado 47723903413 (00:39Z del 07-12, `main@3102229`)
+    pasó `p0-f6-run-check.sh write`: repositorio sin secretos, entorno
+    igual que tras F5, despliegue registrado, 13/13 aplicadas, 0 errores
+    y ningún token en el registro.
+  - `p0-f4-scheduled-check.mjs`, ejecutado por el propietario contra
+    `p0-f4-sched-20261206T225001Z`: solo escrituras legítimas.
+    - 6 migraciones y admin_users sin cambios;
+    - 25 candidatas sin cambios y 28 eventos sin cambios editoriales;
+    - 13 eventos con cambios comerciales coherentes;
+    - 0 degradaciones a `unknown` y 0 duplicados;
+    - 13 observaciones nuevas (7 `available`, 6 `unknown`).
+  - Nuevo respaldo de referencia: `p0-f4-sched-20261207T012110Z`.
+- **Pendiente:** el primer ciclo programado de descubrimiento posterior a
+  F5. El PR #3 sigue sin merge hasta cerrarlo.
+- A las 00:31Z del 07-12 todavía no había ningún ciclo programado
+  posterior a F5.
 - Diagnóstico de cadencia: el descubrimiento diario (`17 12 * * *`)
   empieza con unas 8 h de retraso y faltó el 30-11.
 - Alternativas analizadas en `docs/programacion-ciclos-alternativas.md`.
