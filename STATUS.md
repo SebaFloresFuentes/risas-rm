@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 18:10Z (PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -44,6 +44,76 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   `staging-verifier`. Los scripts de R1–R7 se copiaron junto a su evidencia en
   `~/RadarRisas-backups/staging/r*-*/` (la carpeta temporal de la sesión no
   es duradera).
+
+## Mapa de funcionalidades (2026-12-07, 18:10Z)
+
+Cada línea indica el nivel **más alto** alcanzado. Desarrollado → integrado
+en staging → validado (en staging, salvo que se indique) → disponible en
+producción.
+
+### Disponible en producción [C, salvo que se indique]
+- Sitio público y panel `/admin` con aprobación manual de candidatas.
+  Verificación HTTP 200 tras el merge del PR #6.
+- Descubrimiento y verificación comercial programados en GitHub Actions,
+  con escritura (`RADARRISAS_WRITE_ENABLED=true`), secretos en el entorno
+  `production` (F2–F5) y ciclos comerciales programados correctos.
+- Despachos manuales con escritura reservados al propietario (PR #6,
+  `6e83a01`). Una GitHub App **no** puede despacharlos con escritura.
+
+### Validado en staging (no en producción)
+- C.2: motor de publicación instalado (`202612010001`) y ensayado R1–R7.
+  Queda MANUAL, apagado y sin fuentes.
+- Pruebas administrativas A, transición D5 (`202612070002`) y sugerencias
+  B1 (`202612070001`).
+- Etapa E, fases 1 y 2: archivado v2 (`202612070003`) y URL histórica
+  (`202612070004`) aplicados, con esquema, permisos y datos intactos. **Falta
+  su validación funcional sintética.**
+
+### Integrado en staging, sin validación funcional completa
+- Retención del año inferido (`202612010013`). Sigue vigente.
+- Guardas B.3 (solo staging).
+
+### Desarrollado en local (ni staging ni producción)
+- Migración productiva consolidada
+  (`supabase/consolidated/202612080001_production_consolidation.sql`), con
+  paridad exacta.
+- Recálculo de la próxima ocurrencia en el servidor
+  (`supabase/drafts/inferred_year_next_occurrence.sql`), con paridad
+  JS↔SQL.
+- Informe del modo sombra (`scripts/shadow-mode-report.mjs`).
+- Programador externo: prototipo del Worker y guía. **No hay ningún
+  servicio ni App creados.**
+- C.3, monitorización: rama `feat/c3-monitoring` sin push. V0 y V1 hechas en
+  staging; quedan V2 y V3.
+- Scripts de la validación sintética de E, parte 1 (con reversión) y parte 2
+  (visual), ensayados en aislado.
+
+### Bloqueos reales del lanzamiento
+1. **Promoción a producción:**
+   - la consolidada está sin revisar ni ensayar sobre un respaldo de
+     producción;
+   - `check-production-promotion` marca como bloqueante el SQL dinámico de
+     `202612070001`;
+   - ninguna migración de E, D5 o B1 está en producción.
+2. **Archivado de funciones finalizadas (E):** falta la validación
+   funcional sintética en staging (partes 1 y 2, con autorización) y
+   después su promoción.
+3. **Fiabilidad de la programación:**
+   - F6 de descubrimiento sin ciclo programado desde el 06-12;
+   - programador externo sin configurar (GitHub App, Worker y su
+     autorización propia).
+4. **Publicación automática, funcionalidad prioritaria:**
+   - verificador independiente por lotes sin desarrollar;
+   - modo sombra de 7 días sin iniciar (necesita escrituras de
+     descubrimiento y verificación en staging);
+   - sustitución de `013` y ajuste de HYBRID y EXTENDED a la regla del año
+     inferido;
+   - motor ausente en producción.
+5. **Incidente OAuth abierto**, hasta la confirmación del propietario.
+   Monitorización C.3 incompleta (alertas, recuperación, V2 y V3).
+6. **Excepciones de revisión manual vigentes:** Paloma Salas y Luis
+   Slimming. La Elvira no se publica manualmente, por decisión del
+   propietario.
 
 ## Git
 
@@ -2056,6 +2126,77 @@ autorizaciones y entregas en el §9 de `docs/guia-programador-externo.md`.
 - 317/317 pruebas, ESLint, `tsc`, build (Webpack) y actionlint;
 - `check-production-promotion`: los avisos conocidos de la rama, sin
   ninguna promoción propuesta.
+
+### Bloque autorizado el 2026-12-07, cierre (merge del PR #6, cierre de E, programador real, MVP y F6)
+
+**A. Merge del PR #6 [C]:**
+
+Antes del merge:
+- `main` en `4217fb7`, sin cambios y compatible.
+- El PR contiene solo los 3 archivos revisados (cabecera `6a2cfcc`).
+- 40/40 pruebas, actionlint y Vercel en «success».
+- Sin ejecuciones productivas en curso.
+- Respaldo Git verificado:
+  `~/RadarRisas-backups/git/pr6-premerge-20261207-144915.bundle`.
+
+Merge `6e83a01f3bc567665418107102dcd1d2de9dc077` (17:49:43Z).
+
+Después del merge:
+- El despliegue `dpl_CXgA6uisfZrB8nPbSKa6eojprDDK` está READY.
+- `/`, el sitemap (13 eventos), robots, `/admin/login` y `/admin` (sin
+  sesión: «Cargando administración...») responden 200.
+- Variables, secretos (0 de repositorio y los de entorno), entornos y cron
+  son idénticos antes y después
+  (`~/RadarRisas-backups/production/pr6-merge-20261207-144915/`).
+- Referencia de recuperación: `dpl_ETTB92z54LndnqTkUTuYRQeBFpWV`
+  (`4217fb7`), en `recovery-reference.txt`.
+- `authorized-main.txt` de F6 incluye `6e83a01` (copia en
+  `.bak-20261207-pr6`):
+  - la ejecución 47810543274 sigue pasando;
+  - un SHA desconocido sigue fallando.
+
+**B. Cierre de E: preparado y ensayado, no ejecutado.** Procedimiento en
+`docs/etapa-e-validacion-sintetica.md`.
+- **Parte 1:** transacción que siempre se revierte. Cubre:
+  - función futura, recién iniciada, dentro del margen, a archivar y que
+    cruza la medianoche;
+  - idempotencia, URL histórica y exclusión de la cartelera;
+  - reactivación denegada.
+- **Parte 2:** fichas persistentes para la revisión visual y del panel, con
+  limpieza sin borrado.
+- Ambas abortan si archivarían una función preexistente.
+- No se usa `staging-verify-commercial.yml` con escritura.
+- **Requieren autorización.**
+
+**C. Programador externo.** Configuración real iniciada con guía pantalla a
+pantalla (§9 de `docs/guia-programador-externo.md`). No hay App, Worker ni
+credencial creados en el repositorio. Se mantienen:
+- la protección del PR #6;
+- los cron sin cambios;
+- sin disparos periódicos de Cloudflare.
+
+La autorización propia de la identidad técnica se preparará en un PR
+posterior.
+
+**D. Publicación automática [C local]:** §6 de
+`docs/fase-validacion-publicacion-automatica.md`.
+- **Consolidada con paridad exacta:** 462 líneas en PostgreSQL 17 sin red.
+- **Hallazgo:** el motor es más estricto que la regla del año inferido.
+  Retirar solo `013` no basta.
+- **Borrador del recálculo** de la próxima ocurrencia, con paridad en 1050
+  casos.
+- **Modo sombra preparado.** Ensayo con la copia de staging: 194 pendientes
+  reales y 0 publicables, porque falta verificación independiente.
+- **Para iniciar los 7 días hacen falta:**
+  - escrituras de descubrimiento y verificación en staging;
+  - un verificador por lotes.
+
+**E. F6 [C]:**
+- Inicial (17:48:59Z) y final (18:05:34Z).
+- Sin ejecuciones nuevas sobre `6e83a01`.
+- Último descubrimiento programado: 47697487534 (06-12, 20:24Z).
+- Última comercial programada: 47810543274 (07-12, 11:29Z).
+- **F6 sigue pendiente.**
 
 ## Próximos bloques (no autorizados todavía)
 

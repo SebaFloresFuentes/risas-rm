@@ -144,3 +144,129 @@ aprobación manual, como hoy.
 
 Una contingencia lo bloquea todo: si algún criterio de §0 falla, el
 lanzamiento usa aprobación manual.
+
+## 6. Avance del 2026-12-07 (noche) [C local]
+
+### 6.1 Migración productiva consolidada (borrador, no aplicada)
+
+**Archivo:** `supabase/consolidated/202612080001_production_consolidation.sql`.
+- Está fuera de `supabase/migrations/` para que ninguna cadena local la
+  aplique por accidente.
+- Lo genera `node scripts/dev/build-production-consolidation.mjs`, y
+  `--check` verifica que es reproducible byte a byte.
+
+**Contenido:**
+- 39 migraciones posteriores a producción, verbatim y en una sola
+  transacción.
+- **Omitidas:**
+  - los 4 parches por sustitución de texto (`002`, `003`, `004` y `013`),
+    sustituidos por la **definición final completa** y la ACL exacta de las
+    4 funciones afectadas: `radarrisas_informational_v1`,
+    `radarrisas_evaluation_context_v1`,
+    `radarrisas_diagnose_informational_v1` y
+    `radarrisas_publish_verified_candidate_v1`;
+  - el par de recuperación de C.2 (`005` y `006`), de efecto neto nulo.
+- **Guardas finales:** el motor queda MANUAL, deshabilitado y sin fuentes, y
+  la retención del año inferido se mantiene.
+
+**Paridad [C]:** base productiva + consolidada ≡ base productiva + cadena de
+staging, en PostgreSQL 17 sin red. Se comparan 462 líneas:
+- funciones con su ACL;
+- columnas;
+- datos sin marcas de tiempo `now()`;
+- disparadores, políticas y ACL de relaciones;
+- restricciones e índices;
+- tipos, ACL de esquemas y ACL por defecto.
+
+El generador detecta por sí mismo qué funciones difieren si se omiten los
+parches, y falla si la paridad no es exacta o si queda un parche por
+sustitución.
+
+**Pendiente antes de producción:**
+- Revisión del propietario.
+- `check-production-promotion`, que hoy marca el SQL dinámico de
+  `202612070001` como bloqueante.
+- Ensayo sobre un respaldo de producción restaurado en aislado.
+- Registro en `supabase_migrations` dentro de la transacción de aplicación,
+  como en staging.
+- Autorización expresa.
+- **No incluye** las guardas B.3 de staging, que viven en
+  `supabase/tests/database/` y nunca van a producción.
+
+### 6.2 Año inferido: hallazgos y recálculo en el servidor
+
+**El motor actual es más restrictivo que la regla permanente**, incluso sin
+`013` [C, lectura de la definición final]:
+
+| Regla de AGENTS.md | Motor (`radarrisas_publish_verified_candidate_v1`) |
+|---|---|
+| HYBRID puede aceptar un año inferido de próxima ocurrencia | HYBRID añade `year_inferred` a todo año no confirmado: **revisión** |
+| El año inferido no exige corroboración ni horizonte de 180 días | EXTENDED exige `event_verified_year_evidence` (`explicit_year_from_source` o `active_calendar_180d`, este con 48 h de vigencia) |
+| No mover al año siguiente una función ya iniciada hoy | No hay recálculo en el servidor: se confía en `normalized_date` de la observación |
+| Protección histórica | Existe: misma hora, día y mes en `events_archive`, archivadas u ocultas → `historical_or_duplicate` |
+
+En cambio, el evaluador informativo JS acepta el año inferido en HYBRID y
+EXTENDED, conforme a la regla. **Retirar solo `013` no habilita el año
+inferido**: también hay que ajustar estas dos reglas del motor.
+
+**Recálculo en el servidor (condición 2 del §4), borrador:**
+- `supabase/drafts/inferred_year_next_occurrence.sql`
+  (`radarrisas_next_occurrence_date_v1(día, mes, observed_at)`), con la
+  misma regla que `hypothesizeDate`;
+- paridad JS↔SQL **idéntica en 1050 casos** (fin de año, 29-02, medianoche
+  local y cambios de horario de Chile), con
+  `node scripts/dev/test-inferred-year-parity.mjs`;
+- una función de hoy nunca pasa al año siguiente.
+
+**Migración de sustitución de `013` [P]**, con definición completa y nunca
+por sustitución de texto. Para `date_status='inferred'` exige:
+- `original_date` confirmada;
+- `normalized_date = radarrisas_next_occurrence_date_v1(día, mes, observed_at)`;
+- función futura;
+- sin conflicto histórico;
+- verificación independiente vigente que confirme día, mes y hora (no el
+  año).
+
+Además, retira `year_inferred` en HYBRID y la exigencia de evidencia del
+año en EXTENDED. Se ensaya primero en staging y requiere una decisión
+documentada.
+
+### 6.3 Modo sombra (preparado)
+
+- **Informe sin red ni base de datos:** `scripts/shadow-mode-report.mjs`,
+  con 3 pruebas.
+  - `predict` registra lo que HYBRID y EXTENDED **habrían** decidido, con
+    el evaluador compartido.
+  - `compare` cruza esas predicciones con la decisión editorial posterior
+    (falsos positivos y negativos).
+  - Las fichas sintéticas se excluyen de las métricas.
+- **Ciclo diario del propietario** (solo lectura, motor comprobado en
+  MANUAL y apagado): `bash ~/RadarRisas-backups/staging/shadow/shadow-day.sh`.
+- **Ensayo con la copia de staging [C]:** 194 candidatas pendientes reales
+  y **0** que se habrían publicado. Las únicas elegibles eran 10 fichas
+  sintéticas, excluidas. Motivo: las candidatas reales de staging no tienen
+  observaciones estructuradas ni verificación independiente vigente
+  (`identidad_de_funcion`, `fuente_competente`…).
+
+**Para empezar los 7 días con datos reales hacen falta dos piezas:**
+1. **Escrituras en staging (autorización):**
+   - `staging-discover-events.yml` con escritura en staging, para cargar
+     las observaciones del descubrimiento real;
+   - el verificador independiente (`verify-source-staging.yml`).
+2. **Desarrollo:** un **verificador por lotes**. Hoy `verify-source-staging.yml`
+   verifica **una** observación por ejecución, así que un día real
+   necesitaría decenas de despachos. Es indispensable para el modo sombra y
+   para la publicación automática del MVP.
+
+### 6.4 Prioridad para el MVP
+
+1. Verificador por lotes, con límites de dominio, tiempo y tamaño, y
+   vigencia de 24 h.
+2. Activar el modo sombra en staging (descubrimiento y verificación diarios)
+   y empezar los 7 días.
+3. Migración de sustitución de `013` y ajuste de HYBRID y EXTENDED, con
+   ensayo en staging.
+4. Consolidada productiva: revisión, ensayo con un respaldo de producción y
+   autorización.
+5. Activación gradual en producción (una fuente) solo si el modo sombra
+   termina sin falsos positivos.
