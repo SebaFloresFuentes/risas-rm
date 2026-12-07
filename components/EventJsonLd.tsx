@@ -1,5 +1,5 @@
 
-import { supabase } from "@/lib/supabase";
+import { loadPublicEventSummary } from "@/lib/public-event";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -28,16 +28,9 @@ function getChileOffset(date: string, time: string) {
 export default async function EventJsonLd({ params }: Props) {
   const { slug } = await params;
 
-  const { data: event, error } = await supabase
-    .from("events")
-    .select(
-      "slug, comedian, show, event_date, event_time, venue, comuna"
-    )
-    .eq("slug", slug)
-    .eq("verified", true)
-    .maybeSingle();
+  const event = await loadPublicEventSummary(slug);
 
-  if (error || !event) return null;
+  if (!event) return null;
 
   const time = event.event_time?.slice(0, 8);
 

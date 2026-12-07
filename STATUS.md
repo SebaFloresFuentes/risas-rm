@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1711,6 +1711,121 @@ investigación se conserva (`docs/d6-source-inventory.md`).
 
 **Validación:** 302/302 pruebas, ESLint, `tsc`, build (Webpack) y
 actionlint.
+
+### Bloque autorizado el 2026-12-07, tarde (E, programador, despachos, datos, plan, F6)
+
+F6 deja de bloquear el desarrollo (decisión del propietario): se comprueba al
+inicio y al final de cada bloque.
+
+**Git [C]**
+- El propietario fusionó el PR #3 (`feat/c3-monitoring`) en `main`
+  (`4217fb7`, 15:54Z). Ya no hace falta la revisión final de C.3 antes del
+  merge; V2/V3 siguen abiertas.
+- `codex/fase2-p0` ya contiene la vigilancia de C.3.
+
+**A. Etapa E en local [C]**
+- `apply-commercial-sync.mjs` usa el archivado v2 por hora
+  (`scripts/lib/archive-finished.mjs`). Solo recurre a la v1 si la base
+  responde que la v2 no existe (404/PGRST202). Un 401/403/400/500 no cae a
+  la v1.
+- `lib/public-event.ts`: la metadata y el JSON-LD de la ficha consultan la
+  tabla y, si no hay fila, la RPC pública (`202612070004`).
+  - Ficha finalizada o archivada: título «Función finalizada: …» y
+    `robots: noindex, follow`.
+  - Sin la migración, el 404 actual no cambia.
+- Hora de término confirmada: ninguna fuente ni campo editorial la aporta
+  hoy (`events` no tiene columna). La regla efectiva es inicio + 120 min. El
+  helper ya la admite. Añadir columna, campo de administración y copia en la
+  publicación es una mejora posterior (decisión de alcance, no bloquea).
+- Navegador (dev contra la lectura pública de producción):
+  - ficha activa correcta en escritorio y a 375 px, sin desbordamiento;
+  - ficha inexistente con `noindex, nofollow`;
+  - el estado «finalizada» se cubre con pruebas (no hay ficha finalizada
+    real para mostrar).
+- Aviso de desarrollo de Next.js previo a este bloque: `generateMetadata`
+  con datos sin caché (Cache Components). No afecta al build. Anotado como
+  mejora SEO D en el plan.
+- Fase 1 de E (`~/RadarRisas-backups/staging/e-scripts/`): `e-phase1.sh`
+  (exige `RADARRISAS_E_PHASE1_AUTHORIZED=staging-e-phase1`; solo lectura en
+  staging).
+  - Pasos: comprobación previa → huella → separador validado contra
+    009–014 → `pg_dump` con sha256 → restauración sin red → aplicación y
+    registro de 003+004 en una transacción → huella aditiva → permisos →
+    reaplicación rechazada → simulación con datos reales (revertida) → 8
+    rechazos → reversión compensatoria hasta la huella restaurada → staging
+    sin cambios.
+- Ensayo aislado con el respaldo `staging-d5t.dump`
+  (`e-rehearsal-20261207-130941`): todo correcto.
+  - Aditiva (219 → 221 líneas); reaplicación rechazada.
+  - v2: 1 archivada esperada y 1 real, segunda pasada 0. Campos
+    editoriales y comerciales, `sold_out`, `events_archive` y las ya
+    archivadas intactos. Ninguna archivada antes de 120 min; la de 119 min
+    sigue activa.
+  - Ficha archivada verificada visible por la RPC; no verificada, no; RLS
+    anónima sin archivadas.
+  - Rechazos: `anon`, `authenticated`, `service_role`, verificador,
+    reivindicación errónea o ausente, RPC pública para la automatización y
+    desarchivado anónimo.
+  - Reversión hasta la huella restaurada (219/219).
+  - La guarda B3 de staging impide insertar eventos: se respetó. La
+    simulación mueve filas existentes solo en la copia y dentro de la
+    transacción revertida.
+- No se aplicó nada en staging ni en producción.
+
+**B. Programador externo [C]/[I]**
+- `docs/programacion-ciclos-alternativas.md` §7 y §7 bis compara GitHub
+  `schedule`, Cloudflare, cron-job.org, Google Cloud Scheduler y Vercel
+  Cron, con precios y límites a 07-12 [I]. Recomendación: Cloudflare
+  Workers Cron + GitHub App `Actions: read and write`, solo `risas-rm`,
+  conservando el `schedule` de respaldo.
+- Prototipo `scheduler/cloudflare-worker/` (no desplegado):
+  - JWT RS256 y token de instalación de 1 h;
+  - deduplicación por ejecuciones recientes;
+  - reintentos solo del despacho (429/5xx);
+  - Healthchecks propio;
+  - sin rutas HTTP;
+  - no fuerza escrituras.
+- 7 pruebas con clave RSA generada y `fetch` simulado
+  (`external-scheduler.test.mjs`).
+- Pendiente de autorización: crear la App, la cuenta y el Worker de
+  Cloudflare y el check, y el cambio de workflows del §7 bis (entrada
+  `trigger=external_schedule` con escritura solo vía la variable e ID del
+  bot).
+
+**C. Despachos manuales [C]**
+- Rama local `fix/owner-write-dispatch` (`6a2cfcc`, desde `main@4217fb7`),
+  sin push. Contiene:
+  - solo los dos workflows endurecidos;
+  - `scripts/tests/production-dispatch-owner.test.mjs`: cron, entorno,
+    interruptor y concurrencia intactos, y los 10 casos de despacho.
+- En la rama: `npm test` 40/40 y actionlint correcto. Cron y ensayos sin
+  escritura sin cambios.
+
+**D. Calidad de datos [C]/[I]**
+- `docs/cierre-calidad-datos-mvp.md`:
+  - La Elvira es el personaje de Felipe Izquierdo [I]: descriptiva válida,
+    función el 08-12;
+  - Mey Zamora: precios 0/5.000/6.000/7.000 contradictorios; publicar una
+    ficha sin precio;
+  - Chiqui Aguayo 17-12: una ficha con base Palermo.
+- Pares pasados: cierre manual con «Rechazar» en `/admin`, con la
+  comprobación de solo lectura `d-scripts/past-pairs-check.sql` antes y
+  después.
+- 99 frente a 39: 35 pasadas + 64 vigentes; 39 vistas con ID real
+  (vinculadas) y 25 no vistas.
+
+**E. Plan de validación** en `docs/plan-validacion-integral.md`: 12 áreas
+con prioridad L/D. La publicación automática en producción queda como
+decisión del propietario.
+
+**F. F6 [C]:** sin descubrimiento programado posterior a F5 a las 16:02Z ni
+a las 16:17Z del 07-12 (cron 12:17 UTC). La verificación comercial
+programada sigue correcta (47810543274, 11:29Z).
+
+**Validación:**
+- 315/315 pruebas, ESLint sin avisos, `tsc`, build (Webpack) y actionlint;
+- `check-production-promotion`: 74 objetos faltantes. El nuevo es
+  `radarrisas_archive_finished_performances_v2`, con recurso a la v1.
 
 ## Próximos bloques (no autorizados todavía)
 

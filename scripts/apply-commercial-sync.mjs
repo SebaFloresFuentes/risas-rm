@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import { archiveFinishedPerformances } from "./lib/archive-finished.mjs";
 import {
   automationWritesEnabled,
   callAutomationRpc,
@@ -57,10 +58,7 @@ for (const item of verification.observations ?? []) {
 let archiveResult = { status: "dry_run" };
 if (writeEnabled) {
   try {
-    archiveResult = {
-      status: "completed",
-      result: await callAutomationRpc("radarrisas_archive_expired_events_v1"),
-    };
+    archiveResult = await archiveFinishedPerformances((name) => callAutomationRpc(name));
   } catch (error) {
     archiveResult = { status: "error", message: error.message };
     errors.push({ kind: "archive", message: error.message });

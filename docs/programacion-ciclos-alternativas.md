@@ -170,15 +170,95 @@ autorización.
   Con el paso 1 no hay escritura forzada. Si se sospecha abuso, poner
   `RADARRISAS_WRITE_ENABLED=false`.
 
-## 7. Comparación resumida de programadores [I]
+## 7. Comparación técnica y económica (actualizada el 2026-12-07) [I]
 
-| Criterio | Solo GitHub `schedule` | Cloudflare Workers Cron + App | cron-job.org + token | Vercel Cron |
-|---|---|---|---|---|
-| Fiabilidad del disparo | Baja (medida) | Alta | Alta | Alta (1/día en Hobby) |
-| Costo | 0 | 0 (plan gratuito) | 0 | 0 / ~20 USD |
-| Seguridad | Sin credencial externa | Clave de App en secretos del Worker | Token en un tercero | Credenciales productivas en la web |
-| Mantenimiento | Nulo | Bajo (~30 líneas) | Muy bajo | Medio |
-| Recuperación | — | Desinstalar la App; respaldo `schedule` | Revocar el token | Retirar la ruta |
+Datos de la documentación oficial y de terceros consultados el 2026-12-07;
+confirmar en la consola de cada servicio antes de contratar.
+
+| Criterio | GitHub `schedule` (actual) | Cloudflare Workers Cron + GitHub App | cron-job.org | Google Cloud Scheduler | Vercel Cron (Hobby) |
+|---|---|---|---|---|---|
+| Costo para 3 ciclos | 0 | 0 (plan gratuito: 5 Cron Triggers por cuenta, 100.000 peticiones/día) | 0 (uso razonable) | 0 hasta 3 trabajos por cuenta de facturación; luego 0,10 USD por trabajo y mes. Exige cuenta con tarjeta | 0, pero solo 1 vez al día y con ±59 min de ventana; minuto exacto y más frecuencia solo en Pro (~20 USD/mes) |
+| Puntualidad | Baja: retrasos de ~8 h y un día sin ejecución (medido) | Alta (minuto UTC) | Alta | Alta, con reintentos configurables | Baja en Hobby |
+| Llamada a la API de GitHub | — | Sí: firma el JWT de la App y pide un token de 1 h | Solo con un token fijo en cabecera (PAT) | Sí, pero con token fijo o una función intermedia | Exige una ruta en el sitio público con credencial de GitHub |
+| Credencial | Ninguna | Clave privada de la App (secreto del Worker); token de instalación efímero, solo `actions` en `risas-rm` | PAT de larga duración guardado en un tercero | PAT o clave en Secret Manager + función | Credencial de GitHub en el despliegue web productivo |
+| Duplicados y concurrencia | Grupos `concurrency` | Comprobación de ejecuciones recientes antes de despachar + `concurrency` | Solo `concurrency` | Solo `concurrency` | Solo `concurrency` |
+| Mantenimiento | Nulo | Bajo: ~130 líneas probadas, sin dependencias | Muy bajo | Medio: proyecto GCP, IAM, facturación | Medio: acopla el sitio a la automatización |
+| Revocación | — | Desinstalar la App (inmediato) | Revocar el PAT | Revocar el PAT o la cuenta de servicio | Retirar la ruta y la credencial |
+
+Otras opciones descartadas: Healthchecks.io no dispara (solo vigila); los
+servicios de *webhooks* programados de pago (EasyCron, FastCron) no aportan
+frente a Cloudflare; un VPS o un Raspberry Pi añade mantenimiento y un punto
+único de fallo.
+
+**Recomendación:** Cloudflare Workers Cron Triggers + GitHub App de permisos
+mínimos, conservando el `schedule` de GitHub como respaldo. Es gratuita,
+puntual, sin credenciales de larga duración fuera de GitHub salvo la clave de
+la App (revocable al instante) y no toca el sitio público. cron-job.org es el
+plan B aceptable solo con un PAT de grano fino, 90 días y rotación anotada.
+
+## 7 bis. Arquitectura propuesta (prototipo local, sin desplegar) [C]
+
+Prototipo en `scheduler/cloudflare-worker/` (`dispatcher.mjs`,
+`wrangler.example.toml`), probado con credenciales ficticias y un `fetch`
+simulado en `scripts/tests/external-scheduler.test.mjs` (7 pruebas). No
+existe ningún servicio, App ni credencial real.
+
+```
+Cloudflare Cron (UTC) ──► Worker ──JWT RS256──► GitHub: token de instalación (1 h, actions)
+                            │                        │
+                            ├─ ¿ejecución reciente? ◄─┘ (lista de ejecuciones del workflow)
+                            ├─ workflow_dispatch(main, trigger=external_schedule)
+                            └─ ping Healthchecks del programador (start / ok / fail)
+GitHub Actions (motor) ─ concurrency ─ vars.RADARRISAS_WRITE_ENABLED ─ entorno production ─ Supabase
+                       └─ ping Healthchecks de cada workflow (C.3, ya en main)
+```
+
+- **Ciclos (UTC):**
+  - descubrimiento diario a las 11:17 (08:17 en verano de Chile);
+  - verificación comercial completa cada 3 h a las :41;
+  - funciones de las próximas 36 h cada hora a las :13, salvo en las horas
+    de la completa, que ya las cubre.
+  - El `schedule` de GitHub sigue igual como respaldo.
+- **Duplicados:** antes de despachar, el Worker consulta las ejecuciones del
+  workflow en `main` y no despacha si hay una no cancelada dentro del
+  intervalo mínimo (descubrimiento 6 h; completa 20 min; próximas 36 h
+  25 min). Así, un respaldo de GitHub que llegue tarde y un disparo del
+  Worker no se suman. Los restantes casos los serializa `concurrency`
+  (`cancel-in-progress: false`) y la ingesta es idempotente.
+- **Reintentos:** solo del despacho, ante 429, 5xx o error de red, con
+  2 reintentos (1 s y 2 s). Un 401/403/404/422 no se reintenta. Un workflow
+  fallido nunca se relanza automáticamente.
+- **Escritura:** el Worker no envía `write_enabled`. El workflow debe tratar
+  el despacho del programador como un `schedule`: escribe solo si
+  `vars.RADARRISAS_WRITE_ENABLED` es `true` y `github.actor_id` es el ID
+  numérico del bot de la App. El interruptor de emergencia sigue siendo la
+  variable.
+- **Supervisión:** un check de Healthchecks propio del programador (start,
+  ok con el resultado, fail con el motivo, sin token) más los checks de C.3
+  de cada workflow. El plan gratuito de Healthchecks admite 20 checks.
+- **Credenciales:** clave privada PKCS#8 de la App como secreto del Worker
+  (`wrangler secret put`); token de instalación pedido en cada ejecución
+  con `repositories: ["risas-rm"]` y `permissions: {actions: "write"}`. El
+  Worker no conoce ningún secreto de Supabase ni del entorno `production`.
+  No expone rutas HTTP.
+- **Recuperación:**
+  - caída de Cloudflare: el `schedule` de GitHub sigue disparando y
+    Healthchecks avisa;
+  - clave comprometida: desinstalar la App y rotar la clave; sin el ID del
+    bot autorizado, un despacho ajeno es solo un ensayo;
+  - error de datos: `RADARRISAS_WRITE_ENABLED=false`.
+
+**Cambio de workflows necesario (no aplicado; requiere autorización y la App
+creada para conocer el ID de su bot):**
+
+1. Entradas `trigger` (`manual` por defecto, `external_schedule`) y, en
+   `verify-commercial.yml`, `upcoming_hours` (`0` o `36`).
+2. Modo de escritura: añadir
+   `(github.event_name == 'workflow_dispatch' && inputs.trigger == 'external_schedule' && github.actor_id == '<ID_BOT_APP>' && vars.RADARRISAS_WRITE_ENABLED)`
+   a las expresiones existentes, sin tocar la rama del propietario.
+3. `RADARRISAS_UPCOMING_HOURS` debe leer también `inputs.upcoming_hours`.
+4. Ampliar `workflow-separation.test.mjs` y `p0-f6-run-check.sh` (que hoy
+   espera `event=schedule` en modo escritura).
 
 ## 8. Decisiones pendientes del propietario
 
@@ -187,3 +267,16 @@ autorización.
 2. Elegir el programador: Cloudflare con GitHub App (recomendado) o
    cron-job.org con token.
 3. Fijar la frecuencia objetivo y los nuevos plazos de Healthchecks.
+4. Autorizar, en este orden: crear la GitHub App (solo `Actions: read and
+   write`, instalada solo en `risas-rm`), la cuenta y el Worker de
+   Cloudflare, el check de Healthchecks del programador y el cambio de
+   workflows del §7 bis.
+
+Fuentes (2026-12-07): límites de Workers
+(https://developers.cloudflare.com/workers/platform/limits), Cron Triggers
+(https://developers.cloudflare.com/workers/configuration/cron-triggers/),
+precios de Cloud Scheduler (https://cloud.google.com/scheduler/pricing),
+Vercel Cron (https://vercel.com/docs/cron-jobs/usage-and-pricing),
+cron-job.org (https://cron-job.org/faq/), despacho con identificador de
+ejecución (https://github.blog/changelog/2026-02-19-workflow-dispatch-api-now-returns-run-ids)
+y Healthchecks.io (https://healthchecks.io/pricing).

@@ -185,3 +185,46 @@ test('la cartelera pública retira funciones finalizadas y la ficha queda accesi
   assert.match(page, /event\.ticketUrl && !event\.soldOut && !finished/);
   assert.match(read('components/FeaturedEvents.tsx'), /\.slice\(0, 2\)/);
 });
+
+// --- Archivado por hora (etapa E) -------------------------------------------
+
+test('el verificador archiva con la v2 y solo recurre a la v1 si la v2 no existe', async () => {
+  const { archiveFinishedPerformances, ARCHIVE_RPC_V1, ARCHIVE_RPC_V2 } = await import('../lib/archive-finished.mjs');
+  const calls = [];
+  const ok = await archiveFinishedPerformances(async (name) => { calls.push(name); return 3; });
+  assert.deepEqual(calls, [ARCHIVE_RPC_V2]);
+  assert.equal(ok.rpc, ARCHIVE_RPC_V2);
+  assert.equal(ok.result, 3);
+
+  calls.length = 0;
+  const missing = Object.assign(new Error('RPC falló con HTTP 404: Could not find the function'), { status: 404 });
+  const fallback = await archiveFinishedPerformances(async (name) => {
+    calls.push(name);
+    if (name === ARCHIVE_RPC_V2) throw missing;
+    return 1;
+  });
+  assert.deepEqual(calls, [ARCHIVE_RPC_V2, ARCHIVE_RPC_V1]);
+  assert.equal(fallback.fallback, 'v2_not_installed');
+
+  // Un rechazo de autorización o un fallo de la base no se oculta tras la v1.
+  for (const status of [401, 403, 400, 500]) {
+    calls.length = 0;
+    const denied = Object.assign(new Error(`HTTP ${status}`), { status });
+    await assert.rejects(archiveFinishedPerformances(async (name) => { calls.push(name); throw denied; }), denied);
+    assert.deepEqual(calls, [ARCHIVE_RPC_V2], `HTTP ${status} no recurre a la v1`);
+  }
+  assert.match(read('scripts/apply-commercial-sync.mjs'), /archiveFinishedPerformances\(/);
+  assert.doesNotMatch(read('scripts/apply-commercial-sync.mjs'), /radarrisas_archive_expired_events_v1/);
+});
+
+test('la metadata y el JSON-LD conservan la ficha archivada y no la indexan como próxima', () => {
+  const loader = read('lib/public-event.ts');
+  assert.match(loader, /\.eq\("verified", true\)/);
+  assert.match(loader, /if \(error\) return null;[\s\S]*\.rpc\("radarrisas_public_event_v1", \{ p_slug: slug \}\)/);
+  for (const file of ['app/eventos/[slug]/layout.tsx', 'components/EventJsonLd.tsx']) {
+    assert.match(read(file), /loadPublicEventSummary\(slug\)/, file);
+  }
+  const layout = read('app/eventos/[slug]/layout.tsx');
+  assert.match(layout, /const finished = Boolean\(event\.archived_at\) \|\| isPerformanceFinished\(event\)/);
+  assert.match(layout, /finished \? \{ robots: \{ index: false, follow: true \} \}/);
+});
