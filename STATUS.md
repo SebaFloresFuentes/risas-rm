@@ -1860,8 +1860,50 @@ programada sigue correcta (47810543274, 11:29Z).
   - `e-phase1.sh` exige
     `RADARRISAS_E_PHASE1_AUTHORIZED=staging-e-phase1` y hace solo el
     respaldo de staging y el ensayo aislado;
-  - **el propietario aún no lo ha ejecutado**.
+  - **primer intento del propietario (2026-12-07 14:32 -03) detenido en
+    el paso 5/6** por 2 diferencias de restauración (ver «Incidencia del
+    comparador» más abajo); el paso 6 no llegó a ejecutarse.
 - Fase 2 (aplicar en staging): no autorizada.
+
+**Incidencia del comparador de la fase 1 de E [C local]:**
+- **Diferencia:** restricción
+  `event_candidate_identity_links_source_record_id_check` (D5,
+  `202612070002`): `e9ecdfa6…` en staging frente a `9dc20f34…` en la copia
+  restaurada.
+- **Causa:** la misma reformulación ya documentada en D5 para
+  `event_candidate_suggestions_suggested_value_check`. El `BETWEEN` se guarda
+  como `((a >= 1) AND (a <= 512)) AND c` y, al restaurarse, PostgreSQL lo
+  aplana en `a >= 1 AND a <= 512 AND c`. No hay diferencia semántica: AND
+  es asociativo, también con NULL.
+- **Reproducción** en PostgreSQL 17 sin red, con los dos hashes exactos
+  (`e-scripts/repro-constraint-deparse.sh`): 16 valores relevantes
+  (vacío, espacios, bordes 512/513 en ASCII y multibyte, tabuladores,
+  saltos de línea) con idénticos aceptados y rechazados, y 8 expresiones
+  sin diferencia, NULL incluido.
+- **Corrección conservadora:** `compare-e.mjs` tolera solo ese par exacto
+  (tabla, nombre y los dos hashes), como el par de D5. Ninguna exclusión
+  global de restricciones. `compare-e.test.mjs` (13 pruebas, con la
+  evidencia real del intento) demuestra que se detienen:
+  - tres modificaciones reales de la restricción (límite 513, mínimo 0 y
+    sin `btrim`), tanto en la copia como en el remoto;
+  - la restricción ausente;
+  - el mismo hash bajo otra restricción;
+  - cualquier otra restricción distinta;
+  - una diferencia de datos.
+- `e-phase1.sh` ejecuta esas pruebas antes de conectar.
+- Copias de los archivos anteriores en `*.bak-20261207-fase1`; sumas en
+  `e-scripts.sha256`.
+- **Ensayo completo local** sobre el volcado del intento (sha256
+  verificado), sin tocar su evidencia:
+  `e-rehearsal-fix-20261207-143629`, con `restore: ok` (219/219),
+  `additive: ok` y `ensayo|ok`.
+- **Evidencia conservada:** `e-phase1-20261207-143245`, con el volcado,
+  las huellas y `compare-restore.txt` vacío porque el paso se detuvo.
+- **Staging [I]:** los pasos 1–4 del intento solo leen (transacciones
+  `read only` y `pg_dump`). La verificación por consulta la ejecuta el
+  propietario con `bash ~/RadarRisas-backups/staging/e-scripts/verify-staging-unchanged.sh`
+  (comprobación previa y huella actual comparadas con la huella previa del
+  intento). La fase 1 repetida también vuelve a comprobarlo en su paso 6.
 - Ficha sintética: `scripts/dev/synthetic-preview.mjs` (simulador PostgREST
   en 127.0.0.1 más `next dev :3100`; solo contacta localhost) y entrada
   `synthetic-preview` en `.claude/launch.json`. Comprobado en escritorio y
