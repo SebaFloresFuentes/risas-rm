@@ -98,9 +98,9 @@ producción.
    - `check-production-promotion` marca como bloqueante el SQL dinámico de
      `202612070001`;
    - ninguna migración de E, D5 o B1 está en producción.
-2. **Archivado de funciones finalizadas (E):** falta la validación
-   revisión visual y del panel (parte 2, con autorización) y después su
-   promoción. La parte 1 ya es correcta.
+2. **Archivado de funciones finalizadas (E):** validación sintética
+   completa en staging el 07-12: partes 1 y 2, transición a los 120 min,
+   panel y limpieza. Falta la promoción.
 3. **Fiabilidad de la programación:**
    - F6 de descubrimiento sin ciclo programado desde el 06-12;
    - programador externo creado y autenticado, sin Cron Triggers; integración
@@ -2398,13 +2398,38 @@ Cloudflare, publicación automática ni servicios de pago.
   - `page.tsx` es un envoltorio de servidor con `await connection()` dentro de
     `<Suspense>`;
   - pruebas 330/330, lint, tsc y build OK.
-- Panel de administración: no comprobado; requiere la sesión del propietario
-  (Claude no introduce contraseñas). No aprobar las candidatas `qa-sandbox-ev-*`.
-- Limpieza de las fichas sintéticas: preparada, no ejecutada; la ejecuta el
-  propietario tras autorizar:
-  `RADARRISAS_E_VISUAL_AUTHORIZED=staging-e-visual-fixtures bash ~/RadarRisas-backups/staging/e-scripts/e-synthetic-visual.sh cleanup`.
-- `app/sitemap.ts` lo modifica en paralelo otra sesión; no forma parte de este
-  bloque.
+- **Panel de administración [C]** (18:58Z, sesión de administrador de
+  staging iniciada por el propietario en el navegador integrado, después de
+  la limpieza):
+  - las 3 candidatas aparecen `rejected` y solo ofrecen «Revisar fuente»;
+  - el panel no tiene ningún control que edite `archived_at` o `verified`
+    de `events`, así que no puede reactivar;
+  - `/admin`, `/admin/control` y `/admin/suggestions` sin errores ni errores
+    de consola.
+  - **No observado en el panel:** el estado `pending` durante la vigencia
+    de las fichas; el script lo verificó (`ev_candidates|pending×3`).
+- **Bundles comprobados [C]:** la app local (Webpack, puerto 3200, clave
+  publicable desde el Llavero) solo referencia `stckxqupsgcaifpwpshv`, en el
+  proceso, en los bundles del cliente y en las peticiones del navegador.
+  - Móvil a 375 px (iframe) sin desbordamiento.
+  - Transición también comprobada a las 15:36 (`transition-check.sh`): la
+    cartelera pasa de 18 a 17 en el cliente.
+- Limpieza de las fichas sintéticas: **ejecutada por el propietario
+  (2026-12-07, 15:51 −03)** [C]:
+  - las 3 fichas `published-e5e1…0001–0003` quedan archivadas y sin
+    verificar (sin borrado);
+  - sus 3 candidatas, `rejected`;
+  - lista de autorizadas en 0 y ninguna otra ficha archivada;
+  - las filas preexistentes no cambian (diff vacío); la huella solo cambia en
+    `events` y `event_candidates`.
+  - Lectura posterior (15:53): las tres fichas responden 404
+    (`noindex, nofollow`), fuera del sitemap y del listado anónimo.
+  - Evidencia y volcado previo en
+    `~/RadarRisas-backups/staging/e-visual-cleanup-20261207-155155`.
+- **Sitemap [C]:** `app/sitemap.ts` aplica `activePerformances`, la misma
+  regla de la cartelera. Una función finalizada y aún no archivada ya no se
+  anuncia con `noindex`: a las 15:36, 17 entradas sin `en_margen`. Cambio
+  de la sesión de validación de E, en el commit `fix(sitemap)`.
 
 **G. Publicación automática:** sin avances en este bloque. Siguen pendientes
 el verificador independiente por lotes, el modo sombra de 7 días, la revisión
