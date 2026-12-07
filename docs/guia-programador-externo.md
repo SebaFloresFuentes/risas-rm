@@ -183,3 +183,27 @@ programador.
 - Minutos de Actions: similares a los actuales, porque se omiten los
   respaldos ya cubiertos.
 - **Total: 0 USD/mes.**
+
+## 9. Siguiente bloque: lista de autorizaciones y entregas
+
+Preparado el 2026-12-07. Nada creado. Cada fila se autoriza por separado.
+- **Propietario:** pasos que hace él.
+- **Claude:** lo que Claude hace después, en local y sin push salvo
+  autorización.
+
+| # | Propietario | Devuelve a Claude (ninguno es secreto) | Claude después |
+|---|---|---|---|
+| 1 | Crea la GitHub App (§1, pasos 1–6) e instálala solo en `risas-rm` | App ID, Installation ID e ID numérico del bot; captura de la página de permisos | Comprueba con `gh api` (lectura) que la instalación solo tiene `actions: write` y `metadata: read` y solo `risas-rm` |
+| 2 | Genera la clave privada y la convierte a PKCS#8 (§1, paso 7). **No la comparte** | — | — |
+| 3 | Crea la cuenta de Cloudflare con 2FA y ejecuta `npx wrangler@latest login` | Confirmación | Prepara `wrangler.toml` local (ignorado por Git, ya en `.gitignore`) con los cron **comentados** |
+| 4 | Carga los cuatro secretos (§3) y borra los `.pem` | Salida de `npx wrangler secret list` (solo nombres) | Comprueba que los nombres son exactamente los cuatro |
+| 5 | Crea el check «radarrisas-scheduler» en Healthchecks (§4) | Confirmación (la URL de ping va solo como secreto) | — |
+| 6 | Autoriza el PR de workflows (§5) | — | Rama propia sobre `main` con `trigger`, `slot`, `upcoming_hours`, `run-name`, job `coordinate` y la rama del bot por ID; pruebas, actionlint y PR **sin merge** |
+| 7 | Autoriza la validación §6, etapas 2–4 | — | Guion de despliegue sin cron, ensayo contra `staging-discover-events.yml` y lista de comprobación del día en simulación |
+| 8 | Autoriza la etapa 5 (escritura) | — | Respaldo, huella y control F4 habituales |
+
+**Requisitos previos:**
+- el PR #6 (despachos con escritura solo del propietario) fusionado antes de
+  la fila 6, porque el cambio de workflows parte de esas expresiones;
+- F6 cerrada o, al menos, una ejecución programada válida sobre el `main`
+  vigente.

@@ -88,3 +88,8 @@ next-env.d.ts
 /data/candidate-suggestions-result.json
 /data/commercial-verification.json
 /data/commercial-sync-result.json
+
+# Programador externo: configuración local de Wrangler (puede contener account_id)
+scheduler/cloudflare-worker/wrangler.toml
+scheduler/cloudflare-worker/.wrangler/
+*.pem

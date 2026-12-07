@@ -1876,8 +1876,43 @@ programada sigue correcta (47810543274, 11:29Z).
   - 10 rechazos esperados;
   - reversión compensatoria igual a la copia restaurada;
   - **staging sin cambios** (`equal: ok`, 219/219).
-- Fase 2 (aplicar en staging): no autorizada. El paquete validado es
-  `apply-e-transaction.sql` de esa carpeta.
+- **Fase 2 autorizada (2026-12-07)**, solo en staging y solo para
+  `202612070003` + `202612070004`, con el paquete de la fase 1.
+  **Preparada, pendiente de que la ejecute el propietario:**
+  `RADARRISAS_E_PHASE2_AUTHORIZED=202612070003+202612070004 bash ~/RadarRisas-backups/staging/e-scripts/e-phase2.sh`.
+  - **Antes:**
+    - sumas de la fase 1 (volcado, `phase1.sha256`, `migrations.sha256` y
+      `phase1-reference.sha256`);
+    - migraciones iguales a las del repositorio;
+    - paquete reconstruido byte a byte (migraciones + registro + guardas);
+    - proyecto staging y `verify-full`;
+    - comprobación previa idéntica a la de la fase 1: motor
+      MANUAL/apagado/sin fuentes, allowlist 0, retención 013, RLS, RPC
+      administrativas cerradas a `anon`, disparadores de `events`, sin slugs
+      duplicados;
+    - huella igual a la referencia;
+    - registro recalculado idéntico;
+    - respaldo nuevo con sha256.
+  - **Durante:** una sola transacción con las guardas `tx-guard-e.sql`. Sin
+    archivado persistente ni cambios de datos.
+  - **Después:**
+    - `migrations|51|202612070004`;
+    - verificación igual a la de la copia ensayada;
+    - 10 rechazos;
+    - huella aditiva (solo las 2 funciones y el registro);
+    - objetos iguales a los ensayados;
+    - campos editoriales y conteos sin cambios;
+    - segunda lectura estable.
+  - **Ensayo local [C]** (`rehearse-e-phase2-local.sh`, sin red, sobre la
+    copia restaurada): `e-phase2-rehearsal-20261207-144323`. El caso
+    correcto aplica y verifica todo. El script se detiene en estos casos:
+    - con un dato cambiado (paso 2, sin aplicar);
+    - con el motor habilitado (paso 1);
+    - en una segunda ejecución (paso 1);
+    - sin autorización.
+  - **Tras aplicarla:** cualquier ejecución con escritura de
+    `staging-verify-commercial.yml` archivaría funciones reales de staging
+    vencidas. No se ejecuta sin autorización separada.
 
 **Incidencia del comparador de la fase 1 de E [C local]:**
 - **Diferencia:** restricción
@@ -1965,6 +2000,26 @@ ejecutado.**
 
 Motor apagado y nada publicado.
 
+**PR #6, revisión final [C] (2026-12-07 17:45Z):**
+- cabecera `6a2cfcc` sobre el `main` vigente (`4217fb7`), estado `CLEAN`;
+- 3 archivos: dos workflows y una prueba;
+- 40/40 pruebas y actionlint;
+- sin secretos;
+- los cron, el entorno, `concurrency` y el interruptor no cambian;
+- sin revisiones de terceros; los únicos checks son de Vercel (no hay CI
+  de pruebas en GitHub).
+- `check-production-promotion` no es aplicable sobre `main`, que no tiene
+  la herramienta ni `production-migrations.json`. El PR no toca
+  migraciones ni scripts de base de datos.
+- **Tras el merge:** añadir el nuevo commit de `main` a
+  `authorized-main.txt` de F6.
+
+**Siguiente bloque preparado:** programador externo, con la lista de
+autorizaciones y entregas en el §9 de `docs/guia-programador-externo.md`.
+`.gitignore` excluye `wrangler.toml`, `.wrangler/` y `*.pem`.
+
+**La Elvira:** por decisión del propietario, no se publica manualmente.
+
 **F. F6 y C.3 [C]:**
 - PR #3 fusionado (`4217fb7`), Vercel en «success» y sitio en 200.
 - `p0-f6-run-check.sh` usa ahora una lista de commits autorizados
@@ -1973,7 +2028,9 @@ Motor apagado y nada publicado.
 - Hasta las 17:23Z del 07-12 **no hay ninguna ejecución sobre `4217fb7`**:
   - última comercial programada: 47810543274 (11:29Z);
   - último descubrimiento programado: 47697487534 (06-12).
-- **F6 sigue pendiente.**
+- **F6 sigue pendiente.** Nueva comprobación a las 17:43Z del 07-12: sin
+  ejecuciones nuevas. La última comercial programada sigue siendo la de las
+  11:29Z, sobre `3102229`.
 
 **Validación:**
 - 317/317 pruebas, ESLint, `tsc`, build (Webpack) y actionlint;
