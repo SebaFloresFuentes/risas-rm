@@ -10,12 +10,8 @@ export const metadata: Metadata = {
 export default function NosotrosPage() {
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            RISAS<span className="text-purple-400">RM.</span>
-          </Link>
-
+      <nav aria-label="Volver" className="border-b border-white/10">
+        <div className="mx-auto flex max-w-5xl items-center px-6 py-5">
           <Link
             href="/"
             className="text-sm font-semibold text-zinc-400 transition hover:text-white"
@@ -23,7 +19,7 @@ export default function NosotrosPage() {
             ← Volver al inicio
           </Link>
         </div>
-      </header>
+      </nav>
 
       <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
         <p className="text-sm font-black uppercase tracking-[0.25em] text-purple-400">

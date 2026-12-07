@@ -182,12 +182,8 @@ export default function EventPage({ params }: PageProps) {
 
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            RISAS<span className="text-purple-400">RM.</span>
-          </Link>
-
+      <nav aria-label="Volver" className="border-b border-white/10">
+        <div className="mx-auto flex max-w-7xl items-center px-6 py-5">
           <Link
             href="/#cartelera"
             className="text-sm font-semibold text-zinc-400 transition hover:text-white"
@@ -195,7 +191,7 @@ export default function EventPage({ params }: PageProps) {
             ← Volver a cartelera
           </Link>
         </div>
-      </header>
+      </nav>
 
       {/* Información principal */}
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">

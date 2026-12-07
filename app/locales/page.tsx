@@ -58,28 +58,6 @@ async function LocalesContent() {
 
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">
-      {/* Header */}
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            RISAS<span className="text-purple-400">RM.</span>
-          </Link>
-
-          <nav className="flex items-center gap-6 text-sm font-semibold text-zinc-400">
-            <Link href="/#cartelera" className="transition hover:text-white">
-              Cartelera
-            </Link>
-
-            <Link href="/locales" className="text-purple-400">
-              Locales
-            </Link>
-
-            <Link href="/nosotros" className="transition hover:text-white">
-              Nosotros
-            </Link>
-          </nav>
-        </div>
-      </header>
 
       {/* Hero */}
       <section className="border-b border-white/10 bg-gradient-to-b from-purple-950/30 to-transparent">
