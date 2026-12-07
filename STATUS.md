@@ -1899,7 +1899,7 @@ programada sigue correcta (47810543274, 11:29Z).
   `additive: ok` y `ensayo|ok`.
 - **Evidencia conservada:** `e-phase1-20261207-143245`, con el volcado,
   las huellas y `compare-restore.txt` vacío porque el paso se detuvo.
-- **Staging [I]:** los pasos 1–4 del intento solo leen (transacciones
+- **Staging intacto [C]** (2026-12-07 14:38 -03): el propietario ejecutó `verify-staging-unchanged.sh`, con `equal: ok (219/219)` y la comprobación previa sin desviaciones (evidencia `e-verify-unchanged-20261207-143800`). Los pasos 1–4 del intento solo leen (transacciones
   `read only` y `pg_dump`). La verificación por consulta la ejecuta el
   propietario con `bash ~/RadarRisas-backups/staging/e-scripts/verify-staging-unchanged.sh`
   (comprobación previa y huella actual comparadas con la huella previa del
