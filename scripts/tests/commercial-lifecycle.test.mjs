@@ -48,9 +48,9 @@ test('hora desconocida: visible hasta el final del día; fecha inválida nunca s
 });
 
 test('cambios de horario de Chile: hora repetida y hora inexistente', () => {
-  // Fin del horario de verano 2026-04-05 00:00 → 2026-04-04 23:00: 23:30 se repite; se usa la primera.
-  assert.equal(santiagoInstant('2026-04-04', '23:30').toISOString(), '2026-04-05T02:30:00.000Z');
-  assert.equal(performanceFinishedAt({ event_date: '2026-04-04', event_time: '23:30' }).toISOString(), '2026-04-05T04:30:00.000Z');
+  // Fin del horario de verano 2026-04-05 00:00 → 2026-04-04 23:00: 23:30 se repite; se usa la segunda (como PostgreSQL), que nunca retira antes de tiempo.
+  assert.equal(santiagoInstant('2026-04-04', '23:30').toISOString(), '2026-04-05T03:30:00.000Z');
+  assert.equal(performanceFinishedAt({ event_date: '2026-04-04', event_time: '23:30' }).toISOString(), '2026-04-05T05:30:00.000Z');
   // Inicio del horario de verano 2026-09-06 00:00 → 01:00: 00:30 no existe.
   assert.equal(santiagoInstant('2026-09-06', '00:30').toISOString(), '2026-09-06T04:30:00.000Z');
   assert.equal(santiagoInstant('2026-09-06', '01:00').toISOString(), '2026-09-06T04:00:00.000Z');
@@ -177,7 +177,10 @@ test('la cartelera pública retira funciones finalizadas y la ficha queda accesi
     assert.doesNotMatch(source, /todayInChile\(\)/, file);
   }
   const page = read('app/eventos/[slug]/page.tsx');
-  assert.match(page, /const finished = isPerformanceFinished\(event\)/);
+  assert.match(page, /const finished = archived \|\| isPerformanceFinished\(event\)/);
+  // Ficha archivada: respaldo a la RPC pública solo si la tabla no la devuelve.
+  assert.match(page, /if \(!error && !row\)[\s\S]*\.rpc\("radarrisas_public_event_v1", \{ p_slug: slug \}\)/);
+  assert.match(page, /setArchived\(Boolean\(row\.archived_at\)\)/);
   assert.match(page, /Función finalizada/);
   assert.match(page, /event\.ticketUrl && !event\.soldOut && !finished/);
   assert.match(read('components/FeaturedEvents.tsx'), /\.slice\(0, 2\)/);

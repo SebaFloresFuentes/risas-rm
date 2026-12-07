@@ -194,7 +194,10 @@ function detectShow(showMatch) {
 }
 
 function showNote(showMatch) {
-  return showMatch.provenance ? `; espectáculo según ${showMatch.provenance}: ${showMatch.show}` : "";
+  if (!showMatch.provenance) return "";
+  // D2: el editor distingue el título oficial de una denominación descriptiva.
+  const kind = showMatch.kind === "descriptive" ? "denominación descriptiva (no es título oficial; confirmar)" : "título oficial de la fuente";
+  return `; espectáculo según ${showMatch.provenance}: ${showMatch.show} [${kind}]`;
 }
 
 const today = todayChile();
@@ -241,7 +244,7 @@ for (const event of feed.events) {
 
   if (!comedian) issues.push("comedian_not_confirmed");
   comedianIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, status: identification.status, names: identification.names, provenance: identification.provenance });
-  showIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, show: showMatch.show, provenance: showMatch.provenance });
+  showIdentification.push({ source: event.source, source_url: normalizeEventUrl(event.sourceUrl) ?? url, event_date: date, event_time: time, show: showMatch.show, provenance: showMatch.provenance, kind: showMatch.kind });
   if (!comuna) issues.push("commune_not_confirmed");
   if (!venue) issues.push("venue_not_confirmed");
   if (!date) issues.push("date_not_confirmed");

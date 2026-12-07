@@ -10,9 +10,32 @@ const MONTHS = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|set
 const NOT_A_TITLE = new Set(['stand up', 'standup', 'stand up comedy', 'comedia', 'show', 'show de comedia', 'segunda funcion',
   'primera funcion', 'funcion', 'en vivo', 'entradas', 'sin censura', 'especial']);
 
+// Siglas que se conservan en mayúsculas al convertir un título en versalitas
+// («TALLAS XL» → «Tallas XL», «PARTE II»): tallas y números romanos de 2+ letras.
+const KEEP_UPPER = /^(?:X{0,2}[SL]|XXL|(?=[IVX]{2,}$)X{0,3}(?:IX|IV|V?I{0,3}))$/;
+
 function titleCase(text) {
-  return text.toLocaleLowerCase('es-CL').replace(/(^|[\s'’.-])(\p{L})/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase('es-CL'));
+  return text.split(/(\s+)/).map((word) => (KEEP_UPPER.test(word) ? word
+    : word.toLocaleLowerCase('es-CL').replace(/(^|['’.-])(\p{L})/gu, (_, sep, letter) => sep + letter.toLocaleUpperCase('es-CL'))))
+    .join('');
 }
+
+/**
+ * Tipo de título según su procedencia. «official»: la fuente lo nombra
+ * explícitamente (campo propio, comillas, segmento «Entradas <título> – …»).
+ * «descriptive»: denominación derivada del título de la fuente; solo existe con
+ * intérpretes confirmados y es conservadora: no afirma que sea el nombre oficial
+ * de una gira o espectáculo, por lo que requiere confirmación editorial para
+ * presentarse como tal.
+ */
+export const SHOW_TITLE_KIND = Object.freeze({
+  source_show_field: 'official',
+  title_quoted: 'official',
+  title_segment_rule: 'official',
+  title_after_confirmed_performer: 'descriptive',
+  title_before_con: 'descriptive',
+  title_without_performer_names: 'descriptive',
+});
 
 /** Limpia un posible título; null si no es plausible. */
 export function cleanShowTitle(raw, { venueTerms = [], communeTerms = [] } = {}) {
@@ -44,9 +67,18 @@ const tokens = text => normalizeText(text).split(' ').filter(w => w.length >= 4)
 /**
  * @param {{ name?: string, show?: string }} event
  * @param {{ status: string, names: string[], show: string|null }} identification resultado de identifyPerformers
- * @returns {{ show: string|null, provenance: string|null }}
+ * @returns {{ show: string|null, provenance: string|null, kind: 'official'|'descriptive'|null }}
  */
 export function identifyShow(event, identification, context = {}) {
+  const match = matchShow(event, identification, context);
+  const kind = match.show && match.provenance ? SHOW_TITLE_KIND[match.provenance] ?? null : null;
+  // Una denominación descriptiva nunca existe sin intérpretes confirmados.
+  if (kind === 'descriptive' && identification?.status !== 'confirmed') return { show: null, provenance: null, kind: null };
+  return { ...match, kind };
+}
+
+/** Regla aplicada, sin tipo (ver identifyShow). */
+function matchShow(event, identification, context = {}) {
   context = { ...context, venueTerms: [...(context.venueTerms ?? []), event?.venue].filter(Boolean) };
   const fromSource = cleanShowTitle(event?.show, context);
   if (fromSource) return { show: fromSource, provenance: 'source_show_field' };

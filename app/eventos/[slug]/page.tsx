@@ -31,6 +31,7 @@ type SupabaseEvent = {
   availability_status?: Event["availabilityStatus"] | null;
   availability_verified_at?: string | null;
   verified: boolean;
+  archived_at?: string | null;
 };
 
 function mapEvent(item: SupabaseEvent): Event {
@@ -83,6 +84,7 @@ export default function EventPage({ params }: PageProps) {
   const [relatedEvents, setRelatedEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [archived, setArchived] = useState(false);
 
   useEffect(() => {
     async function loadEvent() {
@@ -96,14 +98,27 @@ export default function EventPage({ params }: PageProps) {
         .eq("verified", true)
         .maybeSingle();
 
-      if (error || !data) {
+      let row = (data as SupabaseEvent | null) ?? null;
+      if (!error && !row) {
+        // Ficha archivada (función finalizada): la cartelera no la muestra,
+        // pero su URL se conserva mediante la RPC pública de columnas
+        // limitadas. Si la RPC aún no existe, se mantiene el 404 actual.
+        const { data: archived, error: archivedError } = await supabase
+          .rpc("radarrisas_public_event_v1", { p_slug: slug })
+          .maybeSingle();
+        if (archivedError) console.error(archivedError);
+        row = (archived as SupabaseEvent | null) ?? null;
+      }
+
+      if (error || !row) {
         console.error(error);
         setNotFound(true);
         setLoading(false);
         return;
       }
 
-      const currentEvent = mapEvent(data as SupabaseEvent);
+      const currentEvent = mapEvent(row);
+      setArchived(Boolean(row.archived_at));
       setEvent(currentEvent);
 
       const { data: relatedData, error: relatedError } = await supabase
@@ -161,7 +176,9 @@ export default function EventPage({ params }: PageProps) {
 
   // Ficha histórica: accesible por su URL, pero identificada como finalizada
   // (120 min después del inicio, America/Santiago) y sin enlace de compra.
-  const finished = isPerformanceFinished(event);
+  // Una ficha archivada por la base cuenta como finalizada aunque el reloj
+  // del visitante difiera: nunca vuelve a ofrecer la compra.
+  const finished = archived || isPerformanceFinished(event);
 
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">

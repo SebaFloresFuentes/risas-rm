@@ -6,6 +6,12 @@ candidatas ni está autorizada para publicación automática. Cada alta exige ex
 revisión de términos de uso y `robots.txt`, y la alerta de cobertura de
 `scripts/lib/source-coverage.mjs`.
 
+**Decisión del propietario (2026-12-06): Atrápalo y Passline se posponen
+hasta después del lanzamiento del MVP.** La investigación de este documento,
+`scripts/discover-atrapalo-leads.mjs`, `scripts/lib/atrapalo.mjs` y
+`data/atrapalo-leads.json` se conservan sin cambios. Passline sigue
+desactivada y Atrápalo no entra en el flujo de descubrimiento.
+
 Leyenda: **[C]** comprobado en esta sesión · **[I]** según resultados de
 búsqueda, pendiente de verificar en el sitio.
 

@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (bloque del 07-12: transición D5 preparada y ensayada sin ejecutar, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1566,6 +1566,120 @@ Detalle en `docs/etapa-e0-diagnostico-comercial.md`.
      23:30 puede archivarse a las 00:xx, antes de cumplir 120 min (solo
      afecta a la ficha).
 - Estos cambios no están en `main` ni en producción.
+
+### Bloque autorizado el 2026-12-07 (D5 controlada, D2, D6, pares, despachos, E, F6)
+
+**D5 — transición controlada en staging: preparada, ensayada, sin ejecutar [C]**
+- Simulación de solo lectura contra staging:
+  - las 101 candidatas heredadas dan 99 correspondencias inequívocas
+    (clave exacta y URL, fecha y hora) y 2 ambiguas (Chiqui Aguayo);
+  - 0 vínculos existentes.
+- Las 99 de la simulación aislada usaban ID **sintéticos**. La transición
+  real solo puede usar los ID de producto que el descubrimiento ve hoy:
+  - fuente: artefacto 47722192644, normalizado en local (el remoto
+    `9b1c370` aún no propaga `source_product_id`; el feed local reproduce
+    las 184 entradas del artefacto);
+  - 46 acciones: 39 vínculos (39 candidatas `pending` distintas), 1
+    ambigua (Chiqui Aguayo 17-12) y 6 funciones nuevas que la v1
+    **insertaría**;
+  - esas 6 quedan **excluidas**: no hay escrituras generales;
+  - las funciones pasadas no reaparecen y no se inventan ID.
+- Guion para el propietario: `d5-scripts/d5-transition.sh` (exige
+  `RADARRISAS_D5_TRANSITION_AUTHORIZED=staging-202612070002`). Pasos:
+  1. huella igual a la posterior a D5;
+  2. respaldo `pg_dump` con sha256;
+  3. ensayo en una transacción revertida;
+  4. pasada 1;
+  5. pasada 2 de idempotencia;
+  6. huella final (solo cambia la tabla de vínculos).
+- Detalles del guion:
+  - las llamadas usan el rol `radarrisas_automation` y el principal
+    habilitado, sin ampliar permisos;
+  - cada pasada valida en la base antes del commit: candidatas, eventos,
+    sugerencias y decisiones intactos, exactamente los 39 vínculos
+    esperados y el motor MANUAL;
+  - `RADARRISAS_SOURCE_ID_TRANSITION` se elimina del entorno y no figura
+    en ningún workflow ni variable de GitHub.
+- Ensayo aislado (`d5-transition-rehearsal-20261206-223951`, respaldo de la
+  fase 1 más D5):
+  - ensayo sin cambios;
+  - 39 `linked_now` y 1 ambigua;
+  - segunda pasada con 39 `linked`, huella idéntica;
+  - repetir la pasada 1 se rechaza;
+  - las 4 candidatas de Chiqui Aguayo siguen sin vínculo;
+  - la revocación administrativa funciona y el borrado de vínculos se
+    rechaza.
+- Recuperación: la revocación administrativa conserva el historial; la
+  candidata no cambia y la v2 devuelve `revoked_link`. Retirar la tabla exige
+  una migración compensatoria nueva.
+
+**D2 — títulos oficiales y descriptivos (local) [C]**
+- `identifyShow()` devuelve `kind`: `official` (fuente, comillas,
+  segmento) o `descriptive` (reglas derivadas, solo con intérpretes
+  confirmados). Queda en las notas editoriales y en `showIdentification`.
+- Corrección: se conservan siglas y números romanos («Tallas XL»).
+- Los 11 casos: 10 aceptables como descriptivos y 1 por verificar (La
+  Elvira). Detalle en `docs/revision-editorial-d2-pares.md`.
+
+**D6:** Atrápalo y Passline se posponen hasta después del MVP. La
+investigación se conserva (`docs/d6-source-inventory.md`).
+
+**Siete pares de posibles duplicados:** tabla editorial en
+`docs/revision-editorial-d2-pares.md` (solo lectura).
+- 5 son funciones pasadas: cerrarlas manualmente.
+- Mey Zamora (11-12): precio contradictorio, 5.000 frente a 7.000.
+- Chiqui Aguayo (17-12): publicar una sola tras reconocer la coincidencia.
+- Nada se fusiona, elimina ni aprueba automáticamente.
+
+**Despachos manuales con escritura (local, sin push) [C]**
+- `discover-events.yml` y `verify-commercial.yml`: un `workflow_dispatch`
+  con `write_enabled=true` exige el ID numérico del propietario
+  (`49701603`) y `triggering_actor == actor`. Si no, el job se omite.
+- Las expresiones de escritura repiten la condición.
+- Cron y ensayos sin cambios. Una GitHub App nunca fuerza escrituras.
+- `workflow-separation.test.mjs` evalúa 10 casos; actionlint correcto.
+- `docs/programacion-ciclos-alternativas.md` añade:
+  - identidad técnica frente a la humana (GitHub App recomendada; el token
+    personal se rechaza como solución permanente);
+  - concurrencia, reintentos, duplicados y caídas.
+- No se crearon credenciales ni servicios.
+
+**Etapa E — migraciones locales, sin aplicar [C]**
+- `202612070003_archive_finished_performances.sql`:
+  `radarrisas_archive_finished_performances_v2()`.
+  - Archiva cuando pasan 120 min desde el inicio en America/Santiago; si
+    no hay hora, al terminar el día.
+  - Solo automatización. Idempotente; nunca desarchiva, borra ni toca
+    campos editoriales o `sold_out`.
+- `202612070004_public_archived_event_page.sql`:
+  `radarrisas_public_event_v1(slug)`.
+  - Ficha verificada, archivada o no, con columnas públicas limitadas.
+  - Ejecutable por anon y authenticated. La RLS no cambia.
+- Ninguna figura en `production-migrations.json`. `apply-commercial-sync`
+  sigue llamando a la v1 hasta aplicar la v2.
+- La ficha `app/eventos/[slug]` usa la RPC solo como respaldo; sin la
+  migración mantiene el 404 actual. Una ficha archivada se trata como
+  finalizada, sin compra.
+- El helper de horario usa la segunda ocurrencia en la hora repetida, como
+  PostgreSQL: nunca retira antes de tiempo.
+- Ensayo aislado: `node scripts/test-archive-finished-local.mjs`.
+  - Cadena productiva (fixture + 5) y cadena completa de staging (48).
+  - Pruebas SQL correctas; migraciones aditivas.
+  - 9 casos de cambio de horario idénticos entre PostgreSQL y JS.
+  - La reaplicación se rechaza.
+- `check-production-promotion`: +1 bloqueo esperado
+  (`radarrisas_public_event_v1` no existe en producción); hay que aplicar
+  202612070004 antes de promover la ficha o aceptar la degradación.
+
+**F6 / C.3 [C]**
+- No hay ningún descubrimiento programado posterior a F5 a las 03:25Z del
+  07-12. El último es 47697487534, del 06-12 a las 20:24Z.
+- La verificación comercial programada sigue (47731742372, 01:51Z, éxito).
+- F6 sigue sin cerrarse para el descubrimiento. La revisión final del PR #3
+  queda a la espera.
+
+**Validación:** 302/302 pruebas, ESLint, `tsc`, build (Webpack) y
+actionlint.
 
 ## Próximos bloques (no autorizados todavía)
 
