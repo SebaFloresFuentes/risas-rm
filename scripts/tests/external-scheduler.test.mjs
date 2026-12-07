@@ -5,24 +5,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import worker, { CYCLES, REPO, appJwt, dispatchWithRetry, runCycle } from '../../scheduler/cloudflare-worker/dispatcher.mjs';
+import worker, { CYCLES, REPO, appJwt, dispatchWithRetry, runCycle, slotKey } from '../../scheduler/cloudflare-worker/dispatcher.mjs';
+import { decideScheduledRun } from '../../scheduler/coordination.mjs';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 const ENV = { GITHUB_APP_ID: '123456', GITHUB_APP_INSTALLATION_ID: '987', GITHUB_APP_PRIVATE_KEY: PEM, HEALTHCHECKS_DISPATCHER_URL: 'https://hc.example.test/ping/fake' };
 const NOW = Date.parse('2026-12-07T13:41:00Z');
 
-function fakeGitHub({ runs = [], dispatchStatuses = [200] } = {}) {
+function fakeGitHub({ runs = [], dispatchStatuses = [200], createdOnFailure = false } = {}) {
   const calls = [];
   const statuses = [...dispatchStatuses];
+  const created = [];
   const fetchImpl = async (url, init = {}) => {
     calls.push({ url, method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body });
     const json = (status, body) => new Response(body === undefined ? '' : JSON.stringify(body), { status });
     if (url.startsWith('https://hc.example.test')) return json(200);
     if (url.includes('/access_tokens')) return json(201, { token: 'ghs_fake_installation_token' });
-    if (url.includes('/runs?')) return json(200, { workflow_runs: runs });
+    if (url.includes('/runs?')) return json(200, { workflow_runs: [...runs, ...created] });
     if (url.endsWith('/dispatches')) {
       const status = statuses.shift() ?? 200;
+      const slot = JSON.parse(init.body).inputs.slot;
+      // Un 5xx puede llegar después de que GitHub creara la ejecución.
+      if (status === 200 || createdOnFailure) created.push({ id: 100 + created.length, event: 'workflow_dispatch', status: 'queued', conclusion: null, display_title: `external_schedule ${slot}` });
       return status === 200 ? json(200, { workflow_run_id: 42 }) : json(status, { message: 'x' });
     }
     return json(404);
@@ -54,7 +59,8 @@ test('despacha el ciclo con el token de instalación, sin decidir el modo de esc
   assert.equal(dispatch.headers.authorization, 'Bearer ghs_fake_installation_token');
   const body = JSON.parse(dispatch.body);
   assert.equal(body.ref, 'main');
-  assert.deepEqual(body.inputs, { trigger: 'external_schedule', upcoming_hours: '0' });
+  assert.deepEqual(body.inputs, { trigger: 'external_schedule', upcoming_hours: '0', slot: 'commercial@2026-12-07T13:41Z' });
+  assert.equal(outcome.slot, slotKey(CYCLES['41 */3 * * *'], NOW));
   assert.ok(!('write_enabled' in body.inputs), 'el programador nunca fuerza escrituras');
   assert.deepEqual(gh.calls.filter((c) => c.url.startsWith('https://hc')).map((c) => c.url), ['https://hc.example.test/ping/fake/start', 'https://hc.example.test/ping/fake']);
 });
@@ -78,7 +84,7 @@ test('la verificación de próximas 36 h no se solapa con la completa', async ()
   assert.equal(gh.calls.length, 0);
   const other = await runCycle('13 * * * *', ENV, { fetchImpl: gh.fetchImpl, nowMs: Date.parse('2026-12-07T16:13:00Z') });
   assert.equal(other.status, 'dispatched');
-  assert.deepEqual(JSON.parse(gh.calls.find((c) => c.url.endsWith('/dispatches')).body).inputs, { trigger: 'external_schedule', upcoming_hours: '36' });
+  assert.deepEqual(JSON.parse(gh.calls.find((c) => c.url.endsWith('/dispatches')).body).inputs, { trigger: 'external_schedule', upcoming_hours: '36', slot: 'commercial_upcoming@2026-12-07T16:13Z' });
   // La completa no queda bloqueada por la de las :13 (28 min antes).
   assert.ok(CYCLES['41 */3 * * *'].minGapMinutes < 28);
 });
@@ -118,4 +124,35 @@ test('el Worker no expone rutas HTTP y los cron coinciden con la configuración 
   // Ningún workflow ni secreto productivo se toca desde el prototipo.
   const source = readFileSync(new URL('../../scheduler/cloudflare-worker/dispatcher.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /SUPABASE|write_enabled\s*:/);
+});
+
+test('un reintento tras un 5xx no duplica la ejecución si GitHub ya la había creado', async () => {
+  const sleep = async () => {};
+  const cycle = CYCLES['17 11 * * *'];
+  const slot = slotKey(cycle, NOW);
+  const gh = fakeGitHub({ dispatchStatuses: [502, 200], createdOnFailure: true });
+  const result = await dispatchWithRetry(gh.fetchImpl, 't', cycle, { sleep, slot, nowMs: NOW });
+  assert.equal(result.recovered, true);
+  assert.equal(gh.calls.filter((c) => c.url.endsWith('/dispatches')).length, 1, 'no se despacha de nuevo');
+  // Si el 5xx no creó nada, el reintento sí despacha (una sola vez).
+  const lost = fakeGitHub({ dispatchStatuses: [502, 200] });
+  const again = await dispatchWithRetry(lost.fetchImpl, 't', cycle, { sleep, slot, nowMs: NOW });
+  assert.equal(again.workflow_run_id, 42);
+  assert.equal(lost.calls.filter((c) => c.url.endsWith('/dispatches')).length, 2);
+});
+
+test('el cron de respaldo de GitHub se omite solo si una ejecución externa cubrió el ciclo', () => {
+  const now = Date.parse('2026-12-07T12:20:00Z');
+  const ext = (o) => ({ id: 1, event: 'workflow_dispatch', display_title: 'external_schedule discovery@2026-12-07T11:17Z', created_at: '2026-12-07T11:17:05Z', status: 'completed', conclusion: 'success', ...o });
+  const base = { event: 'schedule', nowMs: now, windowMinutes: 360, selfRunId: 99 };
+  assert.deepEqual(decideScheduledRun({ ...base, runs: [ext()] }), { proceed: false, reason: 'covered_by_external', runId: 1 });
+  assert.equal(decideScheduledRun({ ...base, runs: [ext({ status: 'in_progress', conclusion: null })] }).proceed, false);
+  for (const conclusion of ['failure', 'cancelled', 'skipped', 'timed_out']) {
+    assert.equal(decideScheduledRun({ ...base, runs: [ext({ conclusion })] }).proceed, true, `externa ${conclusion}: el respaldo se ejecuta`);
+  }
+  assert.equal(decideScheduledRun({ ...base, runs: [ext({ created_at: '2026-12-07T05:00:00Z' })] }).proceed, true, 'fuera de la ventana');
+  assert.equal(decideScheduledRun({ ...base, runs: [ext({ display_title: 'RadarRisas manual' })] }).proceed, true, 'un despacho manual no cubre el ciclo');
+  assert.equal(decideScheduledRun({ ...base, runs: [] }).proceed, true, 'Cloudflare caído: corre el respaldo');
+  assert.equal(decideScheduledRun({ ...base, runs: null }).proceed, true, 'sin evidencia: continúa');
+  assert.equal(decideScheduledRun({ ...base, event: 'workflow_dispatch', runs: [ext()] }).proceed, true, 'los despachos no se omiten');
 });

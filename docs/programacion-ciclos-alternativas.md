@@ -200,8 +200,10 @@ plan B aceptable solo con un PAT de grano fino, 90 días y rotación anotada.
 
 Prototipo en `scheduler/cloudflare-worker/` (`dispatcher.mjs`,
 `wrangler.example.toml`), probado con credenciales ficticias y un `fetch`
-simulado en `scripts/tests/external-scheduler.test.mjs` (7 pruebas). No
-existe ningún servicio, App ni credencial real.
+simulado en `scripts/tests/external-scheduler.test.mjs` (9 pruebas). La
+coordinación con el respaldo está en `scheduler/coordination.mjs`. La guía
+de creación y configuración paso a paso es `docs/guia-programador-externo.md`.
+No existe ningún servicio, App ni credencial real.
 
 ```
 Cloudflare Cron (UTC) ──► Worker ──JWT RS256──► GitHub: token de instalación (1 h, actions)
@@ -225,9 +227,20 @@ GitHub Actions (motor) ─ concurrency ─ vars.RADARRISAS_WRITE_ENABLED ─ ent
   25 min). Así, un respaldo de GitHub que llegue tarde y un disparo del
   Worker no se suman. Los restantes casos los serializa `concurrency`
   (`cancel-in-progress: false`) y la ingesta es idempotente.
+- **Franja (`slot`):** cada disparo lleva `<ciclo>@<AAAA-MM-DDTHH:MMZ>` como
+  entrada; el workflow la incluye en su `run-name`
+  (`external_schedule <slot>`), de modo que la ejecución es localizable sin
+  depender de la respuesta del despacho.
 - **Reintentos:** solo del despacho, ante 429, 5xx o error de red, con
-  2 reintentos (1 s y 2 s). Un 401/403/404/422 no se reintenta. Un workflow
-  fallido nunca se relanza automáticamente.
+  2 reintentos (1 s y 2 s). **Antes de cada reintento** el Worker busca una
+  ejecución con su franja: si el primer intento sí la creó (respuesta perdida),
+  la adopta (`recovered: true`) y no despacha otra. Un 401/403/404/422 no se
+  reintenta. Un workflow fallido nunca se relanza automáticamente.
+- **Coordinación con el respaldo:** un primer job sin secretos
+  (`actions: read`) del workflow aplica `decideScheduledRun`: el `schedule`
+  de GitHub se omite solo si una ejecución externa de la ventana terminó con
+  éxito o sigue en curso. Si falló, se canceló o no existe, el respaldo corre.
+  Ante una respuesta inválida, corre (la ingesta es idempotente).
 - **Escritura:** el Worker no envía `write_enabled`. El workflow debe tratar
   el despacho del programador como un `schedule`: escribe solo si
   `vars.RADARRISAS_WRITE_ENABLED` es `true` y `github.actor_id` es el ID
@@ -235,15 +248,22 @@ GitHub Actions (motor) ─ concurrency ─ vars.RADARRISAS_WRITE_ENABLED ─ ent
   variable.
 - **Supervisión:** un check de Healthchecks propio del programador (start,
   ok con el resultado, fail con el motivo, sin token) más los checks de C.3
-  de cada workflow. El plan gratuito de Healthchecks admite 20 checks.
+  de cada workflow, que se notifican en el último paso según `job.status`:
+  miden la **finalización efectiva** del ciclo, no el despacho. El plan
+  gratuito de Healthchecks admite 20 checks.
 - **Credenciales:** clave privada PKCS#8 de la App como secreto del Worker
   (`wrangler secret put`); token de instalación pedido en cada ejecución
   con `repositories: ["risas-rm"]` y `permissions: {actions: "write"}`. El
   Worker no conoce ningún secreto de Supabase ni del entorno `production`.
   No expone rutas HTTP.
 - **Recuperación:**
-  - caída de Cloudflare: el `schedule` de GitHub sigue disparando y
-    Healthchecks avisa;
+  - caída de Cloudflare: el `schedule` de GitHub no encuentra ejecución
+    externa, corre como respaldo y el check del programador avisa;
+  - caída de la API de GitHub: el Worker reintenta, envía `/fail` y el
+    siguiente disparo vuelve a intentarlo;
+  - caída de GitHub Actions: no corre ningún ciclo; los checks de C.3 avisan
+    por ausencia de ping y el estado comercial conserva el último dato
+    confirmado;
   - clave comprometida: desinstalar la App y rotar la clave; sin el ID del
     bot autorizado, un despacho ajeno es solo un ensayo;
   - error de datos: `RADARRISAS_WRITE_ENABLED=false`.
@@ -257,7 +277,9 @@ creada para conocer el ID de su bot):**
    `(github.event_name == 'workflow_dispatch' && inputs.trigger == 'external_schedule' && github.actor_id == '<ID_BOT_APP>' && vars.RADARRISAS_WRITE_ENABLED)`
    a las expresiones existentes, sin tocar la rama del propietario.
 3. `RADARRISAS_UPCOMING_HOURS` debe leer también `inputs.upcoming_hours`.
-4. Ampliar `workflow-separation.test.mjs` y `p0-f6-run-check.sh` (que hoy
+4. Entrada `slot`, `run-name` con `external_schedule <slot>` y job
+   `coordinate` previo con `decideScheduledRun`.
+5. Ampliar `workflow-separation.test.mjs` y `p0-f6-run-check.sh` (que hoy
    espera `event=schedule` en modo escritura).
 
 ## 8. Decisiones pendientes del propietario

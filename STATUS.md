@@ -1827,6 +1827,103 @@ programada sigue correcta (47810543274, 11:29Z).
 - `check-production-promotion`: 74 objetos faltantes. El nuevo es
   `radarrisas_archive_finished_performances_v2`, con recurso a la v1.
 
+### Bloque autorizado el 2026-12-07, noche (despachos, E fase 1, programador, D, publicación automática, F6)
+
+**A. Seguridad de despachos [C]:**
+- Rama `fix/owner-write-dispatch` (`6a2cfcc`, sobre `origin/main@4217fb7`,
+  que ya incluye el merge del PR #3):
+  - solo los dos workflows productivos y
+    `scripts/tests/production-dispatch-owner.test.mjs`;
+  - 40/40 pruebas y actionlint;
+  - sin secretos en el diff.
+- Respaldo verificable:
+  `~/RadarRisas-backups/git/fix-owner-write-dispatch-20261207-141326.bundle`
+  (sha256 `505c60ac…d4ed4`).
+- Push autorizado hecho. **PR #6 abierto**
+  (https://github.com/SebaFloresFuentes/risas-rm/pull/6):
+  - `MERGEABLE`;
+  - checks de Vercel en verde;
+  - **sin merge**.
+
+**B. Etapa E, fase 1 [C local / pendiente remoto]:**
+- `supabase/tests/database/archive-finished-performances.sql` cubre además:
+  - una función que cruza la medianoche (archivada solo desde las 01:59
+    del día siguiente en Santiago);
+  - una función de hoy a las 23:59 (nunca archivada antes de tiempo);
+  - la protección frente a la reactivación: `radarrisas_automation`,
+    `anon` y `authenticated` no pueden anular `archived_at`.
+- `node scripts/test-archive-finished-local.mjs` pasa en las cadenas
+  productiva y de staging.
+- Scripts del propietario en `~/RadarRisas-backups/staging/e-scripts/`:
+  - 10 rechazos esperados;
+  - el ensayo local pasa;
+  - `e-phase1.sh` exige
+    `RADARRISAS_E_PHASE1_AUTHORIZED=staging-e-phase1` y hace solo el
+    respaldo de staging y el ensayo aislado;
+  - **el propietario aún no lo ha ejecutado**.
+- Fase 2 (aplicar en staging): no autorizada.
+- Ficha sintética: `scripts/dev/synthetic-preview.mjs` (simulador PostgREST
+  en 127.0.0.1 más `next dev :3100`; solo contacta localhost) y entrada
+  `synthetic-preview` en `.claude/launch.json`. Comprobado en escritorio y
+  móvil (375 px):
+  - «Función finalizada» con compra desactivada y `noindex, follow`;
+  - listado solo con funciones activas;
+  - sin desbordamiento horizontal;
+  - detalle menor: en móvil la etiqueta parte la comuna en dos líneas.
+
+**C. Programador externo [C local]:**
+- `dispatcher.mjs` añade la franja (`slot`) y, antes de cada reintento,
+  busca la ejecución de esa franja: si ya existe, la adopta y no despacha
+  otra.
+- `scheduler/coordination.mjs` (`decideScheduledRun`): el cron de GitHub se
+  omite solo si una ejecución externa correcta o en curso ya cubrió el
+  ciclo.
+- 9/9 pruebas en `external-scheduler.test.mjs`.
+- Guía paso a paso: `docs/guia-programador-externo.md` (App con
+  `Actions: RW` y `Metadata: R`, clave PKCS#8 como secreto del Worker,
+  Healthchecks por finalización efectiva, cambio de workflows propuesto,
+  validación en cinco etapas y recuperación).
+- §7 bis de `docs/programacion-ciclos-alternativas.md` actualizado.
+- No se creó ningún servicio, App ni credencial, y los cron no cambiaron.
+
+**D. Calidad de datos [C local]:** §5 de `docs/cierre-calidad-datos-mvp.md`
+detalla las operaciones en `/admin` para:
+- La Elvira (08-12 22:00, **urgente**);
+- Mey Zamora (una ficha base Ticketéalo, sin precio);
+- Chiqui Aguayo 17-12 (base Palermo);
+- los cinco pares pasados.
+
+La comprobación de solo lectura por identidad natural es
+`~/RadarRisas-backups/staging/d-scripts/editorial-ops-check.sql`, probada en
+PostgreSQL aislado con la cadena productiva. **Ningún cambio remoto
+ejecutado.**
+
+**E. Publicación automática:** fase de validación abierta en
+`docs/fase-validacion-publicacion-automatica.md`, que incluye:
+- matriz 2.1–2.13;
+- modo sombra;
+- migración productiva consolidada, sin parches por sustitución de texto;
+- evaluación de la retirada de `013` con seis condiciones garantizadas por
+  el servidor, coherentes con la regla de fechas;
+- calendario.
+
+Motor apagado y nada publicado.
+
+**F. F6 y C.3 [C]:**
+- PR #3 fusionado (`4217fb7`), Vercel en «success» y sitio en 200.
+- `p0-f6-run-check.sh` usa ahora una lista de commits autorizados
+  (`authorized-main.txt`) y exige que el commit sea ancestro de `main`.
+  Ninguna garantía se retiró. Copia en `.bak-20261207`.
+- Hasta las 17:23Z del 07-12 **no hay ninguna ejecución sobre `4217fb7`**:
+  - última comercial programada: 47810543274 (11:29Z);
+  - último descubrimiento programado: 47697487534 (06-12).
+- **F6 sigue pendiente.**
+
+**Validación:**
+- 317/317 pruebas, ESLint, `tsc`, build (Webpack) y actionlint;
+- `check-production-promotion`: los avisos conocidos de la rama, sin
+  ninguna promoción propuesta.
+
 ## Próximos bloques (no autorizados todavía)
 
 0. **C.3 — monitorización e historial de automatizaciones.** Plan propuesto

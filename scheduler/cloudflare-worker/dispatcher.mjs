@@ -88,12 +88,38 @@ export async function recentRun(fetchImpl, token, cycle, nowMs) {
   return (runs?.workflow_runs ?? []).find((run) => run.status !== 'completed' || run.conclusion !== 'cancelled') ?? null;
 }
 
-/** Reintenta solo el despacho, ante 429/5xx o error de red; nunca ante 4xx de autorización. */
-export async function dispatchWithRetry(fetchImpl, token, cycle, { retries = 2, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+/**
+ * Franja del disparo: `<ciclo>@<minuto UTC>`. Viaja como entrada `slot` y el
+ * workflow la muestra en su `run-name` («external_schedule <slot>»), así que
+ * una ejecución se puede reconocer por su título aunque la respuesta del
+ * despacho se haya perdido.
+ */
+export function slotKey(cycle, nowMs) {
+  return `${cycle.name}@${new Date(nowMs).toISOString().slice(0, 16)}Z`;
+}
+
+export async function findRunBySlot(fetchImpl, token, cycle, slot, nowMs) {
+  const since = new Date(nowMs - 30 * 60_000).toISOString();
+  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${REF}&event=workflow_dispatch&created=%3E%3D${encodeURIComponent(since)}&per_page=20`, { token });
+  return (runs?.workflow_runs ?? []).find((run) => String(run.display_title ?? '').includes(slot)) ?? null;
+}
+
+/**
+ * Reintenta solo el despacho, ante 429/5xx o error de red; nunca ante 4xx de
+ * autorización. Un 5xx o un corte de red pueden ocurrir DESPUÉS de que GitHub
+ * creara la ejecución: antes de cada reintento se busca la franja y, si ya
+ * existe, no se despacha otra (reintento sin duplicados).
+ */
+export async function dispatchWithRetry(fetchImpl, token, cycle, { retries = 2, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), slot, nowMs = Date.now() } = {}) {
+  const inputs = slot ? { ...cycle.inputs, slot } : cycle.inputs;
   for (let attempt = 0; ; attempt += 1) {
+    if (attempt > 0 && slot) {
+      const existing = await findRunBySlot(fetchImpl, token, cycle, slot, nowMs);
+      if (existing) return { workflow_run_id: existing.id, recovered: true };
+    }
     try {
       return await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/dispatches`, {
-        method: 'POST', token, body: { ref: REF, inputs: cycle.inputs, return_run_details: true },
+        method: 'POST', token, body: { ref: REF, inputs, return_run_details: true },
       });
     } catch (error) {
       const retriable = !error.status || error.status === 429 || error.status >= 500;
@@ -120,7 +146,7 @@ export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(
     const recent = await recentRun(fetchImpl, token, cycle, nowMs);
     const outcome = recent
       ? { cycle: cycle.name, status: 'skipped_recent_run', runId: recent.id, event: recent.event }
-      : { cycle: cycle.name, status: 'dispatched', run: await dispatchWithRetry(fetchImpl, token, cycle, { sleep }) };
+      : { cycle: cycle.name, status: 'dispatched', slot: slotKey(cycle, nowMs), run: await dispatchWithRetry(fetchImpl, token, cycle, { sleep, slot: slotKey(cycle, nowMs), nowMs }) };
     await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '', JSON.stringify(outcome));
     return outcome;
   } catch (error) {

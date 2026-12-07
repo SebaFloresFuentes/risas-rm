@@ -174,3 +174,100 @@ revisión.
 **No hay duplicados confirmados sin resolver entre eventos publicados** [I]:
 producción tiene 13 eventos activos sin duplicados según el último control
 F4. Hay que repetir ese control tras el próximo ciclo programado.
+
+## 5. Operaciones editoriales concretas (preparadas, no ejecutadas)
+
+Decisiones aceptadas por el propietario el 2026-12-07. **Nada de esto se ha
+ejecutado.** Las operaciones las hace el propietario en `/admin`, primero en
+staging y después, con autorización, en producción. Las funciones se
+identifican por **identidad natural** (intérprete o título + fecha + hora +
+recinto o URL), no por prefijo de ID, porque los ID difieren entre entornos.
+
+**Comprobación de solo lectura**, antes y después de operar:
+`~/RadarRisas-backups/staging/d-scripts/editorial-ops-check.sql`. Se probó
+en un PostgreSQL aislado con la cadena productiva y datos sintéticos [C]. Usa
+una transacción `read only` y termina con `rollback`. Devuelve:
+- las filas `cand|` y `event|` de cada caso;
+- `chiqui_other|` (otras funciones de Chiqui Aguayo, que no se tocan);
+- `hold|` (Paloma Salas y Luis Slimming, que no se tocan);
+- los conteos;
+- `dup_events|`, que debe ser 0.
+
+### 5.1 La Elvira — 08-12-2026 22:00, Palermo Teatro Bar (**urgente: es mañana**)
+
+1. Antes: una fila `cand|la_elvira|…|pending` con origen
+   `palermoteatrobar.cl` y ninguna fila `event|la_elvira`.
+2. En `/admin`, editar la candidata:
+   - comediante «Felipe Izquierdo»;
+   - título descriptivo «La Elvira» (personaje de Felipe Izquierdo);
+   - recinto Palermo Teatro Bar;
+   - comuna solo si el catálogo verificado del recinto la aporta;
+   - precio **vacío** salvo verificación en la ficha de venta.
+3. Aprobar, reconociendo explícitamente las posibles coincidencias que
+   muestre la interfaz.
+4. Después:
+   - la candidata en `approved`, con `published=true`;
+   - una fila `event|la_elvira` con `verified=true` y precio `null` o el
+     verificado;
+   - `dup_events|0`.
+5. Si no se revisa antes del 08-12 a las 22:00, rechazarla como función
+   pasada: el archivado por hora la cerraría de todos modos al publicarse.
+
+### 5.2 Mey Zamora — 11-12-2026 22:30, Club San Miguel
+
+1. Antes: dos o tres filas `cand|mey_zamora`. En staging son `2de6a407`
+   (base Ticketéalo) y `c57544c3` (cartelera del club). Puede haber además
+   una de Comedy Pass.
+2. Conservar la candidata con origen o compra en **Ticketéalo**. Editar:
+   - comediante «Mey Zamora»;
+   - recinto Club San Miguel;
+   - **precio vacío** (nunca 0) hasta resolver la discrepancia entre
+     0, 5.000, 6.000 y 7.000.
+3. Aprobar con reconocimiento de coincidencias.
+4. Rechazar las demás (club y, si existe, Comedy Pass) con la nota
+   «misma función que <prefijo conservado>; una sola ficha por decisión
+   editorial 2026-12-07». Usar **Rechazar**, no «Duplicado», si la interfaz
+   exige afirmar una identidad que no está verificada a nivel de fuente.
+5. Después:
+   - una candidata `approved` y las demás `rejected`;
+   - una sola fila `event|mey_zamora`, con precio `null`;
+   - `dup_events|0`.
+
+### 5.3 Chiqui Aguayo — 17-12-2026 19:30, Palermo Teatro Bar
+
+1. Antes: dos filas `cand|chiqui_17_12`. En staging son `7deb8fab`
+   (Palermo, año explícito) y `935cbc80` (Comedy Pass, año inferido).
+2. Conservar la de **Palermo**:
+   - compra: el producto de Comedy Pass del 17-12 a las 19:30;
+   - precio 15.000 **solo** si se comprueba en el producto principal.
+3. Aprobar con reconocimiento.
+4. Rechazar la de Comedy Pass con la nota «misma función que <prefijo>;
+   evidencia oficial de Palermo».
+5. Después:
+   - una fila `event|chiqui_17_12`;
+   - las filas `chiqui_other|` **sin cambios** (11-12 19:30 y 22:00,
+     13-01, 27-01, 01-04, 15-04 y 29-04 son funciones distintas);
+   - `dup_events|0`.
+
+### 5.4 Cinco pares pasados
+
+Según el procedimiento del §2, con `past-pairs-check.sql`:
+- antes y después de la operación;
+- las 10 candidatas a `rejected`;
+- `keep` sin cambios;
+- `pending` baja 10;
+- `events` sin cambios.
+
+### 5.5 Resultado global esperado (staging)
+
+| Medida | Cambio |
+|---|---|
+| `pending` | baja 10 (pares) + 1 (La Elvira) + 2 o 3 (Mey) + 2 (Chiqui) |
+| `approved` | sube 3 |
+| `events.active` | sube 3, o 2 si La Elvira ya pasó |
+| `dup_events` | 0 |
+| `hold` | sin cambios |
+
+Producción [I]: ejecutar primero la misma comprobación de solo lectura.
+Los casos pueden no existir allí o tener otros ID. Operar solo sobre lo que
+la comprobación muestre.
