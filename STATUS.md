@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07, 18:10Z (PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 18:15Z (parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -66,8 +66,10 @@ producción.
 - Pruebas administrativas A, transición D5 (`202612070002`) y sugerencias
   B1 (`202612070001`).
 - Etapa E, fases 1 y 2: archivado v2 (`202612070003`) y URL histórica
-  (`202612070004`) aplicados, con esquema, permisos y datos intactos. **Falta
-  su validación funcional sintética.**
+  (`202612070004`) aplicados, con esquema, permisos y datos intactos.
+- **Validación funcional sintética de E, parte 1:** correcta en staging
+  (2026-12-07, 18:09Z), en una transacción revertida. Falta la parte 2,
+  visual y del panel.
 
 ### Integrado en staging, sin validación funcional completa
 - Retención del año inferido (`202612010013`). Sigue vigente.
@@ -96,8 +98,8 @@ producción.
      `202612070001`;
    - ninguna migración de E, D5 o B1 está en producción.
 2. **Archivado de funciones finalizadas (E):** falta la validación
-   funcional sintética en staging (partes 1 y 2, con autorización) y
-   después su promoción.
+   revisión visual y del panel (parte 2, con autorización) y después su
+   promoción. La parte 1 ya es correcta.
 3. **Fiabilidad de la programación:**
    - F6 de descubrimiento sin ciclo programado desde el 06-12;
    - programador externo sin configurar (GitHub App, Worker y su
@@ -2167,6 +2169,26 @@ Después del merge:
 - Ambas abortan si archivarían una función preexistente.
 - No se usa `staging-verify-commercial.yml` con escritura.
 - **Requieren autorización.**
+
+**Resultado de la parte 1 [C]** (ejecutada por el propietario a las 18:09Z;
+evidencia en `~/RadarRisas-backups/staging/e-synthetic-20261207-150942`):
+- **Los 6 casos son correctos:**
+  - archivadas: la vencida a los 121 min y la que cruza la medianoche;
+  - activas: la futura, la recién iniciada, la de 119 min y la de hoy a las
+    23:59.
+- **La primera llamada archiva 2:**
+  - es idempotente;
+  - no había ninguna función preexistente vencida.
+- **Visibilidad para `anon`:**
+  - el RPC devuelve las 2 archivadas con su indicador;
+  - la cartelera muestra las 4 activas y ninguna archivada.
+- **Reactivación:** denegada a `anon`, `authenticated` y
+  `radarrisas_automation`.
+- Los campos no cambian.
+- **Tras la reversión:**
+  - 0 sintéticas, 0 candidatas y la allowlist vacía;
+  - `events=40` y `active=16`;
+  - huella idéntica (221/221 líneas, archivos idénticos byte a byte).
 
 **C. Programador externo.** Configuración real iniciada con guía pantalla a
 pantalla (§9 de `docs/guia-programador-externo.md`). No hay App, Worker ni
