@@ -1306,8 +1306,47 @@ No están autorizadas la fase 2 ni la activación de
 `RADARRISAS_SOURCE_ID_TRANSITION`. Los 7 pares se conservan para revisión
 manual, sin fusionarse.
 
+**Fase 1 ejecutada por el propietario y revisada por Claude [C]
+(2026-12-07):**
+
+- **Primer intento (`d5-identity-20261206-220253`):** se detuvo, con
+  falla cerrada, en la comparación de la copia restaurada. Solo difería el
+  texto del CHECK `event_candidate_suggestions_suggested_value_check` de
+  B1: pg_dump reescribe el `BETWEEN` y, al restaurarlo, PostgreSQL aplana
+  `(a AND b) AND c`. La condición es idéntica (reproducido con una tabla
+  temporal). `compare.mjs` tolera solo ese par exacto de hashes; otro
+  hash u otra restricción siguen fallando (comprobado). No hubo
+  escrituras en staging.
+- **Segundo intento (`d5-identity-20261206-220550`, 0700/0600):**
+  `fase1|ok|2026-12-07T01:09:00Z`.
+  - SHA-256 del volcado, de la transacción, del registro, de la
+    comprobación previa y de la huella verificados; la migración es
+    idéntica a la del repositorio.
+  - Comprobación previa:
+    - 48 migraciones hasta `202612070001`, sin D5;
+    - motor `MANUAL|false|{}`, allowlist vacía y retención 013;
+    - 101 candidatas heredadas (92 de Comedy Pass y 9 de Ticketplus);
+    - 241 candidatas, 40 eventos y 0 sugerencias.
+  - Restauración igual a staging (202/202). La aplicación es aditiva
+    (202 → 219) y la reaplicación se rechaza.
+  - Simulación revertida:
+    - 99 vínculos y 2 ambiguas en revisión;
+    - 0 vínculos a otra candidata;
+    - segunda pasada idempotente;
+    - otra identidad → revisión; otra hora → candidata `pending` nueva;
+    - revocación y bloqueo correctos; el borrado se rechaza;
+    - candidatas, eventos y sugerencias intactos.
+  - 9/9 rechazos. La reversión deja la base igual que antes (202/202).
+  - Verificación sobre la copia: tabla vacía, RLS activa, solo la
+    política de lectura para administradores, índices de identidad y
+    candidata, y disparador de inmutabilidad.
+- **Staging después de la fase 1 [C]:** 48 migraciones, sin objetos D5 y
+  huella de solo lectura idéntica a la previa al despacho.
+
 **Decisiones pendientes:**
-1. Fase 2 en staging, tras revisar la evidencia de la fase 1.
+1. Fase 2 en staging (`RADARRISAS_D5_STAGING_AUTHORIZED=202612070002`):
+   lista para ejecutarse sobre esta evidencia si no cambia nada en
+   staging; requiere autorización expresa.
 2. Revisar los 2 pares ambiguos y los 5 duplicados de Ticketéalo/Club
    San Miguel.
 3. D5 no está en `production-migrations.json`.
