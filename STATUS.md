@@ -55,6 +55,12 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   `2ac2712`, sobre `7f0a485`). La rama se creó desde `main` y contiene solo
   el cherry-pick de `d5a0bcf` (caricaturas en la cartelera; sin migraciones
   ni workflows). Rama local eliminada; la remota se conserva.
+- [C] 2026-12-07: `main` en `b3d805c` (merge del PR #5 de
+  `feat/portadas-locales`, `712080f`, sobre `3102229`): cherry-pick de
+  `9b44fd8` (portadas generadas de locales y catálogo `data/venue-artwork.json`)
+  con conflicto solo de imports en `app/locales/page.tsx`, más la retirada del
+  logotipo antiguo «RISASRM.» (`5adfd42` en `codex/fase2-p0`). Sin migraciones
+  ni workflows. Rama local eliminada; la remota se conserva.
 - [C] R2 (2026-12-05): push fast-forward sin force de `codex/fase2-p0`
   `7086ca3..b377357` (48 commits); el remoto coincide con el local. `main`
   remota intacta en `4f86624`. Sin PR ni merge.
@@ -130,6 +136,12 @@ Vercel correcto, caricaturas visibles en www.radarrisas.cl, portada de
 respaldo para comediantes sin caricatura y optimizador limitado a
 `/caricaturas/**` (rechaza URL externas con 400). Vista móvil pendiente de
 revisión manual.
+PR #5 (portadas de locales y retirada de «RISASRM.», 2026-12-07): mismas
+validaciones (21/21 pruebas, COMPATIBLE) y, tras el despliegue de Vercel,
+`/locales` muestra las 10 portadas generadas; `/locales`, `/nosotros`,
+`/contacto`, `/privacidad` y el detalle de evento responden 200, sin
+«RISASRM.» y con un solo `<header>`. Las portadas no representan la fachada
+real de los locales.
 
 ## Clasificación de migraciones (propuesta; requiere decisión antes de promover)
 
