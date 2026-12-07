@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07, 18:15Z (parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 18:35Z (programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -83,8 +83,9 @@ producción.
   (`supabase/drafts/inferred_year_next_occurrence.sql`), con paridad
   JS↔SQL.
 - Informe del modo sombra (`scripts/shadow-mode-report.mjs`).
-- Programador externo: prototipo del Worker y guía. **No hay ningún
-  servicio ni App creados.**
+- Programador externo: GitHub App y Worker **creados y autenticados, sin
+  programación** (ver «Programador externo: configuración inicial»). Falta el
+  PR de workflows (§5 de la guía) y la activación de los cron.
 - C.3, monitorización: rama `feat/c3-monitoring` sin push. V0 y V1 hechas en
   staging; quedan V2 y V3.
 - Scripts de la validación sintética de E, parte 1 (con reversión) y parte 2
@@ -102,8 +103,8 @@ producción.
    promoción. La parte 1 ya es correcta.
 3. **Fiabilidad de la programación:**
    - F6 de descubrimiento sin ciclo programado desde el 06-12;
-   - programador externo sin configurar (GitHub App, Worker y su
-     autorización propia).
+   - programador externo creado y autenticado, pero sin Cron Triggers y sin
+     autorización propia en los workflows (PR §5 pendiente).
 4. **Publicación automática, funcionalidad prioritaria:**
    - verificador independiente por lotes sin desarrollar;
    - modo sombra de 7 días sin iniciar (necesita escrituras de
@@ -2219,6 +2220,80 @@ posterior.
 - Último descubrimiento programado: 47697487534 (06-12, 20:24Z).
 - Última comercial programada: 47810543274 (07-12, 11:29Z).
 - **F6 sigue pendiente.**
+
+## Programador externo: configuración inicial (2026-12-07, 18:10–18:35Z)
+
+Autorizada por el propietario y ejecutada por Claude desde el Chrome del
+propietario, Wrangler y la terminal.
+
+**GitHub App [C]**
+- «RadarRisas Scheduler» (`radarrisas-scheduler`), App ID `6103889`, privada,
+  instalable solo en la cuenta del propietario. Bot `radarrisas-scheduler[bot]`,
+  ID `366163256` (público).
+- Permisos: `actions: write` y `metadata: read`; nada más. Sin webhook, sin
+  eventos, sin callback ni flujo de dispositivo.
+- Instalación `190166700`, «Only select repositories»: solo
+  `SebaFloresFuentes/risas-rm`.
+- Una clave privada (huella `SHA256:BuXyUq…0kks=`). Copia PKCS#8 en el Llavero
+  (`radarrisas-scheduler-github-app-key-pkcs8`, base64) y como secreto del
+  Worker. Los `.pem` temporales se borraron tras verificar ambas copias. Ninguna
+  clave en Git, documentación ni capturas.
+
+**Cloudflare [C]**
+- Cuenta del propietario en plan **Workers Free**; ningún otro Worker o Pages.
+  Sin cambios en DNS, dominios ni `radarrisas.cl`.
+- Wrangler 4.163.0 vía `npx`, OAuth con alcance mínimo (`account:read`,
+  `user:read`, `workers:write`, `workers_scripts:write`, `workers_tail:read`,
+  `offline_access`); credencial cifrada con clave en el Llavero.
+- Worker `radarrisas-scheduler`: **sin Cron Triggers** (panel: «No cron
+  triggers configured»), `workers_dev = false`, sin rutas ni dominios.
+  `wrangler.toml` local, ignorado por Git.
+- Secretos: `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`,
+  `GITHUB_APP_PRIVATE_KEY`. `SELFTEST_TOKEN` se usó solo durante la prueba y
+  se borró; queda en el Llavero.
+
+**Prueba Cloudflare→GitHub (solo lectura) [C]**
+- Se descartó despachar workflows: `main` aún no acepta `trigger`/`slot` (422),
+  y un despacho en simulación cargaría el entorno `production` y entraría en la
+  cola del cron. Se limitó a lectura, como permitía el encargo.
+- `POST /selftest` con token (ruta temporal en `*.workers.dev`): JWT firmado en
+  Cloudflare, token de instalación pedido con `actions: read`/`metadata: read`,
+  1 repositorio visible (`risas-rm`), 4 workflows activos y última ejecución
+  de cada ciclo. Sin tokens ni claves en la respuesta. Sin token, sin POST o
+  con token erróneo: 404. Métricas: 5 invocaciones, 0 errores.
+- Código: `readOnlySelfTest` en `scheduler/cloudflare-worker/dispatcher.mjs`
+  (sin commit), con prueba en `external-scheduler.test.mjs`.
+
+**Evidencia de no afectación [C]**
+- Ninguna ejecución de workflows desde 18:00Z; `RADARRISAS_WRITE_ENABLED=true`
+  sin cambios (última modificación 2026-11-26); `main` en `6e83a01`; cron de
+  GitHub sin cambios; sin acceso a Supabase de producción ni staging.
+- PR #6: la escritura por despacho exige `actor_id == 49701603` y
+  `triggering_actor == actor`; el bot no puede despachar con escritura.
+
+**Riesgo residual conocido:** `actions: write` permite además relanzar,
+cancelar o borrar ejecuciones y deshabilitar workflows. Relanzar una ejecución
+**programada** escribiría igual que el cron (su escritura depende de la
+variable). Mitigación: clave solo en Cloudflare y Llavero; respuesta
+inmediata = suspender la instalación.
+
+**Coordinación (estado del diseño):** la consulta previa de ejecuciones del
+Worker no basta ante disparos simultáneos. El mecanismo efectivo previsto es el
+job `coordinate` (`scheduler/coordination.mjs`) dentro del grupo de
+`concurrency` sin cancelación, que ya existe en ambos workflows: al ejecutarse
+en serie, cada ciclo ve terminado al anterior. Nota: GitHub mantiene solo una
+ejecución pendiente por grupo y cancela la pendiente anterior si llega otra.
+Franja `slot` en `run-name`, reintento solo del despacho con búsqueda previa de
+la franja, y éxito confirmado solo por el ping de Healthchecks al terminar el
+workflow. Nada de esto está en `main` todavía.
+
+**Próximos pasos (cada uno con autorización):**
+1. PR de workflows (§5 de la guía) con la rama del bot por ID `366163256`,
+   entradas `trigger`/`slot`/`upcoming_hours`, `run-name` y job `coordinate`.
+2. Check «radarrisas-scheduler» en Healthchecks y secreto
+   `HEALTHCHECKS_DISPATCHER_URL`.
+3. Ensayo dirigido a `staging-discover-events.yml` (§6.3).
+4. Activar los Cron Triggers en simulación un día; después escritura (F4).
 
 ## Próximos bloques (no autorizados todavía)
 

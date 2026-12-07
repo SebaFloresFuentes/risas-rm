@@ -155,13 +155,71 @@ export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(
   }
 }
 
+/**
+ * Autoprueba de SOLO LECTURA (primera configuración). Comprueba la
+ * autenticación de la App y su alcance efectivo sin despachar nada:
+ * - con el JWT: la App y sus instalaciones (permisos y selección de repositorios);
+ * - con un token de instalación pedido solo con metadata/actions de lectura:
+ *   los repositorios visibles y los workflows y la última ejecución de cada
+ *   ciclo. Nunca llama a /dispatches, /rerun, /cancel ni a ningún método de escritura.
+ * Devuelve solo nombres, identificadores públicos y estados; nunca tokens ni claves.
+ */
+export async function readOnlySelfTest(env, fetchImpl = fetch, nowMs = Date.now()) {
+  const get = (path, token) => gh(fetchImpl, path, { token });
+  const jwt = await appJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY, nowMs);
+  const app = await get('/app', jwt);
+  const installations = await get('/app/installations', jwt);
+  const issued = await gh(fetchImpl, `/app/installations/${encodeURIComponent(env.GITHUB_APP_INSTALLATION_ID)}/access_tokens`, {
+    method: 'POST', token: jwt, body: { permissions: { metadata: 'read', actions: 'read' } },
+  });
+  if (!issued?.token) throw new Error('GitHub no devolvió un token de instalación');
+  const repos = await get('/installation/repositories?per_page=100', issued.token);
+  const workflows = await get(`/repos/${REPO}/actions/workflows?per_page=100`, issued.token);
+  const latest = {};
+  for (const file of [...new Set(Object.values(CYCLES).map((c) => c.workflow))]) {
+    const runs = await get(`/repos/${REPO}/actions/workflows/${file}/runs?branch=${REF}&per_page=1`, issued.token);
+    const run = runs?.workflow_runs?.[0];
+    latest[file] = run ? { id: run.id, event: run.event, status: run.status, conclusion: run.conclusion, created_at: run.created_at } : null;
+  }
+  return {
+    app: { id: app.id, slug: app.slug, owner: app.owner?.login, permissions: app.permissions, events: app.events },
+    installations: (installations ?? []).map((i) => ({ id: i.id, account: i.account?.login, repository_selection: i.repository_selection, permissions: i.permissions, suspended: Boolean(i.suspended_at) })),
+    token: { permissions: issued.permissions, repository_selection: issued.repository_selection, expires_at: issued.expires_at },
+    repositories: (repos?.repositories ?? []).map((r) => r.full_name),
+    workflows: (workflows?.workflows ?? []).map((w) => ({ path: w.path, state: w.state })),
+    latest_runs: latest,
+  };
+}
+
+async function constantTimeEqual(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([a, b].map((v) => crypto.subtle.digest('SHA-256', enc.encode(String(v)))));
+  const ax = new Uint8Array(x); const ay = new Uint8Array(y);
+  let diff = 0;
+  for (let i = 0; i < ax.length; i += 1) diff |= ax[i] ^ ay[i];
+  return diff === 0;
+}
+
 const worker = {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(runCycle(controller.cron, env));
   },
-  // Sin rutas HTTP: el Worker no acepta disparos externos.
-  async fetch() {
-    return new Response('Not found', { status: 404 });
+  // Ninguna ruta HTTP despacha workflows. La única ruta es la autoprueba de
+  // lectura, que solo existe si se carga el secreto SELFTEST_TOKEN (≥ 32
+  // caracteres) y exige POST con ese token. Sin él, todo responde 404.
+  async fetch(request, env = {}, _ctx, { fetchImpl = fetch } = {}) {
+    const url = new URL(request.url);
+    const expected = env.SELFTEST_TOKEN;
+    if (!expected || String(expected).length < 32 || url.pathname !== '/selftest' || request.method !== 'POST') {
+      return new Response('Not found', { status: 404 });
+    }
+    const provided = (request.headers.get('authorization') ?? '').replace(/^Bearer /, '');
+    if (!(await constantTimeEqual(provided, expected))) return new Response('Not found', { status: 404 });
+    try {
+      return Response.json({ ok: true, result: await readOnlySelfTest(env, fetchImpl) });
+    } catch (error) {
+      return Response.json({ ok: false, error: String(error.message).slice(0, 300) }, { status: 502 });
+    }
   },
 };
 

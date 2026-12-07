@@ -126,6 +126,37 @@ test('el Worker no expone rutas HTTP y los cron coinciden con la configuración 
   assert.doesNotMatch(source, /SUPABASE|write_enabled\s*:/);
 });
 
+test('la autoprueba es solo de lectura, exige token y no despacha', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, method: init.method ?? 'GET', body: init.body });
+    const json = (body) => new Response(JSON.stringify(body), { status: url.includes('/access_tokens') ? 201 : 200 });
+    if (url.endsWith('/app')) return json({ id: 1, slug: 's', owner: { login: 'o' }, permissions: { actions: 'write', metadata: 'read' }, events: [] });
+    if (url.endsWith('/app/installations')) return json([{ id: 987, account: { login: 'o' }, repository_selection: 'selected', permissions: {} }]);
+    if (url.includes('/access_tokens')) return json({ token: 'ghs_fake', permissions: { metadata: 'read', actions: 'read' }, repository_selection: 'selected', expires_at: 'x' });
+    if (url.includes('/installation/repositories')) return json({ repositories: [{ full_name: REPO }] });
+    if (url.includes('/actions/workflows?')) return json({ workflows: [{ path: '.github/workflows/discover-events.yml', state: 'active' }] });
+    return json({ workflow_runs: [] });
+  };
+  const ENVT = { ...ENV, SELFTEST_TOKEN: 'x'.repeat(40) };
+  const req = (auth, method = 'POST', path = '/selftest') => new Request(`https://w.test${path}`, { method, headers: auth ? { authorization: `Bearer ${auth}` } : {} });
+  assert.equal((await worker.fetch(req('x'.repeat(40)), ENV, null, { fetchImpl })).status, 404, 'sin secreto la ruta no existe');
+  assert.equal((await worker.fetch(req('y'.repeat(40)), ENVT, null, { fetchImpl })).status, 404, 'token incorrecto');
+  assert.equal((await worker.fetch(req(null), ENVT, null, { fetchImpl })).status, 404, 'sin token');
+  assert.equal((await worker.fetch(req('x'.repeat(40), 'GET'), ENVT, null, { fetchImpl })).status, 404, 'solo POST');
+  assert.equal((await worker.fetch(req('x'.repeat(5)), { ...ENV, SELFTEST_TOKEN: 'x'.repeat(5) }, null, { fetchImpl })).status, 404, 'secreto corto desactiva la ruta');
+  assert.equal(calls.length, 0);
+  const res = await worker.fetch(req('x'.repeat(40)), ENVT, null, { fetchImpl });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.doesNotMatch(text, /ghs_|PRIVATE KEY/);
+  assert.deepEqual(JSON.parse(text).result.repositories, [REPO]);
+  assert.ok(calls.every((c) => c.method === 'GET' || c.url.includes('/access_tokens')), 'solo lecturas salvo el token');
+  assert.ok(!calls.some((c) => /dispatches|rerun|cancel/.test(c.url)));
+  const tokenReq = JSON.parse(calls.find((c) => c.url.includes('/access_tokens')).body);
+  assert.deepEqual(tokenReq.permissions, { metadata: 'read', actions: 'read' });
+});
+
 test('un reintento tras un 5xx no duplica la ejecución si GitHub ya la había creado', async () => {
   const sleep = async () => {};
   const cycle = CYCLES['17 11 * * *'];
