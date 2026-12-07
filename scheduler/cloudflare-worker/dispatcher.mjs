@@ -224,8 +224,11 @@ const worker = {
     try {
       if (url.pathname === '/staging-dispatch-test') {
         // Doble llave: token y variable explícita. Solo staging, sin escritura.
+        // Sin ping al check del programador: un ensayo aislado lo activaría y,
+        // sin Cron Triggers, acabaría en una alerta falsa por ausencia.
         if (env.STAGING_TEST_ENABLED !== 'true') return new Response('Not found', { status: 404 });
-        return Response.json({ ok: true, result: await runCycle(null, env, { fetchImpl, cycleOverride: STAGING_TEST_CYCLE }) });
+        const stagingEnv = { ...env, HEALTHCHECKS_DISPATCHER_URL: undefined };
+        return Response.json({ ok: true, result: await runCycle(null, stagingEnv, { fetchImpl, cycleOverride: STAGING_TEST_CYCLE }) });
       }
       return Response.json({ ok: true, result: await readOnlySelfTest(env, fetchImpl) });
     } catch (error) {

@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07, 18:55Z (bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 19:10Z (ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -2380,10 +2380,72 @@ Cloudflare, publicación automática ni servicios de pago.
     `STAGING_TEST_ENABLED=true`, sin desplegar.
 - `workflow-separation.test.mjs`: 28/28; ahora comprueba las claves reales de
   `on:` (`push` y `workflow_dispatch`).
-- Pendiente de autorización:
-  1. push de `codex/fase2-p0`;
-  2. redespliegue del Worker con la ruta y `workers_dev` temporal;
-  3. un despacho dirigido; retirada de la ruta y del token.
+- Push autorizado y hecho (`36bbe25`); la ejecución por push
+  `47895843932` quedó `skipped`, como se espera.
+- **Ensayo ejecutado (autorizado, 2026-12-07, 18:55–19:09Z) [C]:**
+  - antes de desplegar, la ruta de ensayo dejó de enviar pings al check del
+    programador: un ping aislado lo activaría y, sin Cron Triggers,
+    terminaría en una alerta falsa. Hay una prueba nueva para ello;
+  - Worker redesplegado con `workers_dev` temporal y los secretos
+    `SELFTEST_TOKEN` (del Llavero) y `STAGING_TEST_ENABLED`; sin token, o
+    con GET, responde 404;
+  - despacho a las 19:04:09Z por `POST /staging-dispatch-test`: franja
+    `discovery@2026-12-07T19:04Z`, ejecución `47898002599`, titulada
+    `external_schedule discovery@2026-12-07T19:04Z`;
+  - actor y disparador: `radarrisas-scheduler[bot]` (`366163256`), intento
+    1, rama `codex/fase2-p0`;
+  - `coordinate`: «continúa (external_dispatch); horizonte 0 h; ejecuciones
+    leídas: 2»;
+  - descubrimiento correcto (19:04–19:08Z) contra staging
+    (`stckxqupsgcaifpwpshv`), con `RADARRISAS_WRITE_ENABLED: false` y
+    `RADARRISAS_C2_REMOTE_WRITES_BLOCKED: true`; job sintético C.2
+    `skipped`; artefacto `risas-rm-discovery-13`;
+  - sin secretos de producción, sin escritura, sin publicación ni
+    archivado, sin ping al check del programador.
+- **Retirada [C]:** se borraron `SELFTEST_TOKEN` y `STAGING_TEST_ENABLED`
+  (quedan solo los 4 secretos permanentes); `workers_dev = false`
+  redesplegado («No targets deployed»), así que la URL pública responde 404;
+  sin Cron Triggers.
+- **Cierre comprobado (19:12Z) [C]:**
+  - en el panel de Cloudflare, «Production Worker URL» y «Preview URLs»
+    están desactivados, sin dominios ni rutas, y aparece «No cron triggers
+    configured»;
+  - secretos: solo `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`,
+    `GITHUB_APP_PRIVATE_KEY` y `HEALTHCHECKS_DISPATCHER_URL`;
+  - `POST /`, `/selftest` y `/staging-dispatch-test` responden 404.
+- **Healthchecks [C]:** los 5 checks conservan su configuración (periodo,
+  gracia, integración y etiquetas).
+  - `radarrisas-scheduler`, «Production - Discovery/Commercial» y «Staging -
+    Commercial» siguen en «Never».
+  - «Staging - Discovery» recibió un ping de éxito al terminar la ejecución:
+    el paso de aviso de staging es `if: always()`, igual que en los ensayos
+    manuales anteriores. No es un cambio de configuración, pero sí reinicia
+    su plazo (1 día + 2 h).
+- **Evidencia conservada:** en
+  `~/RadarRisas-backups/staging/scheduler-rehearsal-47898002599` (`0700`) se
+  guardaron la ejecución, los jobs, los registros de ambos jobs, el artefacto,
+  la respuesta del Worker (sin secretos) y `SHA256SUMS`.
+
+**Qué está validado y cómo**
+- **Con una ejecución real (staging, 1 despacho):**
+  - autenticación de la App y token de instalación desde Cloudflare;
+  - despacho a una rama distinta de `main` con `trigger`/`slot`;
+  - `run-name` con la franja;
+  - identidad del bot por ID en `actor` y `triggering_actor`;
+  - decisión del coordinador `external_dispatch`;
+  - descubrimiento en simulación de principio a fin;
+  - retirada de la ruta y los secretos temporales.
+- **Solo con pruebas locales (sin ejecución real):**
+  - concurrencia con GitHub Cron y tres o más ejecuciones;
+  - sustitución de la ejecución pendiente;
+  - respuesta perdida y reintentos;
+  - fallo y recuperación;
+  - franjas repetidas o que se cruzan;
+  - relanzamientos por el bot u otro actor;
+  - recuperación del horizonte comercial;
+  - workflows de producción con entradas nuevas.
+
+  Un ensayo individual correcto no demuestra la concurrencia.
 
 **F. Cierre de E [C salvo indicación]**
 - Transición `en_margen` (ev2, 13:35 del 07-12), comprobada a las 15:42 y a las

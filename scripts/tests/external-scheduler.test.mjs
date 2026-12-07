@@ -187,3 +187,26 @@ test('el cron de respaldo de GitHub se omite solo si una ejecución externa cubr
   assert.equal(decideScheduledRun({ ...base, runs: null }).proceed, true, 'sin evidencia: continúa');
   assert.equal(decideScheduledRun({ ...base, event: 'workflow_dispatch', runs: [ext()] }).proceed, true, 'los despachos no se omiten');
 });
+
+test('la ruta de ensayo de staging exige doble llave, despacha solo staging sin escritura y no avisa al check', async () => {
+  const token = 'x'.repeat(40);
+  const req = (auth) => new Request('https://w.test/staging-dispatch-test', { method: 'POST', headers: auth ? { authorization: `Bearer ${auth}` } : {} });
+  const gh = fakeGitHub();
+  // Sin STAGING_TEST_ENABLED: 404 y ninguna llamada.
+  assert.equal((await worker.fetch(req(token), { ...ENV, SELFTEST_TOKEN: token }, {}, { fetchImpl: gh.fetchImpl })).status, 404);
+  // Con token erróneo: 404.
+  assert.equal((await worker.fetch(req('y'.repeat(40)), { ...ENV, SELFTEST_TOKEN: token, STAGING_TEST_ENABLED: 'true' }, {}, { fetchImpl: gh.fetchImpl })).status, 404);
+  assert.equal(gh.calls.length, 0);
+  const res = await worker.fetch(req(token), { ...ENV, SELFTEST_TOKEN: token, STAGING_TEST_ENABLED: 'true' }, {}, { fetchImpl: gh.fetchImpl });
+  assert.equal(res.status, 200);
+  const dispatches = gh.calls.filter((c) => c.url.endsWith('/dispatches'));
+  assert.equal(dispatches.length, 1);
+  assert.match(dispatches[0].url, /\/workflows\/staging-discover-events\.yml\/dispatches$/);
+  const body = JSON.parse(dispatches[0].body);
+  assert.equal(body.ref, 'codex/fase2-p0');
+  assert.equal(body.inputs.trigger, 'external_schedule');
+  assert.match(body.inputs.slot, /^discovery@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/);
+  assert.equal(body.inputs.write_enabled, undefined);
+  assert.equal(gh.calls.filter((c) => c.url.startsWith('https://hc.example.test')).length, 0);
+  assert.doesNotMatch(await res.text(), /ghs_|PRIVATE KEY/);
+});
