@@ -26,7 +26,12 @@ jobs:
   verify:
     name: Verificar precios y disponibilidad
     # Solo main: el cron siempre usa la rama por defecto; impide ejecutar código de otra rama con secretos productivos.
-    if: github.ref == 'refs/heads/main'
+    # Despacho manual con escritura: solo el propietario (ID numérico de GitHub),
+    # que además debe ser quien lo dispara (no una re-ejecución de otro actor).
+    # Un programador externo (GitHub App) no puede forzar escrituras: su modo
+    # sale del cron o de vars.RADARRISAS_WRITE_ENABLED. Cron y ensayos sin
+    # escritura no cambian.
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (github.actor_id == '49701603' && github.triggering_actor == github.actor))
     # Secretos productivos solo en el entorno production, restringido a main.
     environment: production
     runs-on: ubuntu-latest
@@ -59,7 +64,7 @@ jobs:
 
       - name: Comprobar autenticación del usuario técnico (solo ensayo)
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
@@ -149,7 +154,7 @@ jobs:
       - name: Aplicar actualización comercial mediante RPC protegida
         if: steps.supabase.outputs.available == 'true'
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
@@ -170,7 +175,7 @@ jobs:
       - name: Publicar resumen de la ejecución
         if: always()
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           RADARRISAS_SUMMARY_FILES: data/commercial-verification.json data/commercial-sync-result.json
           JOB_STATUS: ${{ job.status }}
         run: |
