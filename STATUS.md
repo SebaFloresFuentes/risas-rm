@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -85,7 +85,7 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
 | Entorno | Estado |
 | --- | --- |
 | Producción `jfvvawackvodlvhrcndl` | [I] Código de `main` ([C] `c38941b` desde 2026-12-06: workflows con entorno `production`; app idéntica a `4f86624`); migraciones hasta `202611250005`; automatización activa desde 2026-11-26 (descubrimiento diario, verificación comercial 1–3 h) con `RADARRISAS_WRITE_ENABLED=true`; candidatos `pending` con aprobación manual. Ninguna publicación automática. |
-| Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes); desde el 2026-12-06, 48 con `202612070001` (B1, sugerencias; 0 filas). Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
+| Staging `stckxqupsgcaifpwpshv` | [C] **C.2 cerrada (2026-12-05, R1–R7).** Motor MANUAL, apagado, `{}` (revisión 54); allowlist vacía; andamiaje C.2 retirado y las 5 definiciones originales restauradas (md5 y ACL idénticos a R1); 47 migraciones hasta `202612010014` (013 y 014 permanentes); desde el 2026-12-06, 48 con `202612070001` (B1, sugerencias; 0 filas). Desde el 2026-12-07, 49 con `202612070002` (D5) y **51 con `202612070003` + `202612070004` (etapa E, fase 2, 17:47Z)**. Evento sintético `eef79081-…` oculto (`verified=false`, `archived_at`), conservado con su candidata, observaciones, verificación, reclamación, decisión e historial. Guardias B.3 (anteriores a C.2) siguen instaladas. Cohorte real intacta (240 candidatas, 39 eventos). |
 | Fuente sintética | [I] `https://radarrisas-c2-synthetic.vercel.app/` (Vercel Drop, sin Git ni variables). |
 | Local | [C] 173 pruebas unitarias, ESLint, `tsc --noEmit`, build Webpack y actionlint 1.7.12 en verde tras F0 del P0 (2026-12-06); 166 al cierre de C.2 (también estables con Node 22 en contenedor). Integración PostgreSQL 17 en Docker en verde en el bloque 2. |
 
@@ -1878,7 +1878,27 @@ programada sigue correcta (47810543274, 11:29Z).
   - **staging sin cambios** (`equal: ok`, 219/219).
 - **Fase 2 autorizada (2026-12-07)**, solo en staging y solo para
   `202612070003` + `202612070004`, con el paquete de la fase 1.
-  **Preparada, pendiente de que la ejecute el propietario:**
+  **APLICADA en staging [C] (2026-12-07 17:47:14Z)** por el propietario.
+  Evidencia: `~/RadarRisas-backups/staging/e-phase2-20261207-144552`, con
+  sumas verificadas (respaldo nuevo, `phase2.sha256`, `package.sha256`).
+  Resultados:
+  - comprobación previa sin deriva y huella inicial igual a la referencia;
+  - `migrations|51|202612070004` con los dos nombres esperados;
+  - verificación igual a la de la copia ensayada: archivado solo para
+    `radarrisas_automation`, ficha pública solo para `anon` y
+    `authenticated`, `security definer` con `search_path` vacío;
+  - 10/10 rechazos;
+  - huella aditiva (219 → 221), objetos iguales a los ensayados y campos
+    editoriales sin cambios;
+  - `counts|events=40|active=16|verified_active=16|archive_table=0`, igual
+    que antes;
+  - motor `MANUAL|false|{}`, allowlist 0, `hold013|true`, RLS activa,
+    disparadores B3 y `sold_out` intactos;
+  - segunda lectura estable.
+
+  Ningún archivado persistente ejecutado. Reversión disponible
+  (`rollback-e.sql`), solo con decisión del propietario.
+  Comando utilizado:
   `RADARRISAS_E_PHASE2_AUTHORIZED=202612070003+202612070004 bash ~/RadarRisas-backups/staging/e-scripts/e-phase2.sh`.
   - **Antes:**
     - sumas de la fase 1 (volcado, `phase1.sha256`, `migrations.sha256` y
