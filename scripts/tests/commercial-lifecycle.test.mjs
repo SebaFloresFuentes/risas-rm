@@ -170,13 +170,19 @@ test('el verificador aplica la política de reposición y omite funciones finali
 });
 
 test('la cartelera pública retira funciones finalizadas y la ficha queda accesible como finalizada', () => {
-  for (const file of ['components/EventsGrid.tsx', 'components/FeaturedEvents.tsx', 'app/locales/page.tsx', 'app/eventos/[slug]/page.tsx']) {
+  for (const file of ['components/EventsGrid.tsx', 'components/FeaturedEvents.tsx', 'app/locales/page.tsx', 'app/eventos/[slug]/EventPageClient.tsx']) {
     const source = read(file);
     assert.match(source, /activeListingFromDate\(\)/, file);
     assert.match(source, /activePerformances\(/, file);
     assert.doesNotMatch(source, /todayInChile\(\)/, file);
   }
-  const page = read('app/eventos/[slug]/page.tsx');
+  const page = read('app/eventos/[slug]/EventPageClient.tsx');
+  // La ruta es un envoltorio de servidor que declara la resolución por petición
+  // (Cache Components exige marcar generateMetadata con datos sin caché).
+  const route = read('app/eventos/[slug]/page.tsx');
+  assert.match(route, /await connection\(\)/);
+  assert.match(route, /<Suspense fallback=\{null\}>\s*<Connection \/>/);
+  assert.match(route, /<EventPageClient params=\{params\} \/>/);
   assert.match(page, /const finished = archived \|\| isPerformanceFinished\(event\)/);
   // Ficha archivada: respaldo a la RPC pública solo si la tabla no la devuelve.
   assert.match(page, /if \(!error && !row\)[\s\S]*\.rpc\("radarrisas_public_event_v1", \{ p_slug: slug \}\)/);

@@ -1,4 +1,5 @@
-// Programador externo de RadarRisas (PROTOTIPO; no desplegado).
+// Programador externo de RadarRisas. Desplegado en Cloudflare SIN Cron Triggers
+// (2026-12-07); primera integración solo de ensayo (sin escritura).
 //
 // Un Cloudflare Worker con Cron Triggers despacha los workflows productivos de
 // GitHub Actions mediante una GitHub App propia, instalada solo en risas-rm con
@@ -24,6 +25,11 @@ export const CYCLES = {
   // La de próximas 36 h no corre en las horas de la completa (esta la cubre).
   '13 * * * *': { name: 'commercial_upcoming', workflow: 'verify-commercial.yml', inputs: { trigger: 'external_schedule', upcoming_hours: '36' }, minGapMinutes: 25, skipUtcHourMultipleOf: 3 },
 };
+
+// Ensayo dirigido a staging: solo despacho manual autenticado, nunca por cron.
+// staging-discover-events.yml corre en la rama de fase 2 con el entorno
+// `staging` (sin secretos de producción) y su ingesta queda en simulación.
+export const STAGING_TEST_CYCLE = { name: 'discovery', workflow: 'staging-discover-events.yml', ref: 'codex/fase2-p0', inputs: { trigger: 'external_schedule' }, minGapMinutes: 10 };
 
 const API = 'https://api.github.com';
 const UA = 'radarrisas-scheduler';
@@ -84,7 +90,7 @@ export async function installationToken(env, fetchImpl, nowMs) {
  */
 export async function recentRun(fetchImpl, token, cycle, nowMs) {
   const since = new Date(nowMs - cycle.minGapMinutes * 60_000).toISOString();
-  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${REF}&created=%3E%3D${encodeURIComponent(since)}&per_page=5`, { token });
+  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${cycle.ref ?? REF}&created=%3E%3D${encodeURIComponent(since)}&per_page=5`, { token });
   return (runs?.workflow_runs ?? []).find((run) => run.status !== 'completed' || run.conclusion !== 'cancelled') ?? null;
 }
 
@@ -100,7 +106,7 @@ export function slotKey(cycle, nowMs) {
 
 export async function findRunBySlot(fetchImpl, token, cycle, slot, nowMs) {
   const since = new Date(nowMs - 30 * 60_000).toISOString();
-  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${REF}&event=workflow_dispatch&created=%3E%3D${encodeURIComponent(since)}&per_page=20`, { token });
+  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${cycle.ref ?? REF}&event=workflow_dispatch&created=%3E%3D${encodeURIComponent(since)}&per_page=20`, { token });
   return (runs?.workflow_runs ?? []).find((run) => String(run.display_title ?? '').includes(slot)) ?? null;
 }
 
@@ -119,7 +125,7 @@ export async function dispatchWithRetry(fetchImpl, token, cycle, { retries = 2, 
     }
     try {
       return await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/dispatches`, {
-        method: 'POST', token, body: { ref: REF, inputs, return_run_details: true },
+        method: 'POST', token, body: { ref: cycle.ref ?? REF, inputs, return_run_details: true },
       });
     } catch (error) {
       const retriable = !error.status || error.status === 429 || error.status >= 500;
@@ -134,8 +140,8 @@ async function ping(fetchImpl, url, suffix, body) {
   try { await fetchImpl(`${url}${suffix}`, { method: 'POST', body: String(body ?? '').slice(0, 1000) }); } catch { /* la vigilancia nunca bloquea el despacho */ }
 }
 
-export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(), sleep } = {}) {
-  const cycle = CYCLES[cron];
+export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(), sleep, cycleOverride } = {}) {
+  const cycle = cycleOverride ?? CYCLES[cron];
   if (!cycle) throw new Error(`Cron no reconocido: ${cron}`);
   if (cycle.skipUtcHourMultipleOf && new Date(nowMs).getUTCHours() % cycle.skipUtcHourMultipleOf === 0) {
     return { cycle: cycle.name, status: 'skipped_covered_by_full_cycle' };
@@ -210,12 +216,17 @@ const worker = {
   async fetch(request, env = {}, _ctx, { fetchImpl = fetch } = {}) {
     const url = new URL(request.url);
     const expected = env.SELFTEST_TOKEN;
-    if (!expected || String(expected).length < 32 || url.pathname !== '/selftest' || request.method !== 'POST') {
+    if (!expected || String(expected).length < 32 || !['/selftest', '/staging-dispatch-test'].includes(url.pathname) || request.method !== 'POST') {
       return new Response('Not found', { status: 404 });
     }
     const provided = (request.headers.get('authorization') ?? '').replace(/^Bearer /, '');
     if (!(await constantTimeEqual(provided, expected))) return new Response('Not found', { status: 404 });
     try {
+      if (url.pathname === '/staging-dispatch-test') {
+        // Doble llave: token y variable explícita. Solo staging, sin escritura.
+        if (env.STAGING_TEST_ENABLED !== 'true') return new Response('Not found', { status: 404 });
+        return Response.json({ ok: true, result: await runCycle(null, env, { fetchImpl, cycleOverride: STAGING_TEST_CYCLE }) });
+      }
       return Response.json({ ok: true, result: await readOnlySelfTest(env, fetchImpl) });
     } catch (error) {
       return Response.json({ ok: false, error: String(error.message).slice(0, 300) }, { status: 502 });

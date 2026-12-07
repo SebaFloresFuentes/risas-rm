@@ -23,18 +23,63 @@ on:
         required: false
         type: boolean
         default: false
+      trigger:
+        description: "Origen del despacho (external_schedule: ensayo del programador externo, sin escrituras)"
+        required: false
+        type: choice
+        options: [manual, external_schedule]
+        default: manual
+      slot:
+        description: "Franja del programador externo (discovery@AAAA-MM-DDTHH:MMZ); vacío en despachos manuales"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+
+# Mismo título de ciclo que en producción (registro de coordinación).
+run-name: ${{ inputs.trigger == 'external_schedule' && format('external_schedule {0}', inputs.slot) || github.workflow }}
 
 concurrency:
   group: risas-rm-discovery-staging
   cancel-in-progress: false
 
 jobs:
+  coordinate:
+    name: Coordinar ciclo
+    # Sin entorno ni secretos: valida identidad del bot, franja y duplicados.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.decide.outputs.proceed }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: Descargar coordinador
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scheduler
+      - name: Decidir
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADARRISAS_EXTERNAL_PRIMARY: "false"
+          INPUT_TRIGGER: ${{ inputs.trigger }}
+          INPUT_SLOT: ${{ inputs.slot }}
+          INPUT_WRITE_ENABLED: ${{ inputs.write_enabled || inputs.c2_synthetic_run }}
+        run: node scheduler/coordinate-run.mjs
+
   discover:
     name: Buscar funciones de comedia
-    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    needs: coordinate
+    # Programador externo (bot 366163256): solo ensayo, primer intento, sin
+    # write_enabled ni C.2 sintética; la franja la valida coordinate.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && needs.coordinate.outputs.proceed == 'true' && (inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled && !inputs.c2_synthetic_run))
     environment: staging
     env:
       RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv

@@ -299,7 +299,11 @@ test('staging-discover-events.yml: el push solo registra el workflow y no ejecut
   const text = read('staging-discover-events.yml');
   const on = text.slice(text.indexOf('\non:\n'), text.indexOf('\npermissions:'));
   assert.match(on, /\n {2}push:\n {4}branches:\n {6}- codex\/fase2-p0\n {4}paths:\n {6}- \.github\/workflows\/staging-discover-events\.yml\n {2}workflow_dispatch:/, 'push limitado a la rama y a la ruta del propio workflow');
-  assert.doesNotMatch(on, /pull_request|schedule|workflow_run|repository_dispatch|paths-ignore|branches-ignore|tags/);
+  // Solo push (registro) y workflow_dispatch como disparadores; los valores de
+  // las entradas (p. ej. la opción external_schedule) no son disparadores.
+  const triggers = [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+  assert.deepEqual(triggers, ['push', 'workflow_dispatch']);
+  assert.doesNotMatch(on, /^\s*-?\s*cron:|paths-ignore|branches-ignore|tags/m);
   const jobs = text.slice(text.indexOf('\njobs:\n'));
   const jobNames = [...jobs.matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]);
   const ifs = jobIfs(text);

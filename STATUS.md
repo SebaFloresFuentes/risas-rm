@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07, 18:35Z (programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 18:55Z (bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -103,8 +103,9 @@ producción.
    promoción. La parte 1 ya es correcta.
 3. **Fiabilidad de la programación:**
    - F6 de descubrimiento sin ciclo programado desde el 06-12;
-   - programador externo creado y autenticado, pero sin Cron Triggers y sin
-     autorización propia en los workflows (PR §5 pendiente).
+   - programador externo creado y autenticado, sin Cron Triggers; integración
+     de workflows lista en local (`feat/external-scheduler`, sin commit ni
+     push), pendiente de autorización y PR.
 4. **Publicación automática, funcionalidad prioritaria:**
    - verificador independiente por lotes sin desarrollar;
    - modo sombra de 7 días sin iniciar (necesita escrituras de
@@ -2294,6 +2295,134 @@ workflow. Nada de esto está en `main` todavía.
    `HEALTHCHECKS_DISPATCHER_URL`.
 3. Ensayo dirigido a `staging-discover-events.yml` (§6.3).
 4. Activar los Cron Triggers en simulación un día; después escritura (F4).
+
+## Programador externo: bloque A–H (2026-12-07, 18:35–18:55Z)
+
+Encargo del propietario: bloques A–H sin push, merge, cambios en producción,
+migraciones remotas, Cron Triggers, cambios de cron, escrituras desde
+Cloudflare, publicación automática ni servicios de pago.
+
+**A. Integración (local, sin commit) [C]**
+- Worktree `../risas-rm-scheduler`, rama `feat/external-scheduler` desde
+  `main@6e83a01`.
+- `discover-events.yml` y `verify-commercial.yml`:
+  - entradas `trigger` (manual/external_schedule) y `slot`; en comercial,
+    además, `upcoming_hours` (0/36);
+  - `run-name` (`schedule <cron>` o `external_schedule <ciclo>@<UTC>`);
+  - job `coordinate` (`scheduler/coordinate-run.mjs`, `actions: read`) antes
+    del job principal.
+- Cron sin cambios y conservado como respaldo; pings de Healthchecks sin
+  cambios.
+- `RADARRISAS_EXTERNAL_PRIMARY: "false"`: el cron nunca se omite mientras el
+  externo no sea primario.
+- **El bot nunca escribe:** su despacho exige `!write_enabled` y toda escritura
+  por despacho exige `actor_id == 49701603`.
+- Validación: 63/63 pruebas, lint, tsc, build Webpack, actionlint y
+  `git diff --check`.
+
+**B. Seguridad de la GitHub App [C]** (casos en
+`production-dispatch-owner.test.mjs` y `scheduler-coordination.test.mjs`)
+- La identidad sale de `github.actor_id`, `github.triggering_actor`,
+  `github.run_attempt` y de `actor.id`/`triggering_actor.id` de la API; nunca
+  de entradas ni títulos.
+- Relanzamientos:
+  - un relanzamiento por otro actor (bot incluido) de una ejecución programada
+    no escribe y el job se omite;
+  - un relanzamiento de un despacho manual por otro actor no escribe;
+  - una ejecución del bot con intento mayor que 1 se rechaza.
+- Rechazos:
+  - `slot` en despachos manuales;
+  - `upcoming_hours` incoherente o con horizonte 36 fuera de comercial;
+  - franjas antiguas (>20 min) o futuras (>2 min);
+  - ramas distintas de `main`;
+  - títulos falsificados por ejecuciones no fiables.
+- Los permisos no granulares de `actions: write` y el procedimiento de
+  suspensión de emergencia están en §11–§12 de
+  `docs/guia-programador-externo.md`.
+- No se suspendió, revocó ni reemplazó ninguna credencial.
+
+**C. Concurrencia e idempotencia [C]**
+- Las ejecuciones de solo lectura usan un grupo propio por `run_id` y no
+  desplazan a la cola de escritura.
+- El registro persistente es el historial de ejecuciones de GitHub (`run-name`):
+  - si dos ejecuciones fiables llevan la misma franja, solo sigue la de menor
+    ID no cancelada;
+  - una respuesta perdida, un reintento o tres despachos simultáneos producen
+    una sola ejecución efectiva;
+  - si se cancela la pendiente o falla el despacho, la franja queda libre.
+- Un ciclo comercial completo perdido se recupera: la siguiente ejecución
+  horaria pasa a horizonte completo si no hubo un ciclo completo correcto en
+  210 min.
+- Un simulador de la cola de GitHub (una pendiente; la nueva cancela la
+  anterior) cubre 3 o más ejecuciones.
+
+**D. Healthchecks [C]**
+- Check `radarrisas-scheduler` (1 h + 30 min, correo) creado en el plan
+  gratuito.
+- Su URL de ping se cargó como secreto `HEALTHCHECKS_DISPATCHER_URL` del Worker
+  y en el Llavero, sin mostrarse.
+- Solo mide la salud del programador. El éxito de descubrimiento y del
+  comercial sigue en sus propios checks, al terminar el workflow; un despacho
+  aceptado no marca éxito.
+- Los 4 checks existentes no se tocaron. Observación: «Production - Discovery»
+  y «Production - Commercial» muestran «Never», aunque el comercial programado
+  terminó correctamente a las 11:29Z. Es coherente: los pasos de ping entraron
+  en `main` con el merge `6e83a01` (17:49Z) y desde entonces no ha habido
+  ninguna ejecución programada que los envíe.
+
+**E. Ensayo en staging (preparado, sin push) [C]**
+- En `codex/fase2-p0`, sin commit:
+  - `staging-discover-events.yml` con `trigger`/`slot`, `run-name` y job
+    `coordinate`; el job principal exige
+    `actor_id == 366163256`, intento 1 y sin escritura ni ejecución
+    sintética;
+  - ruta `POST /staging-dispatch-test` del Worker, protegida por token y
+    `STAGING_TEST_ENABLED=true`, sin desplegar.
+- `workflow-separation.test.mjs`: 28/28; ahora comprueba las claves reales de
+  `on:` (`push` y `workflow_dispatch`).
+- Pendiente de autorización:
+  1. push de `codex/fase2-p0`;
+  2. redespliegue del Worker con la ruta y `workers_dev` temporal;
+  3. un despacho dirigido; retirada de la ruta y del token.
+
+**F. Cierre de E [C salvo indicación]**
+- Transición `en_margen` (ev2, 13:35 del 07-12), comprobada a las 15:42 y a las
+  15:49 (−03):
+  - «Función finalizada», `noindex, follow`, fuera del sitemap;
+  - `archived_at` nulo y todavía en el listado anónimo: el estado calculado y
+    el archivado persistente son distintos, como se espera.
+- ev1 activa e indexable con «Comprar entradas»; ev3 archivada y fuera del
+  listado; sin desbordamiento a 500 px.
+- Aviso `blocking-prerender-metadata-dynamic` de `generateMetadata` corregido:
+  - la ficha cliente pasa a `app/eventos/[slug]/EventPageClient.tsx`;
+  - `page.tsx` es un envoltorio de servidor con `await connection()` dentro de
+    `<Suspense>`;
+  - pruebas 330/330, lint, tsc y build OK.
+- Panel de administración: no comprobado; requiere la sesión del propietario
+  (Claude no introduce contraseñas). No aprobar las candidatas `qa-sandbox-ev-*`.
+- Limpieza de las fichas sintéticas: preparada, no ejecutada; la ejecuta el
+  propietario tras autorizar:
+  `RADARRISAS_E_VISUAL_AUTHORIZED=staging-e-visual-fixtures bash ~/RadarRisas-backups/staging/e-scripts/e-synthetic-visual.sh cleanup`.
+- `app/sitemap.ts` lo modifica en paralelo otra sesión; no forma parte de este
+  bloque.
+
+**G. Publicación automática:** sin avances en este bloque. Siguen pendientes
+el verificador independiente por lotes, el modo sombra de 7 días, la revisión
+de la consolidada y la validación del año inferido.
+
+**H. F6 [C]**
+- Sigue abierto: la última ejecución programada de descubrimiento es
+  `47697487534` (06-12 20:24Z); el cron de las 12:17Z del 07-12 no se disparó.
+- Comercial programado: se ejecuta, pero con huecos (07-12: 00:39, 01:51,
+  09:00 y 11:29Z, frente a un cron horario); a las 18:50Z llevaba más de 7 h
+  sin ejecución programada. Un check de Healthchecks que nunca recibió un
+  ping queda en estado «new» y no avisa: hasta el primer ping programado,
+  estos huecos no generan alertas.
+- Esto refuerza la necesidad del programador externo.
+
+**Sin cambios [C]:** `main` en `6e83a01`; `RADARRISAS_WRITE_ENABLED` intacta;
+Worker sin Cron Triggers; ningún despacho de workflows; ninguna escritura en
+Supabase por Claude.
 
 ## Próximos bloques (no autorizados todavía)
 
