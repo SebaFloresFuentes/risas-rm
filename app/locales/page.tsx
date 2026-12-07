@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { todayInChile } from "@/lib/chile-date";
+import VenueCover from "@/components/VenueCover";
+import { getVenueCover } from "@/lib/venues";
 
 type Venue = {
   name: string;
@@ -128,12 +130,8 @@ async function LocalesContent() {
                 className="group overflow-hidden rounded-3xl border border-white/10 bg-[#181720] transition duration-300 hover:-translate-y-1 hover:border-purple-400/40"
               >
                 {/* Visual */}
-                <div className="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-purple-900 via-purple-950 to-black">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(192,132,252,.25),transparent_50%)]" />
-
-                  <span className="relative text-6xl transition duration-300 group-hover:scale-110">
-                    🎭
-                  </span>
+                <div className="relative h-44 overflow-hidden bg-gradient-to-br from-purple-900 via-purple-950 to-black">
+                  <VenueCover venue={getVenueCover(venue)} />
                 </div>
 
                 {/* Información */}
