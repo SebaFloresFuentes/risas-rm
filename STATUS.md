@@ -1863,7 +1863,21 @@ programada sigue correcta (47810543274, 11:29Z).
   - **primer intento del propietario (2026-12-07 14:32 -03) detenido en
     el paso 5/6** por 2 diferencias de restauración (ver «Incidencia del
     comparador» más abajo); el paso 6 no llegó a ejecutarse.
-- Fase 2 (aplicar en staging): no autorizada.
+- **Fase 1 de E completada [C]** (2026-12-07 17:39:41Z), segundo intento
+  del propietario con el comparador corregido. Evidencia en
+  `~/RadarRisas-backups/staging/e-phase1-20261207-143838`, con sumas
+  verificadas (volcado y `phase1.sha256`). Resultados:
+  - `restore: ok` (219/219);
+  - `additive: ok` (solo las 2 funciones nuevas y su registro);
+  - reaplicación rechazada;
+  - simulación del archivado y de la ficha pública con datos reales,
+    revertida: `ensayo|ok`, `sim_not_early|true`, `public_unverified|0`,
+    `anon_table_archived|0`;
+  - 10 rechazos esperados;
+  - reversión compensatoria igual a la copia restaurada;
+  - **staging sin cambios** (`equal: ok`, 219/219).
+- Fase 2 (aplicar en staging): no autorizada. El paquete validado es
+  `apply-e-transaction.sql` de esa carpeta.
 
 **Incidencia del comparador de la fase 1 de E [C local]:**
 - **Diferencia:** restricción
