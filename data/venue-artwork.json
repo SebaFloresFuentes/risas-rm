@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "venues": [
+    {
+      "id": "casa-comedia",
+      "name": "Casa Comedia",
+      "aliases": [
+        "Casa Comedia"
+      ],
+      "comuna": "Providencia",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "club-san-miguel",
+      "name": "Club San Miguel",
+      "aliases": [
+        "Club San Miguel"
+      ],
+      "comuna": "San Miguel",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "comadre-lola",
+      "name": "Comadre Lola",
+      "aliases": [
+        "Comadre Lola"
+      ],
+      "comuna": "Quilicura",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "distrito-san-ignacio",
+      "name": "Distrito San Ignacio",
+      "aliases": [
+        "Distrito San Ignacio"
+      ],
+      "comuna": "San Miguel",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "espacio-brooklyn",
+      "name": "Espacio Brooklyn",
+      "aliases": [
+        "Espacio Brooklyn"
+      ],
+      "comuna": "Pudahuel",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "palermo-teatro-bar",
+      "name": "Palermo Teatro Bar",
+      "aliases": [
+        "Palermo Teatro Bar"
+      ],
+      "comuna": "Providencia",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "patio-bulnes",
+      "name": "Patio Bulnes",
+      "aliases": [
+        "Patio Bulnes"
+      ],
+      "comuna": "Buin",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "ruta-78",
+      "name": "Ruta 78",
+      "aliases": [
+        "Ruta 78"
+      ],
+      "comuna": "Puente Alto",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "santander-arena",
+      "name": "Santander Arena",
+      "aliases": [
+        "Santander Arena"
+      ],
+      "comuna": "Santiago",
+      "sourceFile": null,
+      "image": null
+    },
+    {
+      "id": "tio-tomate",
+      "name": "Tio Tomate",
+      "aliases": [
+        "Tio Tomate"
+      ],
+      "comuna": "Lo Barnechea",
+      "sourceFile": null,
+      "image": null
+    }
+  ]
+}

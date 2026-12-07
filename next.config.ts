@@ -6,9 +6,12 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   images: {
-    // Solo las caricaturas locales pasan por el optimizador; sin parámetros
-    // de búsqueda para no abrir variantes arbitrarias.
-    localPatterns: [{ pathname: "/caricaturas/**", search: "" }],
+    // Solo las caricaturas y las ilustraciones de locales pasan por el
+    // optimizador; sin parámetros de búsqueda para no abrir variantes arbitrarias.
+    localPatterns: [
+      { pathname: "/caricaturas/**", search: "" },
+      { pathname: "/ilustraciones-locales/**", search: "" },
+    ],
   },
   cacheComponents: true,
   partialPrefetching: true,
