@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07 (bloque del 07-12: transición D5 preparada y ensayada sin ejecutar, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07 (transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -1569,7 +1569,26 @@ Detalle en `docs/etapa-e0-diagnostico-comercial.md`.
 
 ### Bloque autorizado el 2026-12-07 (D5 controlada, D2, D6, pares, despachos, E, F6)
 
-**D5 — transición controlada en staging: preparada, ensayada, sin ejecutar [C]**
+**D5 — transición controlada en staging: ejecutada y verificada el 2026-12-07 [C]**
+- Ejecutada por el propietario a las 11:20–11:22Z
+  (`staging/d5-transition-20261207-082041`, `transition-ok.txt`:
+  `links=39`). Revisada por Claude:
+  - huella inicial igual a la posterior a D5 (219/219 líneas);
+  - respaldo previo `staging-d5t.dump` con sha256 verificado;
+  - ensayo: 39 `linked_now` y 1 ambigua, huella sin cambios;
+  - pasada 1: 39 `linked_now` y 1 ambigua; la única diferencia de huella
+    es `event_candidate_identity_links` 0 → 39;
+  - pasada 2: 39 `linked` y 1 ambigua, huella idéntica (idempotente);
+  - 39 candidatas vinculadas, todas `pending`, 0 publicadas;
+  - Chiqui Aguayo: 4 candidatas, 0 vínculos, `pending`;
+  - candidatas, eventos, sugerencias y decisiones sin cambios; SQL ejecutado
+    idéntico al ensayado;
+  - `RADARRISAS_SOURCE_ID_TRANSITION` no figura en workflows ni en
+    variables de GitHub (solo `RADARRISAS_WRITE_ENABLED`).
+- Las 6 funciones nuevas siguen excluidas: entrarán por el flujo normal de
+  candidatas cuando se autorice. La transición no se activa en ningún ciclo.
+
+Antecedentes de la preparación:
 - Simulación de solo lectura contra staging:
   - las 101 candidatas heredadas dan 99 correspondencias inequívocas
     (clave exacta y URL, fecha y hora) y 2 ambiguas (Chiqui Aguayo);
