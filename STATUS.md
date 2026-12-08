@@ -198,7 +198,7 @@ históricas, eliminar, escribir en producción ni cambios remotos de D5.
     - confirmadas: 26 (Club San Miguel 11, Palermo 10, Ticketealo 5);
     - inferidas reales: 0;
     - sin evidencia verificada: 196, entre ellas las 100 de Comedy Pass,
-      las 13 de PuntoTicket y 9 de las 14 de Ticketplus.
+      las 13 de PuntoTicket y las 9 reales de Ticketplus.
   - **Motivos de revisión principales:** identidad de la función o
     editorial (217), sin fuente competente verificada (196) y año no
     admisible sin evidencia (196). Son la misma causa: sin
