@@ -24,9 +24,13 @@ export const SCHEDULE_TITLE = 'schedule';
 // Ciclos conocidos por workflow. `fullCron`: el cron que cubre el ciclo
 // completo; `upcomingCron`: el de próximas 36 h (solo comercial).
 export const WORKFLOWS = {
-  'discover-events.yml': { cycles: { discovery: { upcomingHours: null } }, crons: { '17 12 * * *': 'discovery' } },
+  // `coverMinutes`: ventana en la que una ejecución externa correcta (o en
+  // curso) cubre el cron de GitHub del mismo ciclo cuando el programador
+  // externo es el principal. El descubrimiento externo (11:17Z) precede en 1 h
+  // al cron (12:17Z), que GitHub puede retrasar varias horas: 20 h.
+  'discover-events.yml': { cycles: { discovery: { upcomingHours: null, coverMinutes: 1200 } }, crons: { '17 12 * * *': 'discovery' } },
   'verify-commercial.yml': {
-    cycles: { commercial: { upcomingHours: '0' }, commercial_upcoming: { upcomingHours: '36' } },
+    cycles: { commercial: { upcomingHours: '0', coverMinutes: 90 }, commercial_upcoming: { upcomingHours: '36', coverMinutes: 50 } },
     crons: { '41 */3 * * *': 'commercial', '13 * * * *': 'commercial_upcoming' },
   },
   // Ensayo dirigido a staging (solo despacho, sin cron).
@@ -126,7 +130,7 @@ export function decideRun(ctx) {
         && run.event === 'workflow_dispatch'
         && cycleOfRun(run, ctx.workflow) === cycle
         && titleOf(run).startsWith(`${EXTERNAL_TITLE} `)
-        && Date.parse(run.created_at) >= ctx.nowMs - 90 * 60_000
+        && Date.parse(run.created_at) >= ctx.nowMs - (spec.cycles[cycle]?.coverMinutes ?? 90) * 60_000
         && (run.status !== 'completed' || run.conclusion === 'success'));
       if (covering) return { proceed: false, reason: 'covered_by_external', upcomingHours: '0', coveringRunId: covering.id };
     }

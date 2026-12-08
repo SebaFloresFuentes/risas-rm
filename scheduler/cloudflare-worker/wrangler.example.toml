@@ -1,4 +1,5 @@
-# PROTOTIPO: no desplegado. Copiar a wrangler.toml solo tras autorización.
+# Desplegado sin Cron Triggers (2026-12-07). Activar [triggers] solo tras autorización.
+# Pausa de emergencia sin redeploy de código: variable SCHEDULER_PAUSED=true.
 # Los secretos se cargan con `wrangler secret put` (nunca en este archivo):
 #   GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY,
 #   HEALTHCHECKS_DISPATCHER_URL

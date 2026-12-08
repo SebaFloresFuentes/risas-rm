@@ -257,3 +257,66 @@ detectan los checks de Healthchecks por ausencia de pings.
    radarrisas-scheduler → Private keys*: generar otra, cargarla
    (`wrangler secret put GITHUB_APP_PRIVATE_KEY` desde el Llavero) y borrar la
    antigua. Reanudar con *Unsuspend*.
+
+## 13. Escritura productiva del programador externo (preparada el 2026-12-08, sin commit ni activación)
+
+**Objetivo:** resolver F6. Con esto, las escrituras productivas dejan de
+depender solo del cron de GitHub.
+
+### Diseño
+
+- **Interruptor:** variable del repositorio
+  `RADARRISAS_EXTERNAL_WRITE_ENABLED`, ausente por defecto.
+  - La GitHub App no puede cambiarla: solo tiene `actions: write`, sin
+    permiso `variables`.
+  - **Ausente o distinta de `true`:** el comportamiento es el actual. El
+    bot solo ensaya y el cron de GitHub escribe y nunca se omite.
+  - **`true`:** el despacho del bot escribe y el cron de GitHub pasa a ser
+    respaldo.
+  - La escritura exige además `RADARRISAS_WRITE_ENABLED=true`, que sigue
+    siendo el interruptor general.
+
+| Requisito | Cómo se cumple |
+|---|---|
+| Identidad exclusiva de la App | La escritura externa exige `github.actor_id == 366163256` y `triggering_actor == actor`. El bot no puede pedir `write_enabled`: el modo lo deciden las variables |
+| Actor y origen | `trigger=external_schedule` solo vale para el bot. Un humano no puede usarlo ni enviar `slot`. Solo `main` |
+| Reejecuciones | Las externas solo en el primer intento. Nadie, tampoco el propietario, puede relanzar una externa con escritura: se hace un despacho manual nuevo |
+| Coordinación persistente | Historial de ejecuciones de GitHub con títulos verificables (`schedule <cron>` y `external_schedule <ciclo>@<franja>`). Un título solo cuenta si GitHub confirma el evento y el actor |
+| Duplicados | El Worker omite un ciclo si ya hubo una ejecución en su intervalo mínimo. Las franjas repetidas se descartan con un desempate determinista. Con el programador como principal, el cron se omite si una externa correcta o en curso cubre el ciclo: descubrimiento 20 h, comercial completa 90 min, próximas 36 h 50 min. Con la escritura externa activa, las externas comparten el grupo de concurrencia con el cron y nunca corren a la vez |
+| Recuperación de omitidos | Si el Worker falla o la externa termina mal, el cron de GitHub ejecuta el ciclo: falla abierto. Si no hubo una comercial completa en 210 min, el ciclo horario pasa a completo |
+| Monitorización independiente | Healthchecks `radarrisas-scheduler` (Worker: `/start`, éxito, `/fail`, pausa) y los checks productivos de cada workflow (`HEALTHCHECKS_*_PING_URL`), que avisan si falta un ciclo, lo ejecute quien lo ejecute |
+| Interruptor de emergencia | Ver la escala siguiente |
+| Planes gratuitos | Cloudflare Workers Free: 3 de 5 Cron Triggers, unas 33 invocaciones al día. GitHub Actions: repositorio público, minutos sin costo. Healthchecks: checks existentes. Sin servicios nuevos |
+
+**Escala de parada, de menor a mayor alcance:**
+
+1. `RADARRISAS_EXTERNAL_WRITE_ENABLED=false`, variable del repositorio. Es
+   inmediata: el bot vuelve a ensayar y el cron vuelve a ser principal.
+2. `SCHEDULER_PAUSED=true`, variable del Worker en Cloudflare. El Worker
+   deja de despachar y lo comunica a Healthchecks.
+3. `RADARRISAS_WRITE_ENABLED=false`. Detiene toda escritura de los
+   workflows, sea cual sea su origen.
+4. Suspender la instalación de la App (§ 12).
+
+### Activación propuesta (cada paso con autorización expresa)
+
+1. Revisar este cambio y hacer el commit en `feat/external-scheduler`.
+   Después, push y merge del PR #7.
+2. Activar los Cron Triggers del Worker, sin la variable del repositorio.
+   Durante 24–48 h el bot solo ensaya, mientras el cron sigue escribiendo.
+   - Comprobar puntualidad, franjas, ausencia de duplicados y
+     Healthchecks.
+   - Mientras tanto se duplican las consultas a las fuentes: unas 33
+     ejecuciones de ensayo al día, sin escrituras.
+3. Crear `RADARRISAS_EXTERNAL_WRITE_ENABLED=true`. Verificar los primeros
+   ciclos con escritura:
+   - el cron cubierto se omite con `covered_by_external`;
+   - los checks productivos reciben su ping;
+   - los datos no cambian fuera de lo esperado.
+4. Si algo falla, aplicar la escala de parada. El cron vuelve a ser el
+   principal sin desplegar nada.
+
+**Validación local [C, 2026-12-08]:** `npm test` 72/72, que incluye la
+tabla de 32 casos de identidad, reejecuciones e interruptores, la
+cobertura por ciclo y la pausa del Worker. actionlint sin avisos y lint
+correctos.

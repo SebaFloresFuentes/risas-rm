@@ -1,11 +1,13 @@
 // Programador externo de RadarRisas. Desplegado en Cloudflare SIN Cron Triggers
-// (2026-12-07); primera integración solo de ensayo (sin escritura).
+// (2026-12-07). Escribe en producción solo si el repositorio tiene
+// vars.RADARRISAS_EXTERNAL_WRITE_ENABLED=true (y RADARRISAS_WRITE_ENABLED=true);
+// si no, sus despachos son ensayos. Pausa inmediata: SCHEDULER_PAUSED=true.
 //
 // Un Cloudflare Worker con Cron Triggers despacha los workflows productivos de
 // GitHub Actions mediante una GitHub App propia, instalada solo en risas-rm con
 // el permiso mínimo «Actions: read and write». GitHub Actions sigue siendo el
 // motor de ejecución: el Worker no lee secretos de Supabase, no decide el modo
-// de escritura (lo decide el workflow con vars.RADARRISAS_WRITE_ENABLED) y
+// de escritura (lo decide el workflow con las variables del repositorio) y
 // nunca reintenta un workflow fallido.
 //
 // Variables del Worker (secretos de Cloudflare, nunca en el repositorio):
@@ -145,6 +147,13 @@ export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(
   if (!cycle) throw new Error(`Cron no reconocido: ${cron}`);
   if (cycle.skipUtcHourMultipleOf && new Date(nowMs).getUTCHours() % cycle.skipUtcHourMultipleOf === 0) {
     return { cycle: cycle.name, status: 'skipped_covered_by_full_cycle' };
+  }
+  // Interruptor de emergencia del Worker (variable de Cloudflare): no despacha
+  // nada y lo deja dicho en Healthchecks. El cron de GitHub sigue de respaldo.
+  if (env.SCHEDULER_PAUSED === 'true') {
+    const outcome = { cycle: cycle.name, status: 'paused' };
+    await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '', JSON.stringify(outcome));
+    return outcome;
   }
   await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '/start');
   try {
