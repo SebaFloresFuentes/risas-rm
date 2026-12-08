@@ -299,8 +299,8 @@ históricas, eliminar, escribir en producción ni cambios remotos de D5.
       nueva;
     - pendientes: 222 más 10 sintéticas excluidas, igual a 204 + 28 nuevas.
 - **Período de 7 días: inicio efectivo 2026-12-08 00:55:59Z; fin
-  2026-12-15 00:56Z.** Despachos de los días 1–7: del 08-12 al 14-12, uno
-  diario (propietario).
+  2026-12-15 00:56Z.** El día 0 cuenta como el primero; quedan 6 despachos
+  diarios del propietario, del 09-12 al 14-12, cada uno desde las 00:56Z.
 - **Informe del día 0** (HYBRID y EXTENDED coinciden en todo):
   - **Candidatas reales evaluadas: 207.**
     - Habrían publicado: 4. Club San Miguel 2 (08-12 19:30, 12-12 22:00) y
