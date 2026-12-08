@@ -12,6 +12,50 @@ apagado y sin fuentes.
 | Lote de verificación independiente | `scripts/verify-independent-batch-staging.mjs`, `scripts/lib/independent-batch.mjs` | 12 pruebas; sin ejecutar en remoto |
 | Job `shadow-verify` y entrada `shadow_mode` | `.github/workflows/staging-discover-events.yml` | Sin push; requiere autorización |
 | Instantánea y diario de predicciones | `scripts/shadow-mode-report.mjs`, `~/RadarRisas-backups/staging/shadow/shadow-day.sh` | Ensayado (194 pendientes, 0 publicables) |
+| Ingesta real de candidatas pendientes | paso «Ingestar candidatas reales pendientes (modo sombra)» del mismo workflow | Sin push; requiere autorización |
+| Métricas diarias, motivos por fuente y muestra editorial | `shadow-mode-report.mjs daily` y `sample`; `compare` acepta veredictos | 6 pruebas |
+| Comedy Pass sin año | `verifyComedyPassListedPerformance` (cartelera `/santiago/`) | 5 pruebas y lectura real |
+
+### Barreras durante el período [C]
+
+- Motor `MANUAL|false|{}`; `shadow-day.sh` se detiene si cambia o si aparece
+  cualquier decisión automática nueva respecto de la línea base del día 0.
+- Guardas B.3 de staging: rechazan insertar eventos y aprobar candidatas
+  fuera del inventario sintético. **Ninguna ficha real puede publicarse en
+  staging**, ni automática ni manualmente.
+- El job de verificación nunca llama a RPC de publicación.
+
+### Ingesta real (nuevo)
+
+Con `shadow_mode` y `write_enabled`, despachado por el propietario y sin C.2,
+las funciones reales nuevas entran como candidatas **pendientes** por la
+misma vía idempotente de producción (`RADARRISAS_CANDIDATES_ONLY=true`,
+puertas de historial, revisión de identidad débil), antes de construir y
+asociar las observaciones. No aplica observaciones comerciales ni modifica
+eventos. Sin `shadow_mode` la ingesta sigue en simulación, como hasta ahora.
+
+### Decisión editorial y comparación
+
+Como B.3 impide aprobar en staging, el editor decide la **muestra** del día
+(`sample.json`: todas las que algún modo publicaría y un reparto por fuente
+y clasificación; 30 por defecto, determinista) rellenando `decision`
+(`approved`, `rejected`, `duplicate` o `pending`) sin ver las predicciones,
+con el mismo criterio que aplicaría en producción. Al día siguiente:
+`node scripts/shadow-mode-report.mjs compare <journal> <sample con decisiones>`
+da falsos positivos y negativos por modo y por fuente.
+
+### Comedy Pass sin año explícito (decisión del propietario, 2026-12-07)
+
+El verificador confirma existencia e identidad de la función anunciada; el
+año lo calcula la regla permanente. Exige, con lecturas propias: ficha con
+canónica y título únicos, un día/mes y una hora, descripción sin
+contradicciones, contexto de comedia, recinto en el título, geografía por
+catálogo o comuna explícita (Santiago solo es la ciudad), presencia de la
+ficha con el mismo título en la cartelera `/santiago/` y que no sea una
+página histórica (fecha de publicación coherente). No exige año, segunda
+ticketera, día de la semana, horizonte, precio ni disponibilidad. Cada
+verificación hace 2 solicitudes (ficha y cartelera) dentro de los límites
+por fuente.
 
 ### Lote de verificación
 
@@ -65,6 +109,17 @@ apagado y sin fuentes.
   registra enlaces o evidencias del año. Rechaza el modo sintético y
   cualquier credencial que no sea del verificador.
 
+## Autorización solicitada para empezar (texto propuesto)
+
+> Autorizo, solo para staging (`stckxqupsgcaifpwpshv`) y durante 7 días: (1) el
+> push de `codex/fase2-p0` con el lote, el job `shadow-verify`, la ingesta de
+> candidatas pendientes y sus pruebas; (2) despachos manuales de
+> `staging-discover-events.yml` con `write_enabled=true` y `shadow_mode=true`,
+> que registran candidatas pendientes reales, observaciones, asociaciones,
+> reclamaciones y verificaciones independientes en staging. La publicación
+> sigue bloqueada: motor MANUAL, apagado y sin fuentes; guardas B.3 activas;
+> sin cambios en producción ni en Cloudflare.
+
 ## Preparación (cada paso con autorización expresa)
 
 1. **Push** de `codex/fase2-p0` con el lote, el job y sus pruebas.
@@ -90,11 +145,14 @@ apagado y sin fuentes.
    autorice escribir en staging; hoy el bot solo ensaya.
 2. **Conservar** `summary.json` del lote (`gh run download`) en
    `~/RadarRisas-backups/staging/shadow/<fecha>/`.
-3. **Instantánea y diario:** `bash ~/RadarRisas-backups/staging/shadow/shadow-day.sh`.
-   Comprueba el motor y deja `journal.json` con lo que HYBRID y EXTENDED
-   habrían decidido.
-4. **Decisión editorial normal** de las candidatas pendientes, en el panel y
-   sin mirar las predicciones.
+3. **Instantánea, diario y métricas:**
+   `bash ~/RadarRisas-backups/staging/shadow/shadow-day.sh <summary.json>`.
+   Comprueba el motor y la línea base de decisiones, y deja `journal.json`
+   (HYBRID y EXTENDED), `daily.json` (elegibles, revisión, bloqueo, motivos
+   por fuente y por estado de la fecha, resultados y errores del lote),
+   `sample.json` y la comparación con el día anterior.
+4. **Decisión editorial** de la muestra (`decision` en `sample.json`), sin
+   mirar las predicciones.
 5. **Al día siguiente:**
    `node scripts/shadow-mode-report.mjs compare <diario de ayer> <instantánea de hoy>`.
 

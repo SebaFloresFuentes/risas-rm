@@ -189,6 +189,21 @@ jobs:
           SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
         run: npm run automation:apply-sync
 
+      # Modo sombra: las funciones reales nuevas entran como candidatas
+      # PENDIENTES por la misma vía idempotente de producción (puertas de
+      # historial incluidas), sin observaciones comerciales ni cambios en
+      # eventos. Nunca publica: el motor sigue MANUAL y apagado.
+      - name: Ingestar candidatas reales pendientes (modo sombra)
+        if: steps.supabase.outputs.available == 'true' && env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
       - name: Construir observaciones con procedencia de la ejecución
         env:
           RADARRISAS_REQUIRE_PIPELINE_RUN: 'true'

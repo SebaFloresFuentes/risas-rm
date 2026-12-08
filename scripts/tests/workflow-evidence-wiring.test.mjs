@@ -138,3 +138,16 @@ test('modo sombra: lote de verificación sin publicación, solo del propietario 
   // La entrada existe y está apagada por defecto.
   assert.match(workflow, /shadow_mode:\n {8}description: "Modo sombra[^"]*"\n {8}required: false\n {8}type: boolean\n {8}default: false/);
 });
+
+test('modo sombra: la ingesta real de candidatas pendientes solo corre con shadow_mode, escritura del propietario y sin C.2', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
+  const start = workflow.indexOf('      - name: Ingestar candidatas reales pendientes (modo sombra)');
+  assert.ok(start > 0);
+  const step = workflow.slice(start, workflow.indexOf('\n      - name:', start + 10));
+  assert.match(step, /if: steps\.supabase\.outputs\.available == 'true' && env\.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs\.shadow_mode && inputs\.write_enabled && !inputs\.c2_synthetic_run\n/);
+  assert.match(step, /RADARRISAS_CANDIDATES_ONLY: 'true'/);
+  assert.match(step, /run: npm run automation:apply-sync\n$/);
+  assert.doesNotMatch(step, /radarrisas_publish|SERVICE_ROLE|VERIFIER/i);
+  // Antes de construir y asociar observaciones de la ejecución.
+  assert.ok(start < workflow.indexOf('      - name: Construir observaciones con procedencia de la ejecución'));
+});

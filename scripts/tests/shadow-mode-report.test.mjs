@@ -50,3 +50,36 @@ test('entradas inválidas fallan cerrado', () => {
   assert.throws(() => predict({ rows: [] }));
   assert.throws(() => compare({ kind: 'otro' }, { rows: [] }));
 });
+
+test('métricas diarias por fuente, estado de fecha y lote; muestra editorial determinista', async () => {
+  const { daily, sample } = await import('../shadow-mode-report.mjs');
+  const j = predict({ ...snapshot, automatic: { decisions: 1, published: 1, engine: 'MANUAL|false|{}' } });
+  assert.equal(j.bySource.HYBRID['Palermo Teatro Bar'].evaluated, 3);
+  assert.ok(j.byDateStatus.EXTENDED.confirmed);
+  const batch = { kind: 'radarrisas-independent-batch-summary', runId: 'r', writeEnabled: true, coverage: { selected: 4, completed: 3, verified: 2, mismatch: 1, unavailable: 0, notCompleted: 1 }, statuses: { completed: 3, outcome_unknown: 1 }, skipped: { past: 2 }, bySource: {}, byDateStatus: {} };
+  const d = daily(j, batch);
+  assert.equal(d.verifier.errors, 2); assert.equal(d.verifier.outcomeUnknown, 1); assert.equal(d.modes.HYBRID.wouldPublish, 1);
+  assert.deepEqual(d.automatic, { decisions: 1, published: 1, engine: 'MANUAL|false|{}' });
+  assert.equal(daily(j).verifierMissing, true);
+  assert.throws(() => daily(j, { kind: 'otro' }));
+  const s1 = sample(j, 2), s2 = sample(j, 2);
+  assert.deepEqual(s1, s2); // determinista
+  assert.equal(s1.mandatoryWouldPublish, 1); // toda candidata que algún modo publicaría entra siempre
+  assert.ok(s1.candidates.some((c) => c.candidateId === 'a'));
+  assert.ok(!s1.candidates.some((c) => c.candidateId === 's')); // sintéticas fuera
+  assert.equal(sample(j, 50).size, 3);
+  const r = compare(j, { rows: [{ candidate: { id: 'a', review_status: 'rejected' } }, { candidate: { id: 'b', review_status: 'approved' } }] });
+  assert.deepEqual(r.modes.HYBRID.bySource['Palermo Teatro Bar'], { decided: 2, falsePositives: 1, falseNegatives: 1, agree: 0 });
+});
+
+test('la muestra con veredictos editoriales se compara sin aprobar en staging', async () => {
+  const { sample } = await import('../shadow-mode-report.mjs');
+  const j = predict(snapshot);
+  const s = sample(j, 3);
+  assert.ok(s.candidates.every((c) => c.decision === null && 'eventDate' in c));
+  s.candidates.find((c) => c.candidateId === 'a').decision = 'rejected';
+  const r = compare(j, s);
+  assert.equal(r.modes.HYBRID.falsePositiveCount, 1);
+  s.candidates[0].decision = 'publicar';
+  assert.throws(() => compare(j, s), /Decisión editorial inválida/);
+});
