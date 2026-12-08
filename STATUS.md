@@ -243,6 +243,23 @@ La Elvira no se publica manualmente, por decisión del propietario.
     - **Token de acceso `LEGACY` del CLI con acceso total a la cuenta, sin
       caducidad, usado hace un día.** Es el riesgo residual principal.
   - Nada revocado. El incidente sigue **abierto**.
+- **Credencial de PostgreSQL de producción (búsqueda del 2026-12-08)**
+  [C, sin mostrar valores]:
+  - **No existe en este equipo:**
+    - el Llavero no tiene ninguna entrada de base de datos de producción
+      (solo la de staging, las de automatización y el token de la CLI);
+    - `.env.local` contiene solo la URL y la clave pública;
+    - no hay `.pgpass` ni `pg_service.conf`;
+    - el `pooler-url` de la CLI no incluye contraseña;
+    - no hay gestores de contraseñas por CLI.
+  - **Respaldos anteriores (F4):** se hicieron con
+    `supabase db query --remote --read-only`, sin contraseña. Exportaban en
+    JSON las tablas de `public`; no es un volcado restaurable completo.
+  - **Volcado sin contraseña:** `supabase db dump --remote` exigiría el
+    permiso `database_write` (crea un rol temporal en producción).
+    Descartado sin autorización.
+  - El host del pooler de producción es
+    `aws-1-us-west-2.pooler.supabase.com` (no secreto).
 - **H. Seguimiento:**
   - Motor `MANUAL|false|{}` y guardas B.3 sin cambios.
   - **Versiones:** el remoto ejecuta `c769c19`. Los cambios D5 y del
