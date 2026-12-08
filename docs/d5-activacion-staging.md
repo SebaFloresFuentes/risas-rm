@@ -44,13 +44,84 @@ Pruebas: `d5-product-identity.test.mjs` (2), `source-product-id.test.mjs`
     imponen la verificación (cartelera `/santiago/` para fechas sin año) y
     el reparto del lote: 25 por ejecución y 10 por fuente.
 
+## Ensayo aislado sobre datos reales (2026-12-08, 02:55Z) [C]
+
+`scripts/dev/rehearse-d5-local.mjs`, en Docker sin red:
+
+- **Datos de entrada:**
+  - la copia de staging exportada el 2026-12-08 (después del día 0),
+    restaurada y comprobada por huella; la exportación se hizo antes de que
+    se restringiera el token de la CLI, y el ensayo no usa ninguna
+    credencial;
+  - las candidatas normalizadas reales de la ejecución del 2026-12-08 00:29Z.
+- **Plan:** mismo `transitionAction` que `plan-supabase-sync` con la
+  bandera. La aplicación reproduce la rama de origen de
+  `apply-supabase-sync`, con la misma puerta `classifySourceBeforeIngest`,
+  las mismas RPC, el rol `radarrisas_automation` y el principal real de la
+  copia.
+
+| Resultado | Comedy Pass | Ticketplus |
+|---|---|---|
+| Candidatas en el lote | 64 | 7 |
+| Sin ID válido (siguen como hoy, en revisión) | 6 | 0 |
+| Acciones D5 (clave e ID únicos) | 58 (22 incompletas) | 7 |
+| `existing_candidate`: reconoce la candidata heredada | 57 | 7 |
+| `identity_review_required` | 1 | 0 |
+| Candidatas nuevas o duplicadas | 0 | 0 |
+
+- **Vínculos de identidad:** 39 → 66. Hay 27 nuevos; el resto ya existía por
+  la transición del 2026-12-07.
+- **Datos intactos:**
+  - `event_candidates` y `events` con huella de fila completa idéntica;
+  - estados de las candidatas sin cambios (37 aprobadas, 3 rechazadas, 232
+    pendientes);
+  - ninguna histórica reactivada;
+  - motor `MANUAL|false|{}`; decisiones 29.
+- **Sin duplicados:**
+  - 0 IDs de origen vinculados a más de una candidata;
+  - los 4 grupos de pendientes con la misma función eran **previos y no
+    cambian**. Son 3 pares entre fuentes (Palermo/Comedy Pass y
+    Palermo/Ticketéalo) más 1 par sintético de QA, y esperan revisión
+    editorial.
+- **Conflicto histórico detectado:** Chiqui Aguayo, 17-12 19:30, Palermo
+  Teatro Bar.
+  - Es la misma función publicada por Palermo y por Comedy Pass.
+  - D5 no la vincula: queda en `identity_review_required`.
+  - En el pipeline real esto aparece como error «La RPC retuvo el
+    registro», sin escritura. Es esperado.
+- **Idempotencia:** la segunda aplicación no cambia ninguna tabla y devuelve
+  la misma candidata en cada caso.
+- **Reversión:** D5 solo añade filas a `event_candidate_identity_links`.
+  - La copia se descarta.
+  - La restauración desde la exportación reproduce el estado previo exacto
+    (probado con `prod-copy`).
+- **Candidatas que entrarían al verificador:** 64 con identidad de origen
+  confirmada (57 de Comedy Pass y 7 de Ticketplus), frente a 0 pares
+  verificables hoy.
+  - Límite: 25 por ejecución y 10 por fuente.
+  - Comedy Pass sin año explícito depende de la cartelera `/santiago/`.
+  - Estimación [I]: hasta 10 de Comedy Pass y 7 de Ticketplus por
+    ejecución.
+
+## Impacto en el modo sombra
+
+- La activación es un cambio material de entrada para Comedy Pass y
+  Ticketplus.
+- Se registran el commit y el `verifierVersion` del lote. Las métricas de
+  esas dos fuentes se separan en antes y después.
+- Esas dos fuentes necesitan **7 días propios de observación desde la
+  activación**, aunque el período general termine el 2026-12-15.
+- Las demás fuentes no cambian; sus resultados anteriores no se recalculan.
+- Se esperan más `would-publish` informativos de esas fuentes. Siguen siendo
+  simulación: el motor sigue `MANUAL`, apagado y sin fuentes.
+
 ## Procedimiento (cada paso con autorización expresa)
 
 1. **Respaldo y restauración comprobada.** El propietario ejecuta el
    respaldo `0700` de staging con `d5-scripts/common.sh` (huella de tablas,
    campos editoriales, funciones y ACL). Después se restaura en PostgreSQL
    sin red y se exige huella idéntica.
-2. **Ensayo aislado** (pendiente de escribir, sobre `rehearse-transition-local.sh`).
+2. **Ensayo aislado** (hecho el 2026-12-08 con `scripts/dev/rehearse-d5-local.mjs`; repetir sobre el respaldo del paso 1).
    Sobre la restauración:
    - **Primera aplicación.** Aplicar como `radarrisas_automation` las
      acciones v2 del plan generado con la bandera a partir de la cartelera
@@ -65,10 +136,13 @@ Pruebas: `d5-product-identity.test.mjs` (2), `source-product-id.test.mjs`
 3. **Reversión comprobada.** Restaurar el respaldo y comparar las huellas.
    La transición no tiene RPC de reversión: solo crea vínculos e
    identidades nuevas y no modifica candidatas.
-4. **Despacho de staging** con `source_id_transition=true` dentro del modo
+4. **Push de `codex/fase2-p0`** (autorización aparte). El remoto ejecuta
+   `c769c19`, que no tiene la entrada `source_id_transition` ni la
+   reconfirmación del verificador (`2ed3c3c`, solo local).
+5. **Despacho de staging** con `source_id_transition=true` dentro del modo
    sombra, registrando la versión exacta (commit y `verifierVersion`) para
    separar los resultados anteriores y posteriores.
-5. **Comparación de cobertura:** pares, seleccionados y verificados por
+6. **Comparación de cobertura:** pares, seleccionados y verificados por
    fuente, antes y después; ningún falso positivo de identidad.
 
 ## Hallazgos de las otras fuentes [C]

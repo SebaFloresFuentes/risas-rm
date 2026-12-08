@@ -161,12 +161,17 @@ export function postDataSql(cat) {
 function withContainer(fn) {
   const name = `radarrisas-prodcopy-${randomUUID().slice(0, 8)}`;
   docker(['run', '-d', '--rm', '--network', 'none', '--name', name, '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', '-e', 'TZ=UTC', '-e', 'PGTZ=UTC', 'postgres:17-alpine']);
+  const remove = () => { docker(['rm', '-f', name], undefined, true); };
+  let removeNow = true;
   try {
     for (let i = 0, ok = 0; ok < 3; i++) { if (i > 80) throw new Error('PostgreSQL no disponible'); ok = docker(['exec', name, 'pg_isready', '-U', 'postgres'], undefined, true).status === 0 ? ok + 1 : 0; spawnSync('sleep', ['0.5']); }
     const sql = (text) => docker(['exec', '-i', name, 'psql', '-U', 'postgres', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], `set timezone='UTC';\n${text}`).stdout.trim();
     const sqlTry = (text) => { const r = docker(['exec', '-i', name, 'psql', '-U', 'postgres', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], text, true); return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr.trim().slice(0, 800) }; };
-    return fn({ name, sql, sqlTry });
-  } finally { docker(['rm', '-f', name], undefined, true); }
+    const result = fn({ name, sql, sqlTry });
+    // Una función asíncrona conserva el contenedor hasta que termina.
+    if (result && typeof result.then === 'function') { removeNow = false; return result.finally(remove); }
+    return result;
+  } finally { if (removeNow) remove(); }
 }
 
 function loadData(sql, dir, cat) {
@@ -180,6 +185,22 @@ function loadData(sql, dir, cat) {
   }
   parts.push('set session_replication_role = origin;');
   sql(parts.join('\n'));
+}
+
+// Restaura una exportación verificada en un PostgreSQL sin red y entrega sql/sqlTry al llamador.
+export function withRestoredCopy(exportDir, fn) {
+  const sums = readFileSync(join(exportDir, 'SHA256SUMS'), 'utf8').trim().split('\n');
+  for (const line of sums) { const [h, f] = line.split(/\s+/); if (sha(readFileSync(join(exportDir, f), 'utf8')) !== h) throw new Error(`suma alterada: ${f}`); }
+  const cat = JSON.parse(readFileSync(join(exportDir, 'catalog.json'), 'utf8'));
+  return withContainer(({ sql, sqlTry }) => {
+    sql(schemaSql(cat));
+    sql('create schema if not exists supabase_migrations; create table if not exists supabase_migrations.schema_migrations(version text primary key, name text, statements text[]);');
+    loadData(sql, exportDir, cat);
+    const post = sqlTry(postDataSql(cat));
+    if (!post.ok) throw new Error(`restauración: ${post.err}`);
+    if (sql(DATA_FP_SQL) !== readFileSync(join(exportDir, 'data-fingerprint.json'), 'utf8')) throw new Error('la copia restaurada no coincide con la exportación');
+    return fn({ sql, sqlTry, cat });
+  });
 }
 
 const diffKeys = (a, b, key, val) => {
