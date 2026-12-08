@@ -181,3 +181,77 @@ test('C: ciclos distintos coincidiendo no se bloquean entre sí', () => {
   const d = decideRun({ workflow: 'verify-commercial.yml', event: 'workflow_dispatch', ...BOT, runAttempt: '1', runId: 801, nowMs: NOW, inputs: { trigger: 'external_schedule', slot: 'commercial_upcoming@2026-12-07T11:17Z', upcoming_hours: '36' }, runs });
   assert.equal(d.proceed, true);
 });
+
+// ---- Bloque 3: escenarios de concurrencia y recuperación explícitos --------
+
+test('C: Cloudflare y GitHub Cron a la vez: el cron (escritura) nunca se cancela y el externo no escribe', () => {
+  const slot = 'discovery@2026-12-07T12:17Z';
+  const at = Date.parse('2026-12-07T12:17:30Z');
+  const external = botRun(901, slot, { created_at: new Date(at).toISOString() });
+  const cron = cronRun(902, '17 12 * * *', { status: 'queued', conclusion: null, created_at: new Date(at).toISOString() });
+  const runs = [external, cron];
+  const cronDecision = decideRun({ workflow: 'discover-events.yml', event: 'schedule', schedule: '17 12 * * *', ...OWNER, runAttempt: '1', runId: 902, nowMs: at, runs });
+  assert.deepEqual([cronDecision.proceed, cronDecision.reason], [true, 'backup_needed'], 'en la primera integración el cron siempre corre');
+  const extDecision = decideRun({ workflow: 'discover-events.yml', event: 'workflow_dispatch', ...BOT, runAttempt: '1', runId: 901, nowMs: at, inputs: { trigger: 'external_schedule', slot, write_enabled: false }, runs });
+  assert.equal(extDecision.proceed, true, 'el externo de solo lectura corre en su propio grupo');
+  const log = simulate([{ id: 902, at: 0, write: true }, { id: 901, at: 0, write: false }]);
+  assert.equal(log.filter((r) => r.outcome === 'cancelled').length, 0);
+});
+
+test('C: cinco llegadas al grupo con escritura: GitHub conserva una en curso y una pendiente; las intermedias se pierden y se ven en el historial', () => {
+  const log = simulate([1, 2, 3, 4, 5].map((id) => ({ id, at: id - 1, write: true })), 30);
+  assert.deepEqual(log.filter((r) => r.outcome === 'cancelled').map((r) => r.id), [2, 3, 4]);
+  assert.deepEqual(log.filter((r) => r.outcome === 'completed').map((r) => r.id), [1, 5]);
+  // Las canceladas quedan con conclusión «cancelled»: no cuentan como
+  // cobertura ni bloquean la franja de un despacho posterior.
+  const slot = 'discovery@2026-12-07T11:17Z';
+  const cancelled = [500, 501, 502].map((id) => botRun(id, slot, { status: 'completed', conclusion: 'cancelled' }));
+  assert.equal(ext({ runId: 503, runs: [...cancelled, botRun(503, slot)] }).proceed, true);
+});
+
+test('C: una franja repetida tras completarse no vuelve a ejecutarse; tras 20 min se rechaza por antigua', () => {
+  const slot = 'discovery@2026-12-07T11:17Z';
+  const done = botRun(500, slot, { status: 'completed', conclusion: 'success' });
+  assert.equal(ext({ runId: 600, runs: [done, botRun(600, slot)] }).reason, 'duplicate_slot');
+  const late = ext({ runId: 600, nowMs: Date.parse('2026-12-07T11:38:00Z'), runs: [done] });
+  assert.equal(late.reason, 'stale_slot');
+});
+
+test('C: fallo de una ejecución y recuperación en la franja siguiente, sin relanzar el fallo', () => {
+  const failed = botRun(500, 'discovery@2026-12-07T11:17Z', { status: 'completed', conclusion: 'failure' });
+  // El mismo slot no se repite (un fallo se investiga, no se reintenta a ciegas).
+  assert.equal(ext({ runId: 501, runs: [failed, botRun(501, 'discovery@2026-12-07T11:17Z')] }).reason, 'duplicate_slot');
+  // La franja siguiente es un ciclo nuevo y continúa.
+  const next = ext({ runId: 502, nowMs: Date.parse('2026-12-07T12:18:00Z'), inputs: { trigger: 'external_schedule', slot: 'discovery@2026-12-07T12:17Z' }, runs: [failed] });
+  assert.equal(next.proceed, true);
+  // Si la coordinación misma no puede leer el historial, el externo falla cerrado
+  // y el cron (respaldo) sigue corriendo: el ciclo no se pierde.
+  assert.equal(ext({ runs: null }).reason, 'no_evidence_fail_closed');
+  assert.equal(decideRun({ workflow: 'discover-events.yml', event: 'schedule', schedule: '17 12 * * *', ...OWNER, runAttempt: '1', runId: 9, nowMs: NOW, runs: null }).proceed, true);
+});
+
+test('C: una ejecución larga que atraviesa varias franjas no bloquea las siguientes ni las duplica', () => {
+  // Comercial horario de 90 min: la franja de las 12:13 llega con la de 11:13 en curso.
+  const long = botRun(700, 'commercial_upcoming@2026-12-07T11:13Z', { status: 'in_progress', created_at: '2026-12-07T11:13:10Z' });
+  const at = Date.parse('2026-12-07T12:13:30Z');
+  const full = cronRun(1, '41 */3 * * *', { created_at: '2026-12-07T09:41:00Z' });
+  const d = decideRun({ workflow: 'verify-commercial.yml', event: 'workflow_dispatch', ...BOT, runAttempt: '1', runId: 701, nowMs: at, inputs: { trigger: 'external_schedule', slot: 'commercial_upcoming@2026-12-07T12:13Z', upcoming_hours: '36' }, runs: [long, full] });
+  assert.deepEqual([d.proceed, d.reason], [true, 'external_dispatch']);
+  // En el grupo con escritura (cron), una ejecución larga deja como mucho una
+  // pendiente; con tres llegadas mientras corre, se pierde la intermedia.
+  const log = simulate([{ id: 1, at: 0, write: true }, { id: 2, at: 60, write: true }, { id: 3, at: 70, write: true }], 90);
+  assert.deepEqual(log.filter((r) => r.outcome === 'cancelled').map((r) => r.id), [2]);
+});
+
+test('C: las reejecuciones solicitadas por el bot nunca continúan ni escriben', () => {
+  // De su propio despacho externo.
+  assert.equal(ext({ runAttempt: '2' }).reason, 'external_rerun');
+  // De una ejecución programada (escribiría igual que el cron).
+  const rerunCron = decideRun({ workflow: 'discover-events.yml', event: 'schedule', schedule: '17 12 * * *', actorId: '49701603', actor: 'SebaFloresFuentes', triggeringActor: 'radarrisas-scheduler[bot]', runAttempt: '2', runId: 10, nowMs: NOW, runs: [] });
+  assert.equal(rerunCron.reason, 'rerun_by_other_actor');
+  // De un despacho manual del propietario.
+  const rerunManual = decideRun({ workflow: 'discover-events.yml', event: 'workflow_dispatch', actorId: '49701603', actor: 'SebaFloresFuentes', triggeringActor: 'radarrisas-scheduler[bot]', runAttempt: '2', runId: 11, nowMs: NOW, inputs: { trigger: 'manual', write_enabled: true }, runs: [] });
+  assert.equal(rerunManual.proceed, false);
+  // Una reejecución no cuenta como ciclo fiable para deduplicar.
+  assert.equal(isTrustedRun(botRun(3, 'discovery@2026-12-07T11:17Z', { run_attempt: 2 })), false);
+});
