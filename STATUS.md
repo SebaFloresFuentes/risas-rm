@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-08, 01:05Z (modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-08, 02:00Z (bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -134,6 +134,124 @@ por las fuentes con ID verificado)**
 
 **Excepciones de revisión manual vigentes:** Paloma Salas y Luis Slimming.
 La Elvira no se publica manualmente, por decisión del propietario.
+
+## Bloque A–H posterior al día 0 (2026-12-08) [C salvo indicación]
+
+- **A. Métricas del modo sombra, metodología v2** (`v2-origin-2026-12-08`,
+  `scripts/shadow-mode-report.mjs`):
+  - **Clasificación por origen:**
+    - `real`: una de las seis fuentes, sin marcas de prueba;
+    - `synthetic`: fixture sintética o ficha «STAGING QA» / «NO TRANSFERIR»;
+    - `indeterminate`: sin fuente o con otra fuente.
+  - **Denominadores:** las métricas cuentan solo reales y declaran sus
+    denominadores. `reconcile` exige que las clases y cada desglose (por
+    fuente y por estado de la fecha) sumen el total.
+  - **Día 0 sin alterar:** sus archivos v1 quedan intactos (sha256
+    comprobado). La vista v2 está aparte, en
+    `~/RadarRisas-backups/staging/shadow/20261207-215545/v2-reclassified/`:
+    207 reales + 21 sintéticas o de QA + 4 indeterminadas = 232, y
+    reproduce las cifras reales del informe del día 0.
+  - Desde el día 1, `shadow-day.sh` usa la v2, porque ejecuta el script
+    local.
+- **C. Muestra editorial:**
+  - **Problema:** la muestra original tiene 7 fichas no reales (4 de QA y 3
+    sin fuente). No se modifica.
+  - **Suplemento:** `sample-supplement.json` añade 7 candidatas reales
+    deterministas.
+  - **Revisor:** `scripts/build-sample-review.mjs` genera
+    `v2-reclassified/revisor-muestra.html`.
+    - Un archivo local con CSP `default-src 'none'`, sin red, sin
+      predicciones ni contexto del motor.
+    - 37 fichas, 30 reales decidibles; las no reales aparecen excluidas.
+    - Exporta un JSON con el formato de `sample.json`:
+      `publicable→approved`, `revisión→pending`, `bloqueada→rejected` y
+      `duplicada→duplicate`, más las observaciones.
+    - Probado en navegador; se corrigió la cabecera que tapaba los botones
+      en pantallas estrechas.
+- **D. PR [SebaFloresFuentes/risas-rm#7](https://github.com/SebaFloresFuentes/risas-rm/pull/7)**
+  (`feat/external-scheduler` → `main`), abierto sin merge.
+  - **Revisión del diff:**
+    - solo contiene el programador;
+    - sin credenciales;
+    - cron intactos;
+    - guardas del PR #6 conservadas y ampliadas (`external_schedule`
+      nunca escribe);
+    - ningún workflow se dispara por push o PR.
+  - **Riesgos documentados:** reejecuciones y ciclos perdidos.
+  - **Cloudflare:** sin Cron Triggers.
+- **E. Ensayo de la consolidada sobre una copia de producción**
+  (`~/RadarRisas-backups/production/consolidation-rehearsal-scripts/`,
+  `rehearsal-scripts.sha256`).
+  - **Conexión remota:**
+    - solo lectura forzada (`default_transaction_read_only=on`,
+      comprobada antes de leer);
+    - `verify-full` con la huella de la CA comprobada;
+    - solo `pg_dump` y una huella en transacción de solo lectura.
+  - **Respaldos:** fuera de Git, `umask 077` y directorios `0700`.
+  - **Coherencia:** huella antes y después del volcado; si difieren,
+    producción escribió durante el volcado y se descarta.
+  - **Huella editorial:** robusta ante columnas ausentes; validada sin red
+    sobre el respaldo de staging.
+  - **Ensayo:** restauración y consolidada solo en PostgreSQL sin red. Exige
+    motor `MANUAL|false|{}`, 013 vigente, `anon` sin publicar y campos
+    editoriales idénticos, y prueba la recuperación por restauración.
+  - **Volcado:** pendiente de autorización.
+  - **Llavero:** entrada nueva con servicio
+    `radarrisas-production-db-password`, creada por el propietario. Ver
+    «Autorizaciones pendientes».
+- **F. Etapa E.** Rama local `feat/e-production-promotion`, commit
+  `4abeac6`, sin push.
+  - **Dependencias:** 003 y 004 solo dependen de la base productiva.
+  - **Solapamiento:** la consolidada las incluía literalmente.
+  - **Ajuste del generador:** ahora excluye por nombre las migraciones ya
+    aplicadas. La consolidada vigente no cambia (`--check`, paridad
+    idéntica). La variante «E primero» tiene 37 migraciones literales y
+    paridad idéntica.
+  - **Conclusión:** E es promovible de forma independiente. Después hay
+    que actualizar `production-migrations.json` y regenerar la
+    consolidada.
+- **B. D5** (`docs/d5-activacion-staging.md`). Local, apagada por defecto y
+  sin activar en remoto.
+  - **Workflow:** entrada `source_id_transition`, solo para el propietario
+    en modo sombra.
+  - **Identidad:** ID de producto como `source_record_id` solo con la
+    bandera.
+  - **Verificador:** reconfirma de forma independiente el ID en la ficha
+    descargada.
+  - **Evidencia real:** Comedy Pass tiene ID en 90 de 99 fichas y
+    Ticketplus en 9 de 9, sin IDs compartidos.
+  - **Ensayo aislado:** pendiente; procedimiento descrito en el documento.
+  - **Ticketéalo:** los «no únicos» del día 0 son fichas con un solo
+    `Event` sin `url` ni `canonical`. El ID viene del calendario, así que
+    la corrección pasa por verificar contra `/calendario`. No implementada.
+  - **PuntoTicket:** sin ID por función verificable; sigue en revisión.
+- **G. OAuth** (Chrome del propietario, solo lectura):
+  - **GitHub:**
+    - Aplicaciones OAuth autorizadas: GitHub CLI, GitHub iOS, Supabase y
+      VS Code.
+    - **La autorización de Supabase solo tiene el alcance `user:email`:**
+      un token expuesto de esa aplicación no da acceso a repositorios.
+    - Apps instaladas: RadarRisas Scheduler y Vercel.
+    - Registro de seguridad: eventos del propietario desde IP chilenas.
+    - Sesiones web: todas en Chile. Una activa desde una IP de Santiago
+      distinta de la habitual (07-12) **que el propietario debe
+      reconocer**.
+  - **Supabase:**
+    - La auditoría de organización no está disponible en el plan actual.
+    - La auditoría de la cuenta no muestra registros.
+    - Apps autorizadas en la organización: solo Claude.
+    - **Token de acceso `LEGACY` del CLI con acceso total a la cuenta, sin
+      caducidad, usado hace un día.** Es el riesgo residual principal.
+  - Nada revocado. El incidente sigue **abierto**.
+- **H. Seguimiento:**
+  - Motor `MANUAL|false|{}` y guardas B.3 sin cambios.
+  - **Versiones:** el remoto ejecuta `c769c19`. Los cambios D5 y del
+    verificador están solo en local (`2ed3c3c`). Si se suben durante el
+    período, se registrarán su commit y el `verifierVersion` del lote, y
+    los resultados se separarán en antes y después.
+  - **Ampliación del período:** activar D5 sería un cambio material para
+    Comedy Pass y Ticketplus. Esas dos fuentes necesitarían 7 días propios
+    de observación desde la activación; el resto no.
 
 ## Modo sombra de 7 días: día 0 (2026-12-08) [C salvo indicación]
 
