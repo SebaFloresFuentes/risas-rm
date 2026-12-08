@@ -51,4 +51,5 @@ if (!dryRun) {
     yearEvidence=linked.status;
   }
 }
-console.log(JSON.stringify({observationId,verificationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence}));
+// Solo datos públicos de la fuente: alimentan la evidencia individual del lote.
+console.log(JSON.stringify({observationId,verificationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence,checkedAt:payload.checked_at,fetchedUrl:payload.fetched_url,attributes:payload.attributes}));

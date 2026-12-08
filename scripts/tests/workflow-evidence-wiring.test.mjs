@@ -52,7 +52,10 @@ test('workflow sintético usa pruebas aisladas sin secretos ni disparadores auto
 
 test('etapas de escritura y verificación están conectadas pero bloqueadas en remoto', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /RADARRISAS_C2_REMOTE_WRITES_BLOCKED: 'true'/);
+  // Bloqueado por defecto; solo el modo sombra del propietario lo levanta.
+  const block = workflow.match(/^ {6}RADARRISAS_C2_REMOTE_WRITES_BLOCKED: (.+)$/m)?.[1];
+  assert.equal(block, "${{ (inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor) && 'false' || 'true' }}");
+  assert.equal((workflow.match(/RADARRISAS_C2_REMOTE_WRITES_BLOCKED:/g) ?? []).length, 1);
   for (const name of ['Registrar observaciones persistentes (bloqueado)', 'Asociar observaciones persistidas (bloqueado)']) {
     const start = workflow.indexOf(`- name: ${name}`);
     assert.ok(start >= 0);
@@ -118,4 +121,20 @@ test('los workflows productivos nunca activan el modo sintético C.2', () => {
     const workflow = readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
     assert.doesNotMatch(workflow, /RADARRISAS_C2_SYNTHETIC_ONLY|c2_synthetic_run|stckxqupsgcaifpwpshv/, name);
   }
+});
+
+test('modo sombra: lote de verificación sin publicación, solo del propietario y con su propio artefacto', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
+  const start = workflow.indexOf('\n  shadow-verify:');
+  assert.ok(start > 0);
+  const job = workflow.slice(start);
+  assert.equal(workflow.indexOf('\n  ', start + 3) === -1 || !/\n  [a-z-]+:\n/.test(job.slice(3)), true, 'shadow-verify es el último job');
+  assert.match(job, /needs: discover/);
+  assert.match(job, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/codex\/fase2-p0' && inputs\.shadow_mode && inputs\.write_enabled && !inputs\.c2_synthetic_run && inputs\.trigger != 'external_schedule' && github\.actor_id == '49701603' && github\.triggering_actor == github\.actor$/m);
+  assert.match(job, /environment: staging-verifier/);
+  assert.match(job, /verify-independent-batch-staging\.mjs/);
+  assert.match(job, /risas-rm-shadow-verifier-\$\{\{ github\.run_number \}\}-\$\{\{ github\.run_attempt \}\}/);
+  assert.doesNotMatch(job, /publish|STAGING_SUPABASE_AUTOMATION|SERVICE_ROLE|RADARRISAS_C2_SYNTHETIC_ONLY: 'true'/);
+  // La entrada existe y está apagada por defecto.
+  assert.match(workflow, /shadow_mode:\n {8}description: "Modo sombra[^"]*"\n {8}required: false\n {8}type: boolean\n {8}default: false/);
 });

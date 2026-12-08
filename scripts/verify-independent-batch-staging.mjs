@@ -1,31 +1,102 @@
+// Verificador independiente por lotes para STAGING (modo sombra).
+//
+//   RADARRISAS_PIPELINE_RUN_ID=<uuid> node scripts/verify-independent-batch-staging.mjs
+//
+// Entrada: los artefactos de UNA ejecución de descubrimiento en data/
+// (observaciones, observaciones persistidas y asociación con candidatas).
+// Salida: data/independent-batch/<runId>/ con la evidencia individual de cada
+// función (<observationId>.json) y summary.json con cobertura y motivos.
+//
+// - Simulación por defecto. Con RADARRISAS_VERIFIER_WRITE_ENABLED=true registra
+//   verificaciones en staging (nunca publica: no llama a ningún RPC de
+//   publicación). Requiere la identidad exclusiva del verificador.
+// - Un solo lote a la vez (lock del núcleo que sobrevive a SIGKILL).
+// - Cada par se reclama en la base antes de la solicitud; una intención sin
+//   resultado solo se reconcilia en modo lectura y nunca se reenvía.
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, rename, open, unlink } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
+import { c2SyntheticMode } from './lib/c2-synthetic.mjs';
+import { UUID, batchMetrics, batchOptions, buildPairs, reconcilePending, runBatch, selectBatch } from './lib/independent-batch.mjs';
 
-const ids=process.argv.slice(2), max=Number(process.env.RADARRISAS_VERIFIER_BATCH_SIZE ?? 20);
-if (!Number.isInteger(max) || max<1 || max>20 || !ids.length || ids.length>max || ids.some(id=>!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) || new Set(ids).size!==ids.length) throw new Error('Lote inválido: entre 1 y 20 identificadores únicos');
-if(process.env.NEXT_PUBLIC_SUPABASE_URL!=='https://stckxqupsgcaifpwpshv.supabase.co' || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT!=='stckxqupsgcaifpwpshv')throw new Error('Solo staging');
-const root=new URL('../data/',import.meta.url), checkpoint=new URL('independent-verifier-checkpoint.json',root), temporary=new URL('independent-verifier-checkpoint.json.tmp',root), lock=new URL('independent-verifier-checkpoint.lock',root);
-const files=['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json'];
-const hasher=createHash('sha256');for(const file of files)hasher.update(await readFile(new URL(file,import.meta.url)));const version=hasher.digest('hex');
-const dryRun=process.env.RADARRISAS_VERIFIER_WRITE_ENABLED!=='true';
-let handle;
-try { handle=await open(lock,'wx'); } catch(error){ if(error.code==='EEXIST')throw new Error('Existe otro lote o un bloqueo anterior; revisar antes de reanudar');throw error; }
+const project = 'stckxqupsgcaifpwpshv', url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const email = process.env.SUPABASE_VERIFIER_EMAIL, password = process.env.SUPABASE_VERIFIER_PASSWORD, key = process.env.SUPABASE_PUBLISHABLE_KEY;
+const subject = process.env.RADARRISAS_VERIFIER_EXPECTED_SUB;
+if (url !== `https://${project}.supabase.co` || process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT !== project) throw new Error('Solo staging');
+if (!email || !password || !key || !UUID.test(subject ?? '')) throw new Error('Faltan credenciales exclusivas o identidad esperada del verificador');
+if (process.env.SUPABASE_AUTOMATION_EMAIL || process.env.SUPABASE_AUTOMATION_PASSWORD || process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('El entorno contiene credenciales de otra identidad');
+if (c2SyntheticMode()) throw new Error('El lote real no se ejecuta en modo sintético C.2');
+const runId = process.env.RADARRISAS_PIPELINE_RUN_ID;
+if (!UUID.test(runId ?? '')) throw new Error('Ejecución inválida');
+const writeEnabled = process.env.RADARRISAS_VERIFIER_WRITE_ENABLED === 'true';
+const options = batchOptions(process.env);
+
+const data = new URL('../data/', import.meta.url);
+const readJson = async (name) => JSON.parse(await readFile(new URL(name, data), 'utf8'));
+const pairs = buildPairs({ runId, observations: await readJson('event-evidence-observations.json'),
+  persisted: await readJson('persisted-evidence-current.json'), association: await readJson('evidence-association-current.json') });
+
+const versionHash = createHash('sha256');
+for (const file of ['./verify-independent-batch-staging.mjs', './lib/independent-batch.mjs', './verify-independent-source-staging.mjs', './lib/independent-source-verifier.mjs', './lib/independent-source-fetch.mjs', './lib/club-san-miguel.mjs', './lib/palermo.mjs', './lib/event-normalization.mjs', './lib/evidence-assessment.mjs', '../data/rm-communes.json', '../package-lock.json']) {
+  versionHash.update(await readFile(new URL(file, import.meta.url)));
+}
+const verifierVersion = `sha256-${versionHash.digest('hex')}`;
+
+// Una sesión del verificador, renovada antes de caducar.
+let session = null;
+async function token() {
+  if (session && session.exp > Date.now() / 1000 + 120) return session.token;
+  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', redirect: 'error', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ email, password }), signal: AbortSignal.timeout(15000) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.access_token) throw new Error('No se obtuvo una sesión de verificador');
+  const claims = JSON.parse(Buffer.from(body.access_token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+  if (claims.role !== 'radarrisas_verifier' || claims.sub !== subject || !(Number(claims.exp) > Date.now() / 1000 + 30)) throw new Error('El token no corresponde a un verificador activo');
+  session = { token: body.access_token, exp: Number(claims.exp) };
+  return session.token;
+}
+async function rpc(name, body) {
+  const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', redirect: 'error', headers: { apikey: key, authorization: `Bearer ${await token()}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`http_${response.status}`);
+  return response.json();
+}
+
+const outDir = new URL(`independent-batch/${runId}/`, data);
+await mkdir(outDir, { recursive: true, mode: 0o700 });
+const stateUrl = new URL('state.json', outDir);
+const atomic = async (target, value) => {
+  const tmp = new URL(`${target.pathname.split('/').pop()}.tmp`, outDir);
+  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+  await rename(tmp, target);
+};
+const release = await acquireProcessFileLock(fileURLToPath(new URL('lock', outDir)));
 try {
-  let state={version:1,entries:{}};try{state=JSON.parse(await readFile(checkpoint,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
-  if(state.version!==1 || !state.entries || typeof state.entries!=='object')throw new Error('Checkpoint inválido');
-  const summary={processed:0,reused:0,errors:0,dryRun};
-  for(const id of ids){
-    const entry=state.entries[id], age=entry ? Date.now()-Date.parse(entry.completedAt) : Infinity;
-    if(entry && entry.result!=='unavailable' && entry.version===version && entry.dryRun===dryRun && age>=0 && age<24*3600000){summary.reused++;continue;}
-    const child=spawnSync(process.execPath,[new URL('./verify-independent-source-staging.mjs',import.meta.url).pathname,id],{encoding:'utf8',timeout:60000,maxBuffer:128000});
-    if(child.status!==0){summary.errors++;continue;}
-    const result=JSON.parse(child.stdout);
-    if(result.observationId!==id || result.dryRun!==dryRun || !['verified','mismatch','unavailable'].includes(result.result))throw new Error('Resultado de verificador inválido');
-    state.entries[id]={version,dryRun,result:result.result,runId:result.runId,completedAt:new Date().toISOString()};
-    await writeFile(temporary,JSON.stringify(state,null,2)+'\n',{mode:0o600});await rename(temporary,checkpoint);
-    summary.processed++;await new Promise(resolve=>setTimeout(resolve,500));
-  }
-  console.log(JSON.stringify(summary));
-  if(summary.errors)process.exitCode=1;
-}finally{await handle.close();await unlink(lock);}
+  let state = { kind: 'radarrisas-independent-batch-state', version: 1, runId, entries: {} };
+  try { state = await readJson(`independent-batch/${runId}/state.json`); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (state.version !== 1 || state.runId !== runId || typeof state.entries !== 'object') throw new Error('Estado del lote incompatible');
+  const save = (s) => atomic(stateUrl, s);
+  const startedAt = new Date().toISOString();
+
+  const reconciled = writeEnabled ? await reconcilePending({ state, save,
+    lookup: ({ observationId, verificationRunId }) => rpc('radarrisas_reconcile_verification_v1', { p_observation_id: observationId, p_run_id: verificationRunId }) }) : [];
+
+  const selection = selectBatch({ pairs, checkpoint: state, verifierVersion, options });
+  const verify = ({ observationId, verificationRunId }) => {
+    const child = spawnSync(process.execPath, [new URL('./verify-independent-source-staging.mjs', import.meta.url).pathname, observationId], {
+      encoding: 'utf8', timeout: 60000, maxBuffer: 256000,
+      env: { ...process.env, RADARRISAS_VERIFIER_WRITE_ENABLED: writeEnabled ? 'true' : 'false', RADARRISAS_VERIFIER_ATTEST_TICKET_LINK: 'false', RADARRISAS_VERIFIER_ATTEST_YEAR: 'false', RADARRISAS_VERIFICATION_RUN_ID: verificationRunId },
+    });
+    if (child.status !== 0) throw new Error('Error de verificación');
+    return JSON.parse(child.stdout);
+  };
+  const outcomes = await runBatch({ selected: selection.selected, state, writeEnabled, verifierVersion, verify, save, options,
+    claim: (pair) => rpc('radarrisas_claim_verification_v1', { p_pipeline_run_id: runId, p_candidate_id: pair.candidateId, p_observation_id: pair.observationId }),
+    writeEvidence: (evidence) => atomic(new URL(`${evidence.observationId}.json`, outDir), evidence) });
+  const summary = { ...batchMetrics({ runId, considered: selection.considered, selection, outcomes, writeEnabled, verifierVersion, startedAt, finishedAt: new Date().toISOString() }),
+    reconciled: reconciled.length, options };
+  await atomic(new URL('summary.json', outDir), summary);
+  console.log(JSON.stringify({ runId, writeEnabled, coverage: summary.coverage, skipped: summary.skipped, statuses: summary.statuses }));
+  if (outcomes.some((o) => ['outcome_unknown', 'claim_outcome_unknown', 'verification_error'].includes(o.status))) process.exitCode = 1;
+} finally { await release(); }

@@ -23,6 +23,11 @@ on:
         required: false
         type: boolean
         default: false
+      shadow_mode:
+        description: "Modo sombra: con write_enabled, registra y asocia observaciones reales y las verifica por lotes en staging, sin publicar (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
       trigger:
         description: "Origen del despacho (external_schedule: ensayo del programador externo, sin escrituras)"
         required: false
@@ -83,7 +88,11 @@ jobs:
     environment: staging
     env:
       RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
-      RADARRISAS_C2_REMOTE_WRITES_BLOCKED: 'true'
+      # Bloqueo de registro y asociación de observaciones reales. Solo se
+      # levanta en modo sombra: despacho manual del propietario, primer
+      # intento o relanzado por él mismo, con write_enabled y sin C.2
+      # sintética ni programador externo. Nunca publica.
+      RADARRISAS_C2_REMOTE_WRITES_BLOCKED: ${{ (inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor) && 'false' || 'true' }}
       # Only the exact synthetic fixture may be written; every stage fails
       # closed on any other item and the database allowlist stays decisive.
       RADARRISAS_C2_SYNTHETIC_ONLY: ${{ inputs.c2_synthetic_run && 'true' || 'false' }}
@@ -373,5 +382,54 @@ jobs:
         with:
           name: risas-rm-verifier-${{ github.run_number }}-${{ github.run_attempt }}
           path: data/verifier-pipeline-current.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  shadow-verify:
+    name: Modo sombra - verificación independiente por lotes (sin publicación)
+    needs: discover
+    # Solo con el bloqueo levantado por el mismo criterio que discover. El
+    # lote registra verificaciones en staging; no llama a ningún RPC de
+    # publicación y la configuración del motor sigue MANUAL y apagada.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar artefactos de esta ejecución
+        uses: actions/download-artifact@v7
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: data
+      - name: Verificar por lotes las observaciones asociadas
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_VERIFIER_WRITE_ENABLED: 'true'
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-independent-batch-staging.mjs
+      - name: Conservar evidencia y resumen del lote
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-shadow-verifier-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/independent-batch/
           if-no-files-found: warn
           retention-days: 14

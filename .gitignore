@@ -74,6 +74,7 @@ next-env.d.ts
 /data/independent-verifier-checkpoint.json
 /data/independent-verifier-checkpoint.json.tmp
 /data/independent-verifier-checkpoint.lock
+/data/independent-batch/
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json
