@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConsentSettings } from "@/components/analytics/Analytics";
+import { measurementIdFrom } from "@/lib/analytics.mjs";
+
+const analyticsEnabled = Boolean(
+  measurementIdFrom(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID),
+);
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -30,7 +36,8 @@ export default function PrivacidadPage() {
         </h1>
 
         <p className="mt-4 text-sm text-zinc-500">
-          Última actualización: noviembre de 2026
+          Última actualización:{" "}
+          {analyticsEnabled ? "diciembre de 2026" : "noviembre de 2026"}
         </p>
 
         <div className="mt-12 space-y-10 leading-7 text-zinc-400">
@@ -71,12 +78,38 @@ export default function PrivacidadPage() {
             <h2 className="text-xl font-black text-white">
               Cookies y servicios de terceros
             </h2>
-            <p className="mt-3">
-              Si en el futuro incorporamos herramientas de analítica,
-              publicidad u otros servicios que utilicen cookies o tecnologías
-              similares, esta política será actualizada para informar sobre
-              su utilización.
-            </p>
+            {analyticsEnabled ? (
+              <>
+                <p className="mt-3">
+                  Con tu consentimiento, RadarRisas usa Google Analytics 4
+                  (Google LLC) para medir de forma agregada las visitas, las
+                  páginas vistas, la procedencia del tráfico, los
+                  espectáculos más consultados y los clics hacia las
+                  ticketeras. No enviamos tu nombre, correo ni otros datos que
+                  te identifiquen directamente, ni el texto de tus búsquedas.
+                </p>
+                <p className="mt-3">
+                  Si aceptas, Google instala las cookies <code>_ga</code> y{" "}
+                  <code>_ga_*</code> para distinguir visitas recurrentes. Los
+                  datos se procesan en servidores de Google, que pueden estar
+                  fuera de Chile, y se conservan como máximo 2 meses en el
+                  detalle de usuario. Si rechazas, no se carga Google
+                  Analytics. No usamos publicidad ni señales publicitarias, y
+                  el panel administrativo nunca se mide.
+                </p>
+                <p className="mt-3">
+                  Puedes cambiar tu elección cuando quieras:
+                </p>
+                <ConsentSettings />
+              </>
+            ) : (
+              <p className="mt-3">
+                Si en el futuro incorporamos herramientas de analítica,
+                publicidad u otros servicios que utilicen cookies o
+                tecnologías similares, esta política será actualizada para
+                informar sobre su utilización.
+              </p>
+            )}
           </section>
 
           <section>

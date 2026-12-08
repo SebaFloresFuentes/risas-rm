@@ -4,6 +4,8 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import EventCard from "@/components/EventCard";
+import TicketLink from "@/components/analytics/TicketLink";
+import ShowView from "@/components/analytics/ShowView";
 import type { Event } from "@/types/event";
 import { activeListingFromDate, activePerformances, isPerformanceFinished } from "@/lib/performance-schedule.mjs";
 
@@ -182,6 +184,12 @@ export default function EventPage({ params }: PageProps) {
 
   return (
     <main className="min-h-screen bg-[#0d0d15] text-white">
+      <ShowView
+        id={event.id}
+        comedian={event.comedian}
+        show={event.show}
+        venue={event.venue}
+      />
       <nav aria-label="Volver" className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center px-6 py-5">
           <Link
@@ -257,14 +265,15 @@ export default function EventPage({ params }: PageProps) {
           )}
 
           {event.ticketUrl && !event.soldOut && !finished ? (
-            <a
+            <TicketLink
               href={event.ticketUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              eventId={event.id}
+              provider={event.ticketProvider}
+              placement="event_page"
               className="mt-8 flex w-full items-center justify-center rounded-xl bg-purple-400 px-6 py-4 font-black text-purple-950 transition hover:bg-purple-300"
             >
               Comprar entradas →
-            </a>
+            </TicketLink>
           ) : (
             <button
               disabled

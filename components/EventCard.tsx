@@ -2,6 +2,7 @@ import type { Event } from "@/types/event";
 import EventArtwork from "@/components/EventArtwork";
 import ComedianCaricature from "@/components/ComedianCaricature";
 import { getCaricatureForEvent } from "@/lib/caricatures";
+import TicketLink from "@/components/analytics/TicketLink";
 
 type EventCardProps = {
   event: Event;
@@ -137,14 +138,15 @@ export default function EventCard({ event }: EventCardProps) {
           </div>
 
           {event.ticketUrl && !event.soldOut ? (
-            <a
+            <TicketLink
               href={event.ticketUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              eventId={event.id}
+              provider={event.ticketProvider}
+              placement="card"
               className="shrink-0 rounded-xl bg-purple-400 px-5 py-3 text-sm font-black text-purple-950 transition hover:bg-purple-300"
             >
               Comprar →
-            </a>
+            </TicketLink>
           ) : (
             <button
               disabled

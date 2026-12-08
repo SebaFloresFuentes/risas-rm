@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Analytics from "@/components/analytics/Analytics";
+import { Suspense } from "react";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -99,6 +101,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
           <Footer />
         </div>
+
+        {/* GA4 del MVP: inerte sin NEXT_PUBLIC_GA_MEASUREMENT_ID y sin consentimiento. */}
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );
