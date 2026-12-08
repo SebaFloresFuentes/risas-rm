@@ -115,35 +115,167 @@ Pruebas: `d5-product-identity.test.mjs` (2), `source-product-id.test.mjs`
 - Se esperan más `would-publish` informativos de esas fuentes. Siguen siendo
   simulación: el motor sigue `MANUAL`, apagado y sin fuentes.
 
-## Procedimiento (cada paso con autorización expresa)
+## Procedimiento de activación (preparado el 2026-12-08; cada paso con autorización expresa)
 
-1. **Respaldo y restauración comprobada.** El propietario ejecuta el
-   respaldo `0700` de staging con `d5-scripts/common.sh` (huella de tablas,
-   campos editoriales, funciones y ACL). Después se restaura en PostgreSQL
-   sin red y se exige huella idéntica.
-2. **Ensayo aislado** (hecho el 2026-12-08 con `scripts/dev/rehearse-d5-local.mjs`; repetir sobre el respaldo del paso 1).
-   Sobre la restauración:
-   - **Primera aplicación.** Aplicar como `radarrisas_automation` las
-     acciones v2 del plan generado con la bandera a partir de la cartelera
-     del día.
-   - **Segunda aplicación,** que debe devolver `existing_candidate` en
-     todas: idempotencia.
-   - **Comprobaciones sobre los datos:**
-     - ninguna identidad de función fechada duplicada;
-     - candidatas históricas sin reactivar;
-     - campos editoriales con huella idéntica;
-     - motor `MANUAL|false|{}`.
-3. **Reversión comprobada.** Restaurar el respaldo y comparar las huellas.
-   La transición no tiene RPC de reversión: solo crea vínculos e
-   identidades nuevas y no modifica candidatas.
-4. **Push de `codex/fase2-p0`** (autorización aparte). El remoto ejecuta
-   `c769c19`, que no tiene la entrada `source_id_transition` ni la
-   reconfirmación del verificador (`2ed3c3c`, solo local).
-5. **Despacho de staging** con `source_id_transition=true` dentro del modo
-   sombra, registrando la versión exacta (commit y `verifierVersion`) para
-   separar los resultados anteriores y posteriores.
-6. **Comparación de cobertura:** pares, seleccionados y verificados por
-   fuente, antes y después; ningún falso positivo de identidad.
+Motor `MANUAL`, apagado y sin fuentes durante todo el procedimiento. Ningún
+paso publica, aprueba, archiva ni borra.
+
+### 0. Cuándo
+
+- **Justo después del control diario** del modo sombra (`shadow-day.sh` del
+  día N), en el mismo despacho del día N+1. Así el día N queda como
+  referencia previa sin D5.
+- **Cambio de metodología** registrado para Comedy Pass, Ticketplus y
+  Ticketéalo:
+  - Comedy Pass y Ticketplus cambian por D5;
+  - Ticketéalo cambia por el verificador contra `/calendario`, que llega con
+    el mismo push y no depende de la bandera;
+  - las demás fuentes no cambian.
+- Esas tres fuentes cuentan 7 días propios desde la activación. Activando
+  en el despacho del 2026-12-10 00:56Z (09-12 21:56 en Chile), los 7 días
+  terminan el 2026-12-17, antes del lanzamiento.
+
+### 1. Commits que se promueven (push de `codex/fase2-p0`, sin force)
+
+Un push lleva toda la rama: no se puede promover solo una parte. Revisión
+de los pendientes sobre `origin/codex/fase2-p0` (`c769c19`):
+
+| Commit | Contenido | Efecto remoto |
+|---|---|---|
+| `2ed3c3c` | Entrada `source_id_transition`, ID de producto con la bandera, reconfirmación en el verificador, métricas v2 y revisor | **D5** (apagada por defecto) |
+| `4576a30`, `c53bb00`, `187e6b2`, `beb25e4` | `STATUS.md` | Ninguno |
+| `53fcea0`, `a034478` | `prod-copy` y ensayo D5 (`scripts/dev/`, solo local) | Ninguno: ningún workflow los usa |
+| `25179a1` | Directriz económica (documentación) | Ninguno |
+| `a5451c9` | Analítica GA4 con consentimiento | Vista previa de Vercel de la rama. **Inactiva sin `NEXT_PUBLIC_GA_MEASUREMENT_ID`**, que no existe en ningún entorno |
+| Respaldo propio (`scripts/backup/`) | Scripts locales del Mac | Ninguno |
+| Verificador de Ticketéalo | `compareTicketealoListing` | **Cambia la verificación de Ticketéalo** en staging |
+| Guarda de red de las pruebas | `npm test` | Ninguno |
+
+- **Workflows de producción** (`discover-events.yml` y
+  `verify-commercial.yml`): sin cambios en ningún commit pendiente.
+- **`main`:** sin cambios; el push no toca producción.
+- **Antes del push:**
+
+  ```bash
+  git diff --stat origin/codex/fase2-p0..HEAD -- .github/workflows/discover-events.yml .github/workflows/verify-commercial.yml supabase/
+  ```
+
+  Debe salir vacío. Además:
+
+  ```bash
+  npm test
+  ```
+
+  `workflow-separation.test.mjs` y `workflow-evidence-wiring.test.mjs`
+  deben pasar.
+
+### 2. Aislamiento staging/producción (comprobado en el código)
+
+- `staging-discover-events.yml` está fijado al proyecto
+  `stckxqupsgcaifpwpshv` y al entorno `staging`, sin secretos de
+  producción. El push no ejecuta pasos: todos sus jobs exigen
+  `workflow_dispatch`.
+- `RADARRISAS_SOURCE_ID_TRANSITION` solo vale `true` si se cumplen a la
+  vez:
+  - `source_id_transition`, `shadow_mode` y `write_enabled`;
+  - sin C.2 y sin el programador externo;
+  - actor y relanzador = propietario (`49701603`).
+- No existe en los workflows de producción (prueba
+  `workflow-evidence-wiring`).
+- La variable `RADARRISAS_WRITE_ENABLED` de producción no se toca.
+  Comprobación de lectura:
+
+  ```bash
+  gh variable list
+  ```
+
+### 3. Respaldo previo, restauración aislada y estado de referencia (solo lectura)
+
+```bash
+bash ~/RadarRisas-backups/staging/d5-scripts/d5-activation-check.sh before
+```
+
+- **Comprobaciones** (se detiene si falla alguna):
+  - motor `MANUAL|false|{}`;
+  - allowlist B.3 = 0;
+  - **guardas B.3** `radarrisas_b3_guard_candidate_approval` y
+    `radarrisas_b3_guard_event_insert` habilitadas (`O`);
+  - retención de 013;
+  - RPC administrativas rechazadas para `anon`;
+  - 0 IDs de origen vinculados a más de una candidata.
+- **Respaldo y restauración:** `pg_dump` completo (0700 con sha256) y
+  restauración en Docker sin red. Exige huella idéntica de tablas y campos
+  editoriales.
+- **Estado de referencia:** candidatas por estado, vínculos por fuente,
+  grupos de funciones pendientes duplicadas y decisiones automáticas.
+- El SQL se validó el 2026-12-08 sobre una copia local de staging; no se ha
+  ejecutado contra staging.
+
+### 4. Despacho (propietario)
+
+En *Actions → staging-discover-events*:
+
+- rama `codex/fase2-p0`;
+- `write_enabled=true`, `shadow_mode=true`, `source_id_transition=true`;
+- todo lo demás por defecto.
+
+Anotar el ID de la ejecución y el commit.
+
+### 5. Comprobación posterior (solo lectura)
+
+```bash
+bash ~/RadarRisas-backups/staging/d5-scripts/d5-activation-check.sh after "$(cat ~/RadarRisas-backups/staging/d5-scripts/last-activation-before)"
+```
+
+Seguido del control diario habitual:
+
+```bash
+bash ~/RadarRisas-backups/staging/shadow/shadow-day.sh summary.json
+```
+
+**Paradas:** cualquiera de estas detiene D5.
+
+- Cambian las decisiones automáticas, la huella editorial de `events` o la
+  de las candidatas ya decididas.
+- Cambia el número de candidatas aprobadas, rechazadas o duplicadas.
+- Crecen los grupos de funciones pendientes duplicadas.
+- Aparece un ID de origen vinculado a dos candidatas.
+
+### 6. Validación por fuente (artefacto `summary.json` y `daily.json`)
+
+| Fuente | Esperado | Criterio |
+|---|---|---|
+| Comedy Pass | Unas 57 candidatas reconocidas como existentes, 1 en `identity_review_required` (Chiqui Aguayo, 17-12) y unas 6 sin ID, que siguen como hoy. Hasta 10 por ejecución en el verificador | Ninguna candidata nueva duplicada; `verified` o conflicto explícito; ninguna con `source_identifier_not_confirmed` sin explicar |
+| Ticketplus | 7 reconocidas y 7 al verificador | Igual |
+| Ticketéalo (las 5 fichas reales del día 0) | Dejan de dar `primary_performance_not_unique` y pasan a `verified` o a un conflicto explícito: `performance_not_found_in_listing`, `source_record_not_unique`, `source_url_identity_conflict` o `performance_not_confirmed_on_detail` | Cada conflicto se contrasta a mano con `/calendario` y la ficha |
+| PuntoTicket | Sin cambios: en revisión, sin ID por función | — |
+| Club San Miguel, Palermo | Sin cambios | — |
+
+- **Antes y después:** comparar `daily.json` del día N (sin D5) con el del
+  día N+1 (con D5), por fuente:
+  - pares verificables, seleccionados, `verified`, `mismatch` y
+    `unavailable`;
+  - elegibles HYBRID y EXTENDED;
+  - motivos de revisión.
+- **Criterio de éxito:** ningún falso positivo de identidad y ninguna
+  función fechada duplicada.
+
+### 7. Reversión
+
+1. **Inmediata:** no volver a usar `source_id_transition`. Los despachos
+   siguientes usan la ruta anterior y el código queda inactivo.
+2. **Si hay un vínculo erróneo:** el propietario lo revoca con
+   `radarrisas_admin_revoke_identity_link_v1(id, motivo)` desde su sesión
+   de administrador. La RPC exige `admin_users`. No hay botón en `/admin`:
+   la llamada se prepara junto con el propietario si llega a hacer falta.
+   - Los vínculos son inmutables salvo revocación: nada se borra y queda la
+     traza.
+   - Las candidatas no cambian, porque D5 no las modifica.
+3. **Último recurso:** restaurar el respaldo del paso 3 (huella comprobada).
+   También descarta los datos del modo sombra posteriores, así que exige una
+   decisión aparte.
+4. **Verificador de Ticketéalo:** revertir su commit y hacer un nuevo push
+   (autorización aparte). No escribe nada que haya que deshacer.
 
 ## Hallazgos de las otras fuentes [C]
 
@@ -153,9 +285,29 @@ Pruebas: `d5-product-identity.test.mjs` (2), `source-product-id.test.mjs`
     `canonical`, así que el verificador encuentra cero coincidencias.
   - El ID de origen viene del calendario público (`/calendario`), no de la
     ficha.
-  - **Corrección propuesta:** reconfirmar ID, fecha y hora contra el
-    calendario, como con Club San Miguel, y separar «no encontrada» de «no
-    única». No implementada.
+  - **Corrección implementada en local (2026-12-08, sin commit ni push):**
+    `compareTicketealoListing` en `independent-source-verifier.mjs`.
+    - Descarga `/calendario` (una vez por lote si hay caché).
+    - Exige un único registro con el `source_record_id` de la observación
+      y el mismo slug que `source_url`.
+    - Exige que el JSON-LD de la ficha confirme la misma fecha y hora.
+    - Compara fecha, hora, título, recinto y categoría de comedia.
+    - Toma la geografía del catálogo de recintos o de una comuna explícita
+      con «Región Metropolitana»; «Santiago» solo no basta.
+    - **Conflictos distintos:**
+      - `performance_not_found_in_listing`;
+      - `source_record_not_unique`;
+      - `source_url_identity_conflict`;
+      - `performance_not_confirmed_on_detail`, cuando otra función
+        comparte la ficha.
+    - **Pruebas:** 5 nuevas en `scripts/tests/ticketealo.test.mjs`, sin red
+      real.
+    - **Resultado esperado en staging:** las fichas de Ticketéalo con
+      `source_record_id` pasan a `verified` o a un conflicto explícito, en
+      vez de `primary_performance_not_unique`. Las observaciones sin ID
+      siguen en `missing_source_identity_or_listing`, o sea, en revisión.
+    - Pendiente de comprobar sobre las 5 fichas reales en un despacho
+      autorizado.
 - **PuntoTicket:** el HTML estático solo publica el código del espectáculo
   (`EventoId`, p. ej. `CCM014`), compartido por todas sus funciones. Las
   funciones (`EventoCalendarioId`) se cargan por un endpoint no documentado,

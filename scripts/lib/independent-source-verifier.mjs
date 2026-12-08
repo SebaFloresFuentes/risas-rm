@@ -7,9 +7,13 @@ import { C2_FIXTURE, c2SyntheticMode, isExactC2PersistedObservation } from './c2
 import { resolveVenue } from './evidence-assessment.mjs';
 import { hypothesizeDate } from './date-hypothesis.mjs';
 import { jsonLdProductId, wooCommercePrimaryProductId } from './source-product-id.mjs';
+import { parseTicketealoCalendar, parseTicketealoDetail } from './ticketealo.mjs';
+import { communesMentioned } from './venue-catalogue.mjs';
 import { readFileSync } from 'node:fs';
 
-const communes=Object.values(JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8')).provinces).flat();
+const geography=JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8'));
+const communes=Object.values(geography.provinces).flat();
+export const TICKETEALO_CALENDAR='https://ticketealo.cl/calendario';
 const spanishMonths=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 // A public product can remain online after its performance. Extract the
@@ -185,6 +189,49 @@ export function compareStructuredDetail(observation,html) {
   return {result:'unavailable',attributes:attrs,conflicts:['geography_unconfirmed']};
 }
 
+// D5 (Ticketéalo): su JSON-LD no trae URL ni canonical, así que la función
+// primaria se reconfirma contra el calendario oficial descargado ahora: un
+// único registro con el ID de la observación y el mismo slug, cuya fecha y
+// hora coinciden con el JSON-LD de la ficha. «No encontrada» y «no única» son
+// conflictos distintos; ninguno verifica ni sustituye a una revisión.
+export function compareTicketealoListing(observation, calendarHtml, detailHtml) {
+  const fail=(conflicts,result='unavailable',attributes={})=>({result,attributes,conflicts});
+  const slug=normalizeEventUrl(observation.source_url)?.match(/^https:\/\/ticketealo\.cl\/events\/([a-z0-9-]+)$/)?.[1];
+  if(!slug || !observation.source_record_id)return fail(['missing_source_identity_or_listing']);
+  let entries;
+  try{entries=parseTicketealoCalendar(calendarHtml);}catch{return fail(['listing_unavailable_or_ambiguous']);}
+  const byId=entries.filter(x=>x.id===observation.source_record_id);
+  if(byId.length===0)return fail(['performance_not_found_in_listing']);
+  if(byId.length>1)return fail(['source_record_not_unique']);
+  const raw=byId[0];
+  if(raw.slug!==slug)return fail(['source_url_identity_conflict'],'mismatch');
+  const entry={...raw,date:typeof raw.date==='string'?raw.date.replace(/^\$D/,''):raw.date};
+  const event=parseTicketealoDetail(detailHtml,entry);
+  if(event.issues.includes('performance_not_confirmed'))return fail(['performance_not_confirmed_on_detail']);
+  const attrs={title:event.name,event_date:event.date,event_time:event.time,venue:event.venue,category:event.comedy?'comedia':null,source_record_id:entry.id};
+  if(!event.date || !event.time || !event.name || !event.venue)return fail(['specific_fields_not_confirmed'],'unavailable',attrs);
+  const conflicts=[];
+  if(event.date!==observation.normalized_date)conflicts.push('date_conflict');
+  if(event.time!==normalizeTime(observation.normalized_time) || event.issues.includes('title_time_conflict'))conflicts.push('time_conflict');
+  if(event.issues.includes('title_date_conflict'))conflicts.push('date_conflict');
+  if(normalizeText(event.name)!==normalizeText(observation.evidence?.fields?.title?.value))conflicts.push('title_conflict');
+  if(observation.evidence?.fields?.venue?.value && normalizeText(event.venue)!==normalizeText(observation.evidence.fields.venue.value))conflicts.push('venue_conflict');
+  if(!event.comedy)conflicts.push('category_unconfirmed');
+  // Geografía: comuna explícita en la dirección del calendario o catálogo de
+  // recintos verificado; varias comunas o una contradicción quedan en revisión.
+  const mentioned=communesMentioned(event.address,geography);
+  if(mentioned.length>1)conflicts.push('geography_conflict');
+  const venue=resolveVenue(event.venue,mentioned.length===1?mentioned[0]:null);
+  if(venue.conflicts.length)conflicts.push('geography_conflict');
+  const unique=[...new Set(conflicts)];
+  if(unique.length)return fail(unique,'mismatch',attrs);
+  const originalCommune=observation.evidence?.fields?.commune;
+  const commune=venue.inherited?.commune ?? (mentioned.length===1 && /regi[oó]n metropolitana/i.test(event.address ?? '') ? mentioned[0] : null);
+  if(!commune)return fail(['geography_unconfirmed'],'unavailable',attrs);
+  if(originalCommune?.status==='confirmed' && normalizeText(originalCommune.value)!==normalizeText(commune))return fail(['geography_conflict'],'mismatch',attrs);
+  return {result:'verified',attributes:{...attrs,commune,region:'rm',evidence_excerpt:`calendario oficial: ID ${entry.id} único con slug ${slug}; ${venue.inherited?'geografía: catálogo de recintos verificado':'geografía explícita en dirección'}`},ticketUrl:event.url,yearEvidence:'explicit_year_from_source',conflicts:[]};
+}
+
 export function comparePalermoItem(observation,item) {
   let event;try{event=normalizePalermoEvent(item,new Date(0).toISOString());}catch{return {result:'unavailable',attributes:{},conflicts:['invalid_source_record']};}
   if(event.sourceId!==observation.source_record_id || normalizeEventUrl(event.sourceUrl)!==normalizeEventUrl(observation.source_url))return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
@@ -245,6 +292,12 @@ export async function verifySourceObservation(observation, options={}) {
       return {result:'unavailable',attributes:{},conflicts:['performance_not_found_or_pagination_limit'],fetchedUrl:observation.source_url};
     }
     const response=await fetchOfficialSource(observation.source,observation.source_url,options);
+    if(observation.source==='Ticketealo') {
+      const cache=options.listingCache;
+      let calendar=cache?.get(TICKETEALO_CALENDAR);
+      if(!calendar){ calendar=await fetchOfficialSource('Ticketealo',TICKETEALO_CALENDAR,options); cache?.set(TICKETEALO_CALENDAR,calendar); }
+      return {...compareTicketealoListing(observation,calendar.body,response.body),fetchedUrl:response.fetchedUrl};
+    }
     const structured=compareStructuredDetail(observation,response.body);
     if(observation.source==='Comedy Pass' && structured.result==='unavailable' && observation.date_status==='inferred') {
       // The city listing is fetched independently (once per batch when a cache is given).

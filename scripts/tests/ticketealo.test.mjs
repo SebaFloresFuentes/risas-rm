@@ -73,3 +73,53 @@ test('últimas entradas requiere indicación explícita y estados contradictorio
   assert.equal(parseTicketealoDetail(detail(entry) + wrap(`${checkout}<p>Entradas agotadas. No hay más cupos disponibles para esta función.</p>`), entry).availabilityStatus, 'unknown');
   assert.equal(parseTicketealoDetail(detail(entry) + wrap(checkout) + '<aside>Entradas agotadas</aside>', entry).availabilityStatus, 'available');
 });
+
+// D5: reconfirmación de la función primaria contra el calendario oficial.
+import { compareTicketealoListing, verifySourceObservation, TICKETEALO_CALENDAR } from '../lib/independent-source-verifier.mjs';
+const club = { ...entry, id: 'evt-1', place: { name: 'Club de San Miguel', address: 'Gran Avenida 3820' } };
+const obs = (over = {}) => ({ source: 'Ticketealo', source_url: `https://ticketealo.cl/events/${club.slug}`, source_record_id: 'evt-1', normalized_date: '2026-12-11', normalized_time: '22:30', date_status: 'confirmed', evidence: { fields: { title: { value: club.title }, venue: { value: 'Club de San Miguel' } } }, ...over });
+test('Ticketéalo verifica solo con ID único, mismo slug y fecha/hora del calendario', () => {
+  const r = compareTicketealoListing(obs(), flight({ events: [club] }), detail(club));
+  assert.equal(r.result, 'verified'); assert.equal(r.attributes.commune, 'San Miguel');
+  assert.equal(r.attributes.source_record_id, 'evt-1'); assert.equal(r.yearEvidence, 'explicit_year_from_source');
+  // Dirección explícita con comuna y región, recinto fuera del catálogo.
+  const sala = { ...club, place: { name: 'Sala Nueva', address: 'Av. Siempre Viva 1, Providencia, Región Metropolitana' } };
+  const r2 = compareTicketealoListing(obs({ evidence: { fields: { title: { value: club.title } } } }), flight({ events: [sala] }), detail(sala));
+  assert.equal(r2.result, 'verified'); assert.equal(r2.attributes.commune, 'Providencia');
+});
+test('Ticketéalo distingue «no encontrada», «no única» y slug ajeno', () => {
+  assert.deepEqual(compareTicketealoListing(obs(), flight({ events: [{ ...club, id: 'otra' }] }), detail(club)).conflicts, ['performance_not_found_in_listing']);
+  const twice = flight({ events: [club, { ...club, slug: 'show-copia' }] });
+  assert.deepEqual(compareTicketealoListing(obs(), twice, detail(club)).conflicts, ['source_record_not_unique']);
+  const moved = compareTicketealoListing(obs(), flight({ events: [{ ...club, slug: 'otro-show' }] }), detail(club));
+  assert.equal(moved.result, 'mismatch'); assert.deepEqual(moved.conflicts, ['source_url_identity_conflict']);
+  assert.deepEqual(compareTicketealoListing(obs({ source_record_id: null }), flight({ events: [club] }), detail(club)).conflicts, ['missing_source_identity_or_listing']);
+  assert.deepEqual(compareTicketealoListing(obs(), '<html></html>', detail(club)).conflicts, ['listing_unavailable_or_ambiguous']);
+});
+test('Ticketéalo: otra función del mismo show no se confunde ni se fusiona', () => {
+  // Misma ficha y título, otra fecha en el calendario: la ficha no confirma esta función.
+  const second = { ...club, id: 'evt-2', date: '2026-12-13T01:30:00.000Z' };
+  const r = compareTicketealoListing(obs({ source_record_id: 'evt-2' }), flight({ events: [club, second] }), detail(club));
+  assert.equal(r.result, 'unavailable'); assert.deepEqual(r.conflicts, ['performance_not_confirmed_on_detail']);
+  // La observación con otra hora se rechaza como conflicto, no se corrige.
+  const late = compareTicketealoListing(obs({ normalized_time: '21:00' }), flight({ events: [club] }), detail(club));
+  assert.equal(late.result, 'mismatch'); assert.ok(late.conflicts.includes('time_conflict'));
+  const day = compareTicketealoListing(obs({ normalized_date: '2027-12-11' }), flight({ events: [club] }), detail(club));
+  assert.ok(day.conflicts.includes('date_conflict'));
+});
+test('Ticketéalo no verifica sin comedia ni con geografía contradictoria o ausente', () => {
+  const plain = `<script type="application/ld+json">${JSON.stringify({ '@type': 'Event', name: 'CONCIERTO', startDate: club.date })}</script>`;
+  const concert = { ...club, title: 'CONCIERTO' };
+  const r = compareTicketealoListing(obs({ evidence: { fields: { title: { value: 'CONCIERTO' } } } }), flight({ events: [concert] }), plain);
+  assert.equal(r.result, 'mismatch'); assert.ok(r.conflicts.includes('category_unconfirmed'));
+  const wrong = { ...club, place: { name: 'Club de San Miguel', address: 'Gran Avenida 3820, Providencia, Región Metropolitana' } };
+  assert.ok(compareTicketealoListing(obs(), flight({ events: [wrong] }), detail(wrong)).conflicts.includes('geography_conflict'));
+  const city = { ...club, place: { name: 'Sala Nueva', address: 'Calle 1, Santiago' } };
+  assert.deepEqual(compareTicketealoListing(obs({ evidence: { fields: { title: { value: club.title } } } }), flight({ events: [city] }), detail(city)).conflicts, ['geography_unconfirmed']);
+});
+test('Ticketéalo: un error de red o una IP no pública conserva desconocido', async () => {
+  // Sin red real: una IP no pública se rechaza antes de conectar.
+  const down = await verifySourceObservation(obs(), { listingCache: new Map(), resolver: async () => [{ address: '127.0.0.1', family: 4 }] });
+  assert.equal(down.result, 'unavailable'); assert.deepEqual(down.conflicts, ['source_unavailable_or_invalid']);
+  assert.equal(TICKETEALO_CALENDAR, 'https://ticketealo.cl/calendario');
+});
