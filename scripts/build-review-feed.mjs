@@ -181,7 +181,7 @@ for (const event of comedypass.events ?? []) {
     sourceProductId: event.sourceProductId ?? null,
     sourceUrl: event.sourceUrl ?? event.url,
     observedAt: event.availabilityCheckedAt ?? null,
-    sourceEvidence: { originalDate: event.date ?? null, originalTime: event.eventTime ?? null, extractionMethod: event.extractionMethod ?? null },
+    sourceEvidence: { originalDate: event.date ?? null, originalTime: event.eventTime ?? null, extractionMethod: event.extractionMethod ?? null, activeCityListing: inferred.status === "inferred" && typeof event.activeCityListing === "string" ? event.activeCityListing : null },
     name: event.name,
     date: inferred.date,
     dateStatus: inferred.status,

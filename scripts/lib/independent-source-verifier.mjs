@@ -5,6 +5,7 @@ import * as cheerio from 'cheerio';
 import { allowedSourceUrl, fetchOfficialSource, fetchStagingSyntheticSource } from './independent-source-fetch.mjs';
 import { C2_FIXTURE, c2SyntheticMode, isExactC2PersistedObservation } from './c2-synthetic.mjs';
 import { resolveVenue } from './evidence-assessment.mjs';
+import { hypothesizeDate } from './date-hypothesis.mjs';
 import { readFileSync } from 'node:fs';
 
 const communes=Object.values(JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8')).provinces).flat();
@@ -29,6 +30,84 @@ export function inspectComedyPassPartialDate(observation, html) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !normalizeTime(observation.normalized_time)) return {result:'unavailable',attributes,conflicts:['observation_date_or_time_missing']};
   if (Number(date.slice(5,7))!==month || Number(date.slice(8,10))!==day || (year!==null && Number(date.slice(0,4))!==year) || normalizeTime(observation.normalized_time)!==time) return {result:'mismatch',attributes,conflicts:['date_or_time_conflict']};
   return {result:'unavailable',attributes,conflicts:['upcoming_performance_not_independently_established']};
+}
+
+// Comedy Pass without an explicit year (owner decision, 2026-12-07): the
+// verifier confirms existence and identity of the ANNOUNCED performance with
+// its own requests; the year comes from the permanent next-occurrence rule and
+// is never attested as explicit. Required, all read independently:
+//   - product page: canonical = observation URL, unique primary title equal to
+//     the observation, exactly one day/month and one time;
+//   - description: every date/time/year it states agrees with the title;
+//   - comedy context in title or description; venue confirmed by the title;
+//   - geography: verified venue catalogue or one explicit RM commune in the
+//     address (Santiago alone is the city), with no contradiction;
+//   - official active city listing (/santiago/) lists this exact product with
+//     the same title (a generic buy button, related products or the shop
+//     archive are not evidence);
+//   - not a historical page: when the product publication date is known, the
+//     next occurrence from that date must be the same performance.
+// Not required: explicit year, second ticketer, weekday, 180-day horizon,
+// price or availability. Any gap stays `unavailable` with a specific reason.
+export const COMEDYPASS_CITY_LISTING='https://comedypass.online/santiago/';
+const COMEDY_CONTEXT=/stand.?up|comedia|comedy|humor|humorista|comediante/i;
+export function verifyComedyPassListedPerformance(observation, productHtml, listingHtml, now=new Date()) {
+  const partial=inspectComedyPassPartialDate(observation, productHtml);
+  if (partial.result!=='unavailable' || JSON.stringify(partial.conflicts)!=='["upcoming_performance_not_independently_established"]') return partial;
+  const $=cheerio.load(productHtml);
+  const title=$('h1.product_title').first().text().trim() || $('h1').first().text().trim();
+  const canonical=normalizeEventUrl($('link[rel="canonical"]').first().attr('href'));
+  const lower=title.toLowerCase();
+  const [,dayText,monthName]=lower.match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/);
+  const day=Number(dayText), month=spanishMonths.indexOf(monthName)+1, time=partial.attributes.event_time;
+  const fail=(conflicts,result='unavailable')=>({result,attributes:partial.attributes,conflicts});
+  const description=$('.woocommerce-product-details__short-description').first().text().replace(/\s+/g,' ').trim();
+  // Description must not contradict the title (date, time or explicit year).
+  const descDates=[...description.toLowerCase().matchAll(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(20\d{2}))?\b/g)];
+  if (descDates.some(m=>Number(m[1])!==day || spanishMonths.indexOf(m[2])+1!==month)) return fail(['description_date_conflict'],'mismatch');
+  const descTimes=[...description.toLowerCase().matchAll(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?\.?|horas?)\b/g)].map(m=>`${m[1].padStart(2,'0')}:${m[2]}`);
+  if (descTimes.some(t=>t!==time)) return fail(['description_time_conflict'],'mismatch');
+  const next=hypothesizeDate({day,month,currentListing:true},now);
+  if (next.status!=='inferred' || next.date!==String(observation.normalized_date ?? '')) return fail(['date_conflict'],'mismatch');
+  if (descDates.some(m=>m[3] && Number(m[3])!==Number(next.date.slice(0,4)))) return fail(['description_year_conflict'],'mismatch');
+  if (!COMEDY_CONTEXT.test(`${title} ${description}`)) return fail(['category_unconfirmed']);
+  // Venue: the observed venue must appear in the title after the time.
+  const afterTime=title.replace(/^.*?\b(?:[01]?\d|2[0-3])[:.]?[0-5]\d\s*(?:hrs?\.?|horas?)?\s*/i,'');
+  const [titleVenue,...localityParts]=afterTime.split(/\s+[-–]\s+/);
+  const observedVenue=observation.evidence?.fields?.venue?.value;
+  const venueKey=normalizeText(observedVenue || titleVenue);
+  if (!venueKey || !normalizeText(afterTime).includes(venueKey)) return fail(['venue_conflict'],'mismatch');
+  const venue=observedVenue || titleVenue.trim();
+  // Geography: explicit RM communes in the title locality and the address.
+  const address=(description.match(/ubicad[oa]\s+en\s+([^.]*)/i)?.[1] ?? '');
+  const tokens=[...localityParts, ...address.split(/[,;]/)].map(normalizeText).filter(Boolean);
+  const found=[...new Set(communes.filter(c=>tokens.includes(normalizeText(c))))];
+  const explicit=found.filter(c=>c!=='Santiago');
+  if (explicit.length>1) return fail(['geography_conflict'],'mismatch');
+  const catalogue=resolveVenue(venue, explicit[0] ?? null);
+  if (catalogue.conflicts.length) return fail(['geography_conflict'],'mismatch');
+  const commune=catalogue.inherited?.commune ?? explicit[0] ?? null;
+  if (!commune) return fail(['geography_unconfirmed']);
+  // Active city listing: exactly this product, same title.
+  const $l=cheerio.load(listingHtml);
+  if (normalizeText($l('h1').first().text())!=='santiago') return fail(['active_listing_unavailable']);
+  const entries=$l('a.woocommerce-loop-product__link').toArray().map(a=>({href:normalizeEventUrl($l(a).attr('href')),title:$l(a).text().trim()}));
+  if (!entries.length) return fail(['active_listing_unavailable']);
+  const listed=entries.filter(x=>x.href===canonical);
+  if (listed.length!==1 || normalizeText(listed[0].title)!==normalizeText(title)) return fail(['not_in_active_city_listing']);
+  // Historical page guard: a product published before the previous occurrence
+  // of this day/month cannot be this performance.
+  let published=null;
+  $('script[type="application/ld+json"]').each((_,el)=>{try{const d=JSON.parse($(el).text());for(const g of (Array.isArray(d['@graph'])?d['@graph']:[d])) if(g?.['@type']==='WebPage' && normalizeEventUrl(g.url ?? g['@id'])===canonical && typeof g.datePublished==='string') published=g.datePublished;}catch{/* invalid structured data is not evidence */}});
+  if (published) {
+    const at=new Date(published);
+    if (Number.isNaN(at.getTime()) || at>now) return fail(['product_publication_date_invalid']);
+    if (hypothesizeDate({day,month,currentListing:true},at).date!==next.date) return fail(['historical_product_page']);
+  }
+  const productId=$('body').attr('class')?.match(/\bpostid-(\d+)\b/)?.[1] ?? null;
+  return {result:'verified',attributes:{title,event_date:next.date,event_time:time,venue,category:'comedia',commune,region:'rm',source_record_id:observation.source_record_id ?? productId,
+    evidence_excerpt:`active_upcoming_calendar: ficha en ${COMEDYPASS_CITY_LISTING}; día/mes ${day}/${month} sin año; año por próxima ocurrencia${published?`; publicada ${published.slice(0,10)}`:''}${catalogue.inherited?'; geografía: catálogo de recintos':'; geografía: comuna explícita en la dirección'}`},
+    ticketUrl:canonical,conflicts:[]};
 }
 
 // The verifier reads independently; no observed candidate text is used as
@@ -157,7 +236,13 @@ export async function verifySourceObservation(observation, options={}) {
     }
     const response=await fetchOfficialSource(observation.source,observation.source_url,options);
     const structured=compareStructuredDetail(observation,response.body);
-    if(observation.source==='Comedy Pass' && structured.result==='unavailable' && observation.date_status==='inferred') return {...inspectComedyPassPartialDate(observation,response.body),fetchedUrl:response.fetchedUrl};
+    if(observation.source==='Comedy Pass' && structured.result==='unavailable' && observation.date_status==='inferred') {
+      // The city listing is fetched independently (once per batch when a cache is given).
+      const cache=options.listingCache;
+      let listing=cache?.get(COMEDYPASS_CITY_LISTING);
+      if(!listing){ listing=await fetchOfficialSource('Comedy Pass',COMEDYPASS_CITY_LISTING,options); cache?.set(COMEDYPASS_CITY_LISTING,listing); }
+      return {...verifyComedyPassListedPerformance(observation,response.body,listing.body,options.now ?? new Date()),fetchedUrl:response.fetchedUrl};
+    }
     return {...structured,fetchedUrl:response.fetchedUrl};
   } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
 }

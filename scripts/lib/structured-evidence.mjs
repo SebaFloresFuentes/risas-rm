@@ -36,6 +36,10 @@ export function structuredEvidence(event, runId, observedAt, geography = null) {
       address: field(event.address, 'inferred', 'extractor_address'),
       commune: field(commune, derivedAddress ? 'inferred' : 'confirmed', derivedAddress ? 'venue_context_address' : 'explicit_address_component'),
       region: field(event.region, event.region === 'unknown' ? 'unknown' : 'inferred', 'shared_geographic_classification'),
-      artists: field(Array.isArray(raw.artists) ? raw.artists.join(', ') : null, 'inferred', 'extractor_artist_context')
+      artists: field(Array.isArray(raw.artists) ? raw.artists.join(', ') : null, 'inferred', 'extractor_artist_context'),
+      // Only an official city listing that links this exact product; never a
+      // generic buy button. The independent verifier re-reads the listing.
+      ...(event.source === 'Comedy Pass' && status === 'inferred' && raw.activeCityListing === 'https://comedypass.online/santiago/'
+        ? { active_upcoming_listing: { value: 'specific_upcoming_performance', status: 'confirmed', provenance: 'comedypass_city_listing', method: 'official_active_calendar', evidence: `Ficha enlazada en la cartelera oficial ${raw.activeCityListing}` } } : {})
     }, conflicts: issues } };
 }

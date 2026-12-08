@@ -143,6 +143,9 @@ function findAddress(description) {
 console.log("🎭 RADARRISAS - COMEDY PASS");
 
 const links = new Set();
+// Fichas enlazadas como producto en la cartelera de Santiago (no la tienda).
+// Es la afirmación del extractor; el verificador la comprueba por su cuenta.
+const cityListed = new Set();
 const listingQueue = [LISTING_URL, "https://comedypass.online/tienda/"];
 const listingVisited = new Set();
 const listingFailures = [];
@@ -190,6 +193,9 @@ while (listingQueue.length > 0 && listingVisited.size < MAX_LISTING_PAGES) {
     url.search = "";
     url.hash = "";
     links.add(url.toString());
+    if (/^\/santiago\/(?:page\/\d+\/?)?$/.test(new URL(listingUrl).pathname) && $listing(element).is("a.woocommerce-loop-product__link")) {
+      cityListed.add(url.toString());
+    }
   } catch {
     // Ignorar enlaces inválidos.
   }
@@ -258,6 +264,7 @@ for (const [index, url] of urls.entries()) {
       venueAddress: findAddress(description),
       description: description || ogDescription || null,
       extractionMethod: "woocommerce_html",
+      activeCityListing: cityListed.has(url) ? LISTING_URL : null,
       reviewRequired: true,
       issues: [],
       ...extractPrice(html, page.finalUrl, {
