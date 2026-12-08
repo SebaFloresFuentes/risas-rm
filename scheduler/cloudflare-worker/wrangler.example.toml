@@ -1,0 +1,12 @@
+# PROTOTIPO: no desplegado. Copiar a wrangler.toml solo tras autorización.
+# Los secretos se cargan con `wrangler secret put` (nunca en este archivo):
+#   GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY,
+#   HEALTHCHECKS_DISPATCHER_URL
+name = "radarrisas-scheduler"
+main = "dispatcher.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+# UTC. Deben coincidir con CYCLES en dispatcher.mjs (lo comprueba una prueba).
+crons = ["17 11 * * *", "41 */3 * * *", "13 * * * *"]

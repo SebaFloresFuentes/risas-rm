@@ -9,6 +9,17 @@ on:
         required: false
         type: boolean
         default: false
+      trigger:
+        description: "Origen del despacho (external_schedule: reservado al programador externo, sin escritura)"
+        required: false
+        type: choice
+        options: [manual, external_schedule]
+        default: manual
+      slot:
+        description: "Franja del programador externo (<ciclo>@AAAA-MM-DDTHH:MMZ); vacío en despachos manuales"
+        required: false
+        type: string
+        default: ""
 
   schedule:
     # Diariamente a las 12:17 UTC.
@@ -16,23 +27,67 @@ on:
     # 08:17 en horario de invierno.
     - cron: "17 12 * * *"
 
+# Título inequívoco de cada ciclo (registro de coordinación): «schedule <cron>»
+# o «external_schedule <ciclo>@<franja UTC>». El título solo se cree si GitHub
+# confirma el origen (evento schedule o despacho del bot): ver scheduler/coordination.mjs.
+run-name: ${{ github.event_name == 'schedule' && format('schedule {0}', github.event.schedule) || (inputs.trigger == 'external_schedule' && format('external_schedule {0}', inputs.slot)) || github.workflow }}
+
 permissions:
   contents: read
 
 concurrency:
-  group: risas-rm-discovery
+  # Solo las ejecuciones que pueden escribir (cron y escritura del propietario)
+  # comparten grupo: GitHub conserva una sola pendiente por grupo y cancela la
+  # anterior, así que un ensayo nunca puede desplazar un ciclo con escritura.
+  group: ${{ (github.event_name == 'schedule' || (inputs.write_enabled && github.actor_id == '49701603')) && 'risas-rm-discovery' || format('risas-rm-discovery-readonly-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
+  coordinate:
+    name: Coordinar ciclo
+    # Sin entorno ni secretos: solo lee el historial de ejecuciones (registro de
+    # coordinación) y valida identidad, franja y entradas. Ver scheduler/coordination.mjs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.decide.outputs.proceed }}
+      upcoming_hours: ${{ steps.decide.outputs.upcoming_hours }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: Descargar coordinador
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scheduler
+      - name: Decidir
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADARRISAS_SCHEDULE: ${{ github.event.schedule }}
+          # Primera integración: el programador externo solo ensaya; el cron de
+          # GitHub nunca se omite. Cambiarlo exige un PR propio y autorización.
+          RADARRISAS_EXTERNAL_PRIMARY: "false"
+          INPUT_TRIGGER: ${{ inputs.trigger }}
+          INPUT_SLOT: ${{ inputs.slot }}
+          INPUT_WRITE_ENABLED: ${{ inputs.write_enabled }}
+        run: node scheduler/coordinate-run.mjs
+
   discover:
     name: Buscar funciones de comedia
     # Solo main: el cron siempre usa la rama por defecto; impide ejecutar código de otra rama con secretos productivos.
     # Despacho manual con escritura: solo el propietario (ID numérico de GitHub),
     # que además debe ser quien lo dispara (no una re-ejecución de otro actor).
-    # Un programador externo (GitHub App) no puede forzar escrituras: su modo
-    # sale del cron o de vars.RADARRISAS_WRITE_ENABLED. Cron y ensayos sin
-    # escritura no cambian.
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (github.actor_id == '49701603' && github.triggering_actor == github.actor))
+    # Programador externo (bot radarrisas-scheduler, ID 366163256): solo
+    # trigger=external_schedule, primer intento y SIN escritura (ensayo); la
+    # franja la valida coordinate. Re-ejecuciones solo del actor original (un
+    # tercero, incluido el bot, no puede relanzar un ciclo programado con
+    # escritura). Ver docs/guia-programador-externo.md.
+    needs: coordinate
+    if: "!cancelled() && github.ref == 'refs/heads/main' && (needs.coordinate.outputs.proceed == 'true' || (github.event_name == 'schedule' && needs.coordinate.result != 'success')) && (github.run_attempt == '1' || github.triggering_actor == github.actor) && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule')) && (github.event_name != 'workflow_dispatch' || inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled))"
     # Secretos productivos solo en el entorno production, restringido a main.
     environment: production
     runs-on: ubuntu-latest
@@ -70,7 +125,7 @@ jobs:
 
       - name: Comprobar autenticación del usuario técnico (solo ensayo)
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule' && 'true') || (github.event_name == 'schedule' && (github.run_attempt == '1' || github.triggering_actor == github.actor) && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
@@ -180,7 +235,7 @@ jobs:
       - name: Ingestar candidatos mediante RPC protegida
         if: steps.supabase.outputs.available == 'true'
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule' && 'true') || (github.event_name == 'schedule' && (github.run_attempt == '1' || github.triggering_actor == github.actor) && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_AUTOMATION_EMAIL: ${{ secrets.SUPABASE_AUTOMATION_EMAIL }}
@@ -214,7 +269,7 @@ jobs:
       - name: Publicar resumen de la ejecución
         if: always()
         env:
-          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
+          RADARRISAS_WRITE_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule' && 'true') || (github.event_name == 'schedule' && (github.run_attempt == '1' || github.triggering_actor == github.actor) && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}
           RADARRISAS_SUMMARY_FILES: data/unified-review-feed.json data/ticketplus-discovered.json data/multisource-discovered.json data/comedypass-discovered.json data/normalized-candidates.json data/supabase-sync-plan.json data/supabase-sync-result.json
           JOB_STATUS: ${{ job.status }}
         run: |

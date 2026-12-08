@@ -1,6 +1,7 @@
-// Despachos manuales productivos con escritura: solo el propietario.
-// Prueba independiente para la promoción del endurecimiento a main; la rama de
-// fase 2 la cubre en workflow-separation.test.mjs.
+// Despachos productivos: escritura manual solo del propietario; programador
+// externo (bot de la GitHub App) solo en ensayo; re-ejecuciones solo del actor
+// original. Evalúa las expresiones REALES de los workflows con la semántica de
+// GitHub para los casos de la sección B (seguridad de la GitHub App).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,63 +9,118 @@ import { readFileSync } from 'node:fs';
 const dir = new URL('../../.github/workflows/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, dir), 'utf8');
 const PRODUCTION = {
-  'discover-events.yml': ['17 12 * * *'],
-  'verify-commercial.yml': ['41 */3 * * *', '13 * * * *'],
+  'discover-events.yml': { crons: ['17 12 * * *'], group: 'risas-rm-discovery', commercial: false },
+  'verify-commercial.yml': { crons: ['41 */3 * * *', '13 * * * *'], group: 'risas-rm-commercial-verification', commercial: true },
 };
 const crons = (text) => [...text.matchAll(/^\s*-\s*cron:\s*"([^"]+)"/gm)].map((m) => m[1]);
-const jobIfs = (text) => [...text.matchAll(/^ {4}if:\s*(.+)$/gm)].map((m) => m[1].trim());
-const OWNER_ACTOR_ID = '49701603';
-const OWNER_WRITE = `github.actor_id == '${OWNER_ACTOR_ID}' && github.triggering_actor == github.actor`;
-const PRODUCTION_JOB_IF = `github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (${OWNER_WRITE}))`;
-const PRODUCTION_WRITE_EXPR = `\${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && ${OWNER_WRITE} && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}`;
-// Evaluador mínimo de las expresiones usadas (==, !=, !, &&, ||, literales y
-// contextos github/inputs/vars), con la semántica de GitHub para cadenas.
+const jobIfs = (text) => [...text.matchAll(/^ {4}if:\s*(.+)$/gm)].map((m) => m[1].trim().replace(/^"|"$/g, ''));
+const OWNER_ID = '49701603';
+const BOT_ID = '366163256';
+
+// Evaluador mínimo de las expresiones usadas (==, !=, !, &&, ||, literales,
+// format(), cancelled() y contextos github/inputs/vars/needs).
 function evalExpr(expr, ctx) {
   const body = expr.replace(/^\$\{\{\s*|\s*\}\}$/g, '').replace(/!=/g, '!==').replace(/([^!=])==([^=])/g, '$1===$2');
-  if (/[^\w\s.'()!=&|]/.test(body.replace(/'[^']*'/g, "''"))) throw new Error(`expresión no soportada: ${body}`);
-  return new Function('github', 'inputs', 'vars', `return (${body});`)(ctx.github, ctx.inputs ?? {}, ctx.vars ?? {});
+  if (/[^\w\s.'(),!=&|]/.test(body.replace(/'[^']*'/g, "''"))) throw new Error(`expresión no soportada: ${body}`);
+  const format = (f, ...a) => f.replace(/\{(\d+)\}/g, (_, i) => String(a[i]));
+  const cancelled = () => Boolean(ctx.cancelled);
+  return new Function('github', 'inputs', 'vars', 'needs', 'format', 'cancelled', `return (${body});`)(ctx.github, ctx.inputs ?? {}, ctx.vars ?? {}, ctx.needs ?? {}, format, cancelled);
 }
 
-for (const [name, expectedCrons] of Object.entries(PRODUCTION)) {
-  test(`${name}: el endurecimiento no cambia los cron, el entorno ni el interruptor`, () => {
-    const text = read(name);
-    assert.deepEqual(crons(text), expectedCrons);
-    assert.deepEqual(jobIfs(text), [PRODUCTION_JOB_IF]);
+const main = 'refs/heads/main';
+const owner = { actor_id: OWNER_ID, actor: 'SebaFloresFuentes', triggering_actor: 'SebaFloresFuentes', run_attempt: '1', run_id: 10 };
+const other = { actor_id: '1234', actor: 'colaborador', triggering_actor: 'colaborador', run_attempt: '1', run_id: 11 };
+const bot = { actor_id: BOT_ID, actor: 'radarrisas-scheduler[bot]', triggering_actor: 'radarrisas-scheduler[bot]', run_attempt: '1', run_id: 12 };
+const cronActor = { actor_id: OWNER_ID, actor: 'SebaFloresFuentes', triggering_actor: 'SebaFloresFuentes', run_attempt: '1', run_id: 13 };
+const proceed = { coordinate: { result: 'success', outputs: { proceed: 'true', upcoming_hours: '0' } } };
+const blocked = { coordinate: { result: 'success', outputs: { proceed: 'false', upcoming_hours: '0' } } };
+const coordFailed = { coordinate: { result: 'failure', outputs: {} } };
+
+for (const [name, spec] of Object.entries(PRODUCTION)) {
+  const text = read(name);
+  const [coordIf, jobIf] = jobIfs(text);
+  const writeExprs = [...text.matchAll(/RADARRISAS_WRITE_ENABLED: (\$\{\{.+\}\})/g)].map((m) => m[1]);
+  const groupExpr = /^ {2}group: (\$\{\{.+\}\})$/m.exec(text)[1];
+  const runName = /^run-name: (\$\{\{.+\}\})$/m.exec(text)[1];
+
+  test(`${name}: cron, entorno, interruptor y concurrencia sin cancelación intactos`, () => {
+    assert.deepEqual(crons(text), spec.crons);
+    assert.equal(jobIfs(text).length, 2);
+    assert.equal(coordIf, "github.ref == 'refs/heads/main'");
     assert.match(text, /environment: production/);
     assert.match(text, /vars\.RADARRISAS_WRITE_ENABLED/);
     assert.match(text, /cancel-in-progress: false/);
-  });
-}
-
-for (const name of Object.keys(PRODUCTION)) {
-  test(`${name}: solo el propietario puede despachar con escritura; cron y ensayos intactos`, () => {
-    const text = read(name);
-    const [jobIf] = jobIfs(text);
-    const writeExprs = [...text.matchAll(/RADARRISAS_WRITE_ENABLED: (\$\{\{.+\}\})/g)].map((m) => m[1]);
     assert.equal(writeExprs.length, 3);
-    for (const e of writeExprs) assert.equal(e, PRODUCTION_WRITE_EXPR);
-    const main = 'refs/heads/main';
-    const owner = { actor_id: OWNER_ACTOR_ID, actor: 'propietario', triggering_actor: 'propietario' };
-    const other = { actor_id: '1234', actor: 'colaborador', triggering_actor: 'colaborador' };
-    const app = { actor_id: '987654', actor: 'radarrisas-scheduler[bot]', triggering_actor: 'radarrisas-scheduler[bot]' };
-    const rerunByOther = { ...owner, triggering_actor: 'colaborador' };
+    assert.equal(new Set(writeExprs).size, 1, 'las tres expresiones de escritura son idénticas');
+    // El job coordinate no usa entorno ni secretos y solo lee acciones.
+    const coord = text.slice(text.indexOf('  coordinate:'), text.indexOf('run: node scheduler/coordinate-run.mjs'));
+    assert.doesNotMatch(coord, /secrets\.|environment:/);
+    assert.match(coord, /actions: read/);
+    assert.match(coord, /RADARRISAS_EXTERNAL_PRIMARY: "false"/, 'primera integración: el cron nunca se omite');
+    assert.doesNotMatch(text, /RADARRISAS_EXTERNAL_PRIMARY: "?true/);
+  });
+
+  test(`${name}: identidad, re-ejecuciones, ramas e interruptor (sección B)`, () => {
+    const W = writeExprs[0];
+    const slot = 'discovery@2026-12-07T11:17Z';
     const cases = [
-      // [descripción, github, inputs, vars, job se ejecuta, modo de escritura]
-      ['cron con interruptor activo', { event_name: 'schedule', ref: main, ...app }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, true, 'true'],
-      ['cron con interruptor apagado', { event_name: 'schedule', ref: main, ...app }, {}, { RADARRISAS_WRITE_ENABLED: 'false' }, true, 'false'],
-      ['ensayo manual del propietario', { event_name: 'workflow_dispatch', ref: main, ...owner }, { write_enabled: false }, {}, true, 'false'],
-      ['ensayo manual de otro actor', { event_name: 'workflow_dispatch', ref: main, ...other }, { write_enabled: false }, {}, true, 'false'],
-      ['ensayo despachado por una GitHub App', { event_name: 'workflow_dispatch', ref: main, ...app }, { write_enabled: false }, { RADARRISAS_WRITE_ENABLED: 'true' }, true, 'false'],
-      ['escritura manual del propietario', { event_name: 'workflow_dispatch', ref: main, ...owner }, { write_enabled: true }, { RADARRISAS_WRITE_ENABLED: 'false' }, true, 'true'],
-      ['escritura manual de otro actor', { event_name: 'workflow_dispatch', ref: main, ...other }, { write_enabled: true }, {}, false, 'false'],
-      ['escritura forzada por una GitHub App', { event_name: 'workflow_dispatch', ref: main, ...app }, { write_enabled: true }, { RADARRISAS_WRITE_ENABLED: 'true' }, false, 'false'],
-      ['re-ejecución por otro actor', { event_name: 'workflow_dispatch', ref: main, ...rerunByOther }, { write_enabled: true }, {}, false, 'false'],
-      ['escritura del propietario fuera de main', { event_name: 'workflow_dispatch', ref: 'refs/heads/otra', ...owner }, { write_enabled: true }, {}, false, 'true'],
+      // [descripción, github, inputs, vars, needs, job se ejecuta, modo, cancelada]
+      ['cron con interruptor activo', { event_name: 'schedule', ref: main, ...cronActor }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, true, 'true'],
+      ['cron con interruptor apagado', { event_name: 'schedule', ref: main, ...cronActor }, {}, { RADARRISAS_WRITE_ENABLED: 'false' }, proceed, true, 'false'],
+      ['cron con coordinate caído (respaldo, falla abierto)', { event_name: 'schedule', ref: main, ...cronActor }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, coordFailed, true, 'true'],
+      ['re-ejecución del cron por el bot', { event_name: 'schedule', ref: main, ...cronActor, run_attempt: '2', triggering_actor: bot.actor }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, false, 'false'],
+      ['re-ejecución del cron por otro actor', { event_name: 'schedule', ref: main, ...cronActor, run_attempt: '2', triggering_actor: 'colaborador' }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, false, 'false'],
+      ['re-ejecución del cron por su actor original', { event_name: 'schedule', ref: main, ...cronActor, run_attempt: '2' }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, true, 'true'],
+      ['ensayo manual del propietario', { event_name: 'workflow_dispatch', ref: main, ...owner }, { write_enabled: false, trigger: 'manual' }, {}, proceed, true, 'false'],
+      ['ensayo manual de otro actor', { event_name: 'workflow_dispatch', ref: main, ...other }, { write_enabled: false, trigger: 'manual' }, {}, proceed, true, 'false'],
+      ['escritura manual del propietario', { event_name: 'workflow_dispatch', ref: main, ...owner }, { write_enabled: true, trigger: 'manual' }, { RADARRISAS_WRITE_ENABLED: 'false' }, proceed, true, 'true'],
+      ['escritura manual de otro actor', { event_name: 'workflow_dispatch', ref: main, ...other }, { write_enabled: true, trigger: 'manual' }, {}, proceed, false, 'false'],
+      ['re-ejecución de un despacho del propietario por otro actor', { event_name: 'workflow_dispatch', ref: main, ...owner, run_attempt: '2', triggering_actor: 'colaborador' }, { write_enabled: true, trigger: 'manual' }, {}, proceed, false, 'false'],
+      ['re-ejecución de un despacho del propietario por el bot', { event_name: 'workflow_dispatch', ref: main, ...owner, run_attempt: '2', triggering_actor: bot.actor }, { write_enabled: false, trigger: 'manual' }, {}, proceed, false, 'false'],
+      ['propietario con trigger externo y escritura', { event_name: 'workflow_dispatch', ref: main, ...owner }, { write_enabled: true, trigger: 'external_schedule', slot }, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, false, 'false'],
+      ['otro actor suplanta al programador (trigger externo)', { event_name: 'workflow_dispatch', ref: main, ...other }, { write_enabled: false, trigger: 'external_schedule', slot }, {}, proceed, false, 'false'],
+      ['bot: ensayo externo válido', { event_name: 'workflow_dispatch', ref: main, ...bot }, { write_enabled: false, trigger: 'external_schedule', slot }, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, true, 'false'],
+      ['bot: escritura con interruptor activo', { event_name: 'workflow_dispatch', ref: main, ...bot }, { write_enabled: true, trigger: 'external_schedule' }, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, false, 'false'],
+      ['bot: escritura con interruptor apagado', { event_name: 'workflow_dispatch', ref: main, ...bot }, { write_enabled: true, trigger: 'external_schedule' }, { RADARRISAS_WRITE_ENABLED: 'false' }, proceed, false, 'false'],
+      ['bot: trigger manual', { event_name: 'workflow_dispatch', ref: main, ...bot }, { write_enabled: false, trigger: 'manual' }, {}, blocked, false, 'false'],
+      ['bot: re-ejecución de su propio despacho', { event_name: 'workflow_dispatch', ref: main, ...bot, run_attempt: '2' }, { write_enabled: false, trigger: 'external_schedule', slot }, {}, proceed, false, 'false'],
+      ['bot: franja rechazada por coordinate (antigua o duplicada)', { event_name: 'workflow_dispatch', ref: main, ...bot }, { write_enabled: false, trigger: 'external_schedule', slot: 'discovery@2026-01-01T00:00Z' }, {}, blocked, false, 'false'],
+      ['bot: despacho desde otra rama', { event_name: 'workflow_dispatch', ref: 'refs/heads/otra', ...bot }, { write_enabled: false, trigger: 'external_schedule' }, {}, proceed, false, 'false'],
+      ['propietario: escritura desde otra rama', { event_name: 'workflow_dispatch', ref: 'refs/heads/otra', ...owner }, { write_enabled: true, trigger: 'manual' }, {}, proceed, false, 'true'],
+      ['ejecución cancelada', { event_name: 'schedule', ref: main, ...cronActor }, {}, { RADARRISAS_WRITE_ENABLED: 'true' }, proceed, false, 'true', true],
     ];
-    for (const [label, github, inputs, vars, runs, mode] of cases) {
-      const ctx = { github, inputs, vars };
+    for (const [label, github, inputs, vars, needs, runs, mode, cancelled] of cases) {
+      const ctx = { github, inputs, vars, needs, cancelled };
       assert.equal(Boolean(evalExpr(jobIf, ctx)), runs, `${label}: ejecución del job`);
-      assert.equal(String(evalExpr(writeExprs[0], ctx)), mode, `${label}: modo`);
+      assert.equal(String(evalExpr(W, ctx)), mode, `${label}: modo de escritura`);
+      if (github.actor_id === BOT_ID || github.triggering_actor === bot.actor) {
+        assert.equal(runs && String(evalExpr(W, ctx)) === 'true', false, `${label}: el bot nunca escribe`);
+      }
+    }
+  });
+
+  test(`${name}: un ensayo nunca comparte grupo con un ciclo que escribe`, () => {
+    const g = (github, inputs = {}) => evalExpr(groupExpr, { github, inputs });
+    assert.equal(g({ event_name: 'schedule', ...cronActor }), spec.group);
+    assert.equal(g({ event_name: 'workflow_dispatch', ...owner }, { write_enabled: true }), spec.group);
+    for (const [label, github, inputs] of [
+      ['bot', { event_name: 'workflow_dispatch', ...bot }, { write_enabled: false, trigger: 'external_schedule' }],
+      ['bot con write_enabled', { event_name: 'workflow_dispatch', ...bot }, { write_enabled: true }],
+      ['otro actor con write_enabled', { event_name: 'workflow_dispatch', ...other }, { write_enabled: true }],
+      ['ensayo del propietario', { event_name: 'workflow_dispatch', ...owner }, { write_enabled: false }],
+    ]) assert.equal(g(github, inputs), `${spec.group}-readonly-${github.run_id}`, label);
+  });
+
+  test(`${name}: título inequívoco por ciclo y horizonte validado`, () => {
+    const t = (github, inputs = {}) => evalExpr(runName, { github: { workflow: 'W', ...github }, inputs });
+    assert.equal(t({ event_name: 'schedule', event: { schedule: spec.crons[0] } }), `schedule ${spec.crons[0]}`);
+    assert.equal(t({ event_name: 'workflow_dispatch' }, { trigger: 'external_schedule', slot: 'discovery@2026-12-07T11:17Z' }), 'external_schedule discovery@2026-12-07T11:17Z');
+    assert.equal(t({ event_name: 'workflow_dispatch' }, { trigger: 'manual' }), 'W');
+    if (spec.commercial) {
+      assert.match(text, /RADARRISAS_UPCOMING_HOURS: \$\{\{ needs\.coordinate\.outputs\.upcoming_hours == '36' && '36' \|\| '0' \}\}/);
+      assert.match(text, /options: \["0", "36"\]/);
+    } else {
+      assert.doesNotMatch(text, /inputs\.upcoming_hours|RADARRISAS_UPCOMING_HOURS/);
     }
   });
 }

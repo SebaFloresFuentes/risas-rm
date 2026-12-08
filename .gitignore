@@ -58,3 +58,7 @@ next-env.d.ts
 /data/supabase-sync-result.json
 /data/commercial-verification.json
 /data/commercial-sync-result.json
+
+# Programador externo (Cloudflare Worker): configuración local, nunca versionada
+scheduler/cloudflare-worker/wrangler.toml
+scheduler/cloudflare-worker/.wrangler/
