@@ -9,10 +9,13 @@ import { normalizeEventUrl } from './event-normalization.mjs';
 
 /**
  * WooCommerce (Comedy Pass): ID del producto principal solo si la clase
- * `postid-N` del cuerpo y el botón principal de compra coinciden.
+ * `postid-N` del cuerpo y el botón principal de compra coinciden. Un producto
+ * variable (selector de variantes) puede agrupar varias funciones bajo el mismo
+ * ID: entonces no identifica una función y se devuelve null.
  */
 export function wooCommercePrimaryProductId(html) {
   const $ = load(String(html ?? ''));
+  if ($('form.variations_form, form.cart [name="variation_id"], form.cart table.variations').length) return null;
   const bodyIds = [...new Set((($('body').attr('class') ?? '').match(/\bpostid-(\d{1,12})\b/g) ?? []).map(x => x.slice(7)))];
   const cartIds = [...new Set($('form.cart [name="add-to-cart"], form.cart button[name="add-to-cart"]').map((_, el) => $(el).attr('value')).get().filter(v => /^\d{1,12}$/.test(v ?? '')))];
   if (bodyIds.length !== 1 || cartIds.length !== 1 || bodyIds[0] !== cartIds[0]) return null;

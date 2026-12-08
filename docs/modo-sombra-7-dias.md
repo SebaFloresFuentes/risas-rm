@@ -1,4 +1,4 @@
-# Modo sombra: período de observación de 7 días (preparado, no iniciado)
+# Modo sombra: período de observación de 7 días (autorizado el 2026-12-08)
 
 Objetivo: medir con datos reales de staging qué habría hecho la publicación
 automática (HYBRID y EXTENDED), sin publicar nada, antes de decidir su
@@ -10,9 +10,9 @@ apagado y sin fuentes.
 | Pieza | Archivo | Estado |
 |---|---|---|
 | Lote de verificación independiente | `scripts/verify-independent-batch-staging.mjs`, `scripts/lib/independent-batch.mjs` | 12 pruebas; sin ejecutar en remoto |
-| Job `shadow-verify` y entrada `shadow_mode` | `.github/workflows/staging-discover-events.yml` | Sin push; requiere autorización |
+| Job `shadow-verify` y entrada `shadow_mode` | `.github/workflows/staging-discover-events.yml` | En `codex/fase2-p0` (push ed2aa3a) |
 | Instantánea y diario de predicciones | `scripts/shadow-mode-report.mjs`, `~/RadarRisas-backups/staging/shadow/shadow-day.sh` | Ensayado (194 pendientes, 0 publicables) |
-| Ingesta real de candidatas pendientes | paso «Ingestar candidatas reales pendientes (modo sombra)» del mismo workflow | Sin push; requiere autorización |
+| Ingesta real de candidatas pendientes | paso «Ingestar candidatas reales pendientes (modo sombra)» del mismo workflow | En `codex/fase2-p0` (push ed2aa3a) |
 | Métricas diarias, motivos por fuente y muestra editorial | `shadow-mode-report.mjs daily` y `sample`; `compare` acepta veredictos | 6 pruebas |
 | Comedy Pass sin año | `verifyComedyPassListedPerformance` (cartelera `/santiago/`) | 5 pruebas y lectura real |
 
@@ -109,16 +109,33 @@ por fuente.
   registra enlaces o evidencias del año. Rechaza el modo sintético y
   cualquier credencial que no sea del verificador.
 
-## Autorización solicitada para empezar (texto propuesto)
+## Autorización vigente (propietario, 2026-12-08)
 
-> Autorizo, solo para staging (`stckxqupsgcaifpwpshv`) y durante 7 días: (1) el
-> push de `codex/fase2-p0` con el lote, el job `shadow-verify`, la ingesta de
-> candidatas pendientes y sus pruebas; (2) despachos manuales de
-> `staging-discover-events.yml` con `write_enabled=true` y `shadow_mode=true`,
-> que registran candidatas pendientes reales, observaciones, asociaciones,
-> reclamaciones y verificaciones independientes en staging. La publicación
-> sigue bloqueada: motor MANUAL, apagado y sin fuentes; guardas B.3 activas;
-> sin cambios en producción ni en Cloudflare.
+**Autorizado, solo en staging (`stckxqupsgcaifpwpshv`) y durante 7 días
+consecutivos**, mediante despachos del propietario de
+`staging-discover-events.yml` con `write_enabled=true` y `shadow_mode=true`:
+
+- descubrimiento de funciones reales;
+- creación y actualización controlada de candidatas `pending` (paso de ingesta
+  con `RADARRISAS_CANDIDATES_ONLY=true`: sin observaciones comerciales);
+- registro de observaciones, verificaciones independientes por lotes y
+  asociaciones;
+- evaluación informativa del motor (HYBRID y EXTENDED) y métricas.
+
+**No autorizado** (y bloqueado técnicamente donde se indica):
+
+- publicación de eventos reales (motor `MANUAL|false|{}`; guardas B.3);
+- aprobación automática o manual de candidatas reales (guardas B.3);
+- archivado de eventos preexistentes (el workflow no llama a RPC de archivo);
+- reactivación de funciones históricas (`history-gate` y
+  `source-history-gate` las desvían a revisión);
+- eliminación de datos;
+- escrituras en producción (el workflow está fijado a staging);
+- cambios remotos de D5 (`RADARRISAS_SOURCE_ID_TRANSITION` no se define en
+  ningún workflow).
+
+Si falla una protección, se detienen los despachos y se entrega el
+diagnóstico. Los resultados no se corrigen retrospectivamente.
 
 ## Preparación (cada paso con autorización expresa)
 
@@ -129,8 +146,8 @@ por fuente.
    - `RADARRISAS_WRITE_ENABLED` de producción sin cambios.
 3. **Primer despacho** de `staging-discover-events.yml` por el propietario,
    con `write_enabled=true` y `shadow_mode=true`. Esto levanta el bloqueo
-   solo para registrar y asociar observaciones reales en staging; la
-   ingesta de cartelera sigue en simulación.
+   para registrar candidatas pendientes, observaciones y asociaciones reales
+   en staging; las observaciones comerciales siguen en simulación.
 4. **Revisar el resultado:**
    - el artefacto `risas-rm-shadow-verifier-*`: `summary.json` y una muestra
      de evidencias;

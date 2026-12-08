@@ -13,6 +13,8 @@ test('Comedy Pass: producto principal cuando cuerpo y compra coinciden; ignora r
   assert.equal(wooCommercePrimaryProductId(woo('1204384', '1208887')), null, 'discrepancia');
   assert.equal(wooCommercePrimaryProductId(`<body class="postid-1">${related}</body>`), null, 'sin botón principal no se usa un relacionado');
   assert.equal(wooCommercePrimaryProductId(''), null);
+  const variable = `<body class="single postid-77"><form class="variations_form cart"><table class="variations"><select name="attribute_fecha"><option>12-12</option><option>19-12</option></select></table><input type="hidden" name="variation_id" value="0"><button name="add-to-cart" value="77">Comprar</button></form></body>`;
+  assert.equal(wooCommercePrimaryProductId(variable), null, 'producto variable: el ID puede agrupar varias funciones');
 });
 
 test('Ticketplus: productID del Product de la propia ficha y una sola función', () => {
