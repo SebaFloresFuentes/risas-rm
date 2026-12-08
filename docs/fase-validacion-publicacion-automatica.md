@@ -195,41 +195,43 @@ sustitución.
 
 ### 6.2 Año inferido: hallazgos y recálculo en el servidor
 
-**El motor actual es más restrictivo que la regla permanente**, incluso sin
-`013` [C, lectura de la definición final]:
+**Corrección (2026-12-07) [C]:** una versión anterior de esta sección
+afirmaba que el motor era más restrictivo que la regla incluso sin `013`.
+Esa lectura correspondía al texto de `202612010001`. La **definición final**
+en staging (cadena 001–014, idéntica a la consolidada) ya no contiene
+`year_inferred` en HYBRID ni la exigencia de `event_verified_year_evidence`
+en EXTENDED: los parches 002–004 delegan en el evaluador compartido, que
+acepta el año inferido de próxima ocurrencia con evidencia de función
+anunciada, sin corroboración, día de la semana ni horizonte de 180 días.
+**El único bloqueo es `013`**, comprobado en un ensayo aislado.
 
-| Regla de AGENTS.md | Motor (`radarrisas_publish_verified_candidate_v1`) |
-|---|---|
-| HYBRID puede aceptar un año inferido de próxima ocurrencia | HYBRID añade `year_inferred` a todo año no confirmado: **revisión** |
-| El año inferido no exige corroboración ni horizonte de 180 días | EXTENDED exige `event_verified_year_evidence` (`explicit_year_from_source` o `active_calendar_180d`, este con 48 h de vigencia) |
-| No mover al año siguiente una función ya iniciada hoy | No hay recálculo en el servidor: se confía en `normalized_date` de la observación |
-| Protección histórica | Existe: misma hora, día y mes en `events_archive`, archivadas u ocultas → `historical_or_duplicate` |
+**Recálculo en el servidor (condición 2 del §4):**
+- `radarrisas_next_occurrence_date_v1(día, mes, t)`, con la misma regla que
+  `hypothesizeDate`; paridad JS↔SQL **idéntica en 1050 casos**
+  (`node scripts/dev/test-inferred-year-parity.mjs`); una función de hoy
+  nunca pasa al año siguiente.
 
-En cambio, el evaluador informativo JS acepta el año inferido en HYBRID y
-EXTENDED, conforme a la regla. **Retirar solo `013` no habilita el año
-inferido**: también hay que ajustar estas dos reglas del motor.
-
-**Recálculo en el servidor (condición 2 del §4), borrador:**
-- `supabase/drafts/inferred_year_next_occurrence.sql`
-  (`radarrisas_next_occurrence_date_v1(día, mes, observed_at)`), con la
-  misma regla que `hypothesizeDate`;
-- paridad JS↔SQL **idéntica en 1050 casos** (fin de año, 29-02, medianoche
-  local y cambios de horario de Chile), con
-  `node scripts/dev/test-inferred-year-parity.mjs`;
-- una función de hoy nunca pasa al año siguiente.
-
-**Migración de sustitución de `013` [P]**, con definición completa y nunca
-por sustitución de texto. Para `date_status='inferred'` exige:
-- `original_date` confirmada;
-- `normalized_date = radarrisas_next_occurrence_date_v1(día, mes, observed_at)`;
-- función futura;
-- sin conflicto histórico;
+**Sustitución de `013` (borrador, solo staging):**
+`supabase/drafts/inferred_year_publication_rule.sql`, con definición
+completa del motor y nunca por sustitución de texto. Para
+`date_status='inferred'` exige:
+- `original_date` confirmada con día y mes, sin año, y `original_time`
+  confirmada e igual a la hora de la ficha;
+- `event_date` igual a la próxima ocurrencia en el instante observado y en
+  el de publicación;
 - verificación independiente vigente que confirme día, mes y hora (no el
-  año).
+  año);
+- la protección histórica existente y una función futura.
 
-Además, retira `year_inferred` en HYBRID y la exigencia de evidencia del
-año en EXTENDED. Se ensaya primero en staging y requiere una decisión
-documentada.
+Ensayo: `node scripts/dev/test-inferred-year-engine.mjs` (13 casos, ver
+`STATUS.md`). Se aplica primero en staging con autorización y requiere una
+decisión documentada antes de producción; la consolidada mantiene `013`.
+
+**Límite real:** el verificador de Comedy Pass nunca confirma una fecha sin
+año (`upcoming_performance_not_independently_established`); para esa fuente
+el año inferido seguirá en revisión hasta definir qué evidencia
+independiente establece una función anunciada (un botón de compra genérico
+no basta).
 
 ### 6.3 Modo sombra (preparado)
 

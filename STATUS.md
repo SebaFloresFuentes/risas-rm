@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-07, 19:10Z (ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-07, 22:50Z (sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -98,26 +98,68 @@ producción.
    - `check-production-promotion` marca como bloqueante el SQL dinámico de
      `202612070001`;
    - ninguna migración de E, D5 o B1 está en producción.
-2. **Archivado de funciones finalizadas (E):** validación sintética
-   completa en staging el 07-12: partes 1 y 2, transición a los 120 min,
-   panel y limpieza. Falta la promoción.
+2. **Archivado de funciones finalizadas (E):** **cerrada en staging** el
+   07-12. La promoción está preparada en `feat/e-production-promotion` y
+   falta ejecutarla con autorización.
 3. **Fiabilidad de la programación:**
-   - F6 de descubrimiento sin ciclo programado desde el 06-12;
+   - F6 de descubrimiento sin ciclo programado desde el 06-12 (20:24Z), y
+     comercial sin ciclo programado desde el 07-12 (11:29Z); a las 22:00Z
+     no había ninguna ejecución en `main` desde entonces, con los 4
+     workflows activos [C];
    - programador externo creado y autenticado, sin Cron Triggers; integración
      de workflows lista en local (`feat/external-scheduler`, sin commit ni
      push), pendiente de autorización y PR.
 4. **Publicación automática, funcionalidad prioritaria:**
-   - verificador independiente por lotes sin desarrollar;
+   - verificador independiente por lotes desarrollado en local (sin commit
+     ni push);
    - modo sombra de 7 días sin iniciar (necesita escrituras de
      descubrimiento y verificación en staging);
-   - sustitución de `013` y ajuste de HYBRID y EXTENDED a la regla del año
-     inferido;
+   - sustitución de `013`: borrador solo para staging
+     (`supabase/drafts/inferred_year_publication_rule.sql`) ensayado en
+     aislado, 13/13 casos [C]; pendiente de aplicarlo en staging con
+     autorización y de una decisión documentada para producción;
+   - el verificador de Comedy Pass nunca confirma una fecha sin año
+     (`upcoming_performance_not_independently_established`) [C]: para esa
+     fuente, el año inferido seguirá en revisión hasta definir qué evidencia
+     independiente establece una función anunciada;
    - motor ausente en producción.
 5. **Incidente OAuth abierto**, hasta la confirmación del propietario.
    Monitorización C.3 incompleta (alertas, recuperación, V2 y V3).
 6. **Excepciones de revisión manual vigentes:** Paloma Salas y Luis
    Slimming. La Elvira no se publica manualmente, por decisión del
    propietario.
+
+## Año inferido: sustitución de 013 (2026-12-07, local) [C]
+
+- **Hallazgo:** la definición final del motor en staging (cadena 001–014,
+  idéntica a la consolidada) ya no contiene `year_inferred` en HYBRID ni la
+  exigencia de evidencia del año en EXTENDED: los parches 002–004 la
+  sustituyeron por el evaluador compartido, que acepta el año inferido de
+  próxima ocurrencia. El §6.2 de `docs/fase-validacion-publicacion-automatica.md`
+  se basaba en el texto de 001 y queda corregido. **El único bloqueo es 013.**
+- **Borrador** `supabase/drafts/inferred_year_publication_rule.sql` (solo
+  staging/local, definición completa, sin sustitución de texto):
+  - precondiciones: 013 presente, md5 de la base validada
+    (`97af4743…`), motor MANUAL, deshabilitado y sin fuentes;
+  - retira `mvp_date_not_confirmed`;
+  - para fechas inferidas exige día/mes originales confirmados sin año, hora
+    original confirmada e igual, y `event_date` igual a la próxima
+    ocurrencia (`radarrisas_next_occurrence_date_v1`) en el instante
+    observado y en el de publicación;
+  - exige que la verificación vigente confirme día, mes y hora (no el año);
+  - no añade corroboración, día de la semana ni horizonte de 180 días.
+- **Ensayo** `node scripts/dev/test-inferred-year-engine.mjs` (PostgreSQL 17
+  sin red, base productiva + 50 migraciones): antes del borrador, un inferido
+  válido solo queda retenido por 013; el borrador se rechaza con el motor
+  abierto y al reaplicarse; ACL intacta; HYBRID y EXTENDED publican el año
+  inferido (también a 250 días); fecha confirmada sin regresión; revisión
+  para año distinto de la próxima ocurrencia, fecha original con año o no
+  confirmada, hora contradictoria, verificación con otra hora, protección
+  histórica y ausencia de evidencia de función anunciada. Paridad JS↔SQL
+  1050/1050 y consolidada `--check` sin cambios.
+- **No aplicado.** La consolidada productiva mantiene 013 a propósito: la
+  sustitución requiere aplicarse primero en staging (autorización) y una
+  decisión documentada antes de producción.
 
 ## Git
 
@@ -243,7 +285,7 @@ Ninguna migración de la rama se asume aplicable a producción.
 | Recuperación entre runners | [C] Reclamación persistente por (ejecución, observación) antes de enviar nada (014); una pareja ya reclamada solo se concilia en lectura y nunca se reenvía, con independencia de `run_attempt`. Probado con SIGKILL y runner nuevo sin checkpoint |
 | Cadena local integral | [C] PostgreSQL aislado: candidata con la forma real (ingesta incompleta, clasificación v3), paso editorial R4, verificador de producción en modo sintético contra HTTPS real, publicación única, reejecución y runner nuevo idempotentes, reversión idéntica por hash y ACL. **No sustituye la ejecución en staging (R1–R7)** |
 | Workflow → Supabase staging → motor → auditoría | [C] **Completada en staging (R1–R7, 2026-12-05):** publicación automática integral de la fixture sintética, recuperación entre runners sin reenvío y cierre con restauración exacta. No autoriza producción ni fuentes reales |
-| Año inferido | Bloqueado por `202612010013`; retenido en HYBRID y EXTENDED en ambas RPC [C] |
+| Año inferido | Bloqueado por `202612010013` [C]. La definición final del motor ya delega en el evaluador compartido, que cumple la regla; 013 es el único bloqueo [C, ensayo aislado]. Sustitución en borrador (ver «Año inferido: sustitución de 013») |
 | Vercel | [C] `vercel.json` (`git.deploymentEnabled`) desactiva despliegues de `codex/fase2-p0`; efectivo: 0 despliegues de la rama en la API de Vercel antes y después del push de R2 |
 
 ### Hallazgos del bloque 2 [C]
@@ -2510,6 +2552,107 @@ de la consolidada y la validación del año inferido.
 **Sin cambios [C]:** `main` en `6e83a01`; `RADARRISAS_WRITE_ENABLED` intacta;
 Worker sin Cron Triggers; ningún despacho de workflows; ninguna escritura en
 Supabase por Claude.
+
+## Bloque posterior al ensayo (2026-12-07, 19:10–22:05Z)
+
+Autorizado: commit y push de los cambios del ensayo (único push), más el
+desarrollo local de los bloques 1–6. Sin merge, cambios en producción,
+migraciones remotas, Cron Triggers ni escrituras desde Cloudflare.
+
+**1. Cierre del ensayo [C]**
+- Commit `c565561` empujado (`36bbe25..c565561`). Incluye sin cambios el
+  `8144c2c` de la otra sesión (sitemap y panel), que ya estaba en la rama.
+  Antes del push:
+  - el diff solo añadía texto, sin revertir nada de `8144c2c`;
+  - no había secretos;
+  - `.claude/` quedó fuera.
+- El resto (Cloudflare, secretos, Healthchecks y evidencia en
+  `~/RadarRisas-backups/staging/scheduler-rehearsal-47898002599`) está en
+  «Bloque A–H», apartado E.
+
+**2. Rama productiva del programador (local, sin commit ni push) [C]**
+- `feat/external-scheduler` (worktree `../risas-rm-scheduler`) desde `main`
+  actual (`6e83a01`), sin incorporar `codex/fase2-p0`.
+- Contenido:
+  - workflows de producción con `trigger`/`slot`/`upcoming_hours`
+    validados;
+  - `run-name` y job `coordinate`;
+  - bot por ID `366163256`;
+  - cron intacto como respaldo;
+  - el bot nunca escribe; las reejecuciones por otro actor no escriben;
+  - protecciones del PR #6 intactas;
+  - dispatcher sincronizado (ruta de ensayo sin ping y desactivada por
+    defecto), coordinador, pruebas y guía.
+- Validación: 70/70 pruebas, lint, `tsc`, build Webpack, actionlint y
+  `git diff --check`.
+
+**3. Concurrencia y recuperación [C, solo pruebas locales]**
+- `scheduler-coordination.test.mjs` (15) cubre:
+  - Cloudflare y Cron a la vez (el cron con escritura nunca se cancela);
+  - 5 llegadas al grupo de escritura (GitHub conserva una en curso y una
+    pendiente; las canceladas no bloquean la franja);
+  - pérdida de respuesta y reintento;
+  - fallo y recuperación en la franja siguiente, sin relanzar;
+  - franja repetida tras completarse, que se rechaza por antigua;
+  - ejecución que atraviesa varias franjas;
+  - reejecuciones del bot (propias, programadas y manuales).
+- La coordinación persistente es el historial de ejecuciones de GitHub, que
+  es gratuito y no requiere estado nuevo.
+- **No se declara resuelta:** el ensayo real fue un único despacho, y el
+  programador externo no escribirá hasta una decisión aparte.
+
+**4. Etapa E: CERRADA en staging [C]**
+- Criterios comprobados:
+  - panel administrativo y sitemap (`8144c2c`);
+  - transición calculada a los 120 min (15:36/15:42/15:49);
+  - archivado persistente y reactivación denegada (parte 1, 18:09Z);
+  - el panel no tiene controles de reactivación;
+  - `generateMetadata` corregido (`36bbe25`);
+  - limpieza sintética (15:51) con datos preexistentes intactos (diff
+    vacío).
+- **Promoción preparada, no ejecutada:** `feat/e-production-promotion`
+  (worktree `../risas-rm-e-promotion`) desde `main@6e83a01`. Es un paquete
+  mínimo:
+  - migraciones aditivas 003/004;
+  - regla de 120 min, ficha histórica, cartelera y sitemap;
+  - archivado v2 con respaldo en la v1.
+
+  Validación:
+  - 48/48 pruebas, lint, `tsc` y build;
+  - ensayo SQL en Docker sin red, cadena productiva y de `main`: aditivas,
+    9 casos de horario de verano y segunda aplicación rechazada;
+  - `check-production-promotion` bloquea solo por las 2 funciones nuevas.
+
+  Procedimiento y reversión en `docs/etapa-e-promocion.md` de esa rama.
+
+**5. Publicación automática (local, sin commit) [C]**
+- **Verificador independiente por lotes** (`scripts/lib/independent-batch.mjs`,
+  `scripts/verify-independent-batch-staging.mjs`, 12 pruebas). Sustituye al
+  prototipo por ID:
+  - selección segura desde los artefactos de una sola ejecución;
+  - límites por lote, por fuente, de tiempo y de ritmo;
+  - lock del núcleo y reclamación en la base;
+  - intención persistida y reconciliación de solo lectura, sin reenvío;
+  - evidencia individual por función y métricas de cobertura;
+  - nunca publica.
+- **Año inferido:** sin requisitos adicionales en la selección. El
+  evaluador informativo ya aplica la regla de AGENTS.md. El motor SQL sigue
+  siendo más estricto (`013`, HYBRID y EXTENDED; ver §6.2 de la fase de
+  validación); su sustitución sigue pendiente.
+- **Modo sombra:** entrada `shadow_mode` y job `shadow-verify` en
+  `staging-discover-events.yml` (sin push). El bloqueo de registro y
+  asociación de observaciones solo se levanta para el propietario con
+  `write_enabled` y `shadow_mode`, sin C.2 ni programador externo. Pruebas
+  en `workflow-evidence-wiring.test.mjs`. Plan del período en
+  `docs/modo-sombra-7-dias.md`.
+- **Consolidada:** `--check` reproducible, paridad idéntica (462 líneas).
+
+**6. F6 [C] (comprobación única, 22:00Z)**
+- Sin descubrimiento programado nuevo: el último es `47697487534`
+  (06-12 20:24Z).
+- Sin comercial programado desde `47810543274` (07-12 11:29Z).
+- Ninguna ejecución en `main` desde las 11:30Z; los 4 workflows constan
+  activos. F6 sigue pendiente.
 
 ## Próximos bloques (no autorizados todavía)
 
