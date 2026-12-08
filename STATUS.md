@@ -32,6 +32,10 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   rotación consolidada (2026-12-06, 17:16Z). Abiertos: pruebas de
   transición a «up», alertas y recuperación, y V2/V3. Ver «Próximos
   bloques», punto 0. Todo trabajo remoto requiere autorización separada.
+- Copia de producción sin contraseña (2026-12-08): exportación consistente,
+  reconstrucción aislada idéntica y consolidada ensayada sin incidencias.
+  **No es un respaldo integral.** Hallazgo: un trabajo `pg_cron` productivo
+  no versionado. Ver «Copia de producción sin contraseña».
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
   terminar el P0 de secretos productivos (merge de F3 y F4–F6); decisión
   sobre las guardias B.3; bloque de cobertura
@@ -134,6 +138,119 @@ por las fuentes con ID verificado)**
 
 **Excepciones de revisión manual vigentes:** Paloma Salas y Luis Slimming.
 La Elvira no se publica manualmente, por decisión del propietario.
+
+## Copia de producción sin contraseña (opción 1, 2026-12-08, 01:33Z) [C salvo indicación]
+
+Herramienta: `scripts/dev/prod-copy.mjs` (sustituye a `prod-rehearsal.sh`,
+que exigía la contraseña de PostgreSQL). Exporta con
+`supabase db query --remote=<ref> --read-only` y reconstruye en Docker
+`--network none` a partir del catálogo efectivo. Pruebas:
+`scripts/tests/prod-copy.test.mjs`.
+
+- **Ensayo local con staging (antes de tocar producción):**
+  - dos exportaciones desde una restauración local de staging: consistentes
+    e idénticas (20 tablas);
+  - exportación CLI real de staging sin `SUPABASE_DB_PASSWORD`,
+    `PGPASSWORD`, `DATABASE_URL`, `SUPABASE_DB_URL` ni `.pgpass`:
+    consistente;
+  - reconstrucción: datos idénticos, 0 diferencias de catálogo, dos
+    reconstrucciones con la misma huella (reproducible);
+  - únicas diferencias: 2 restricciones `CHECK` que solo cambian en
+    paréntesis por el deparse de otra versión de servidor (se informan
+    aparte como `deparseOnly`, nunca se ocultan);
+  - la versionada detecta la deriva conocida de staging (guardas B.3,
+    borradores): 26 diferencias.
+  - Correcciones durante el ensayo: privilegio `MAINTAIN` de PG17 no
+    mapeado; ACL nulas que el `revoke` convertía en explícitas; la
+    versionada ahora aplica la migración base real `202611240000` sobre
+    sustitutos mínimos de roles y `auth`, no el fixture.
+- **Exportación de producción** (`jfvvawackvodlvhrcndl`, solo lectura):
+  - `~/RadarRisas-backups/production/prodcopy-20261208-013310/export`
+    (directorio `0700`, archivos `0600`, `SHA256SUMS` con sha256
+    `164f5c20…677c`);
+  - **consistente:** huellas de datos y catálogo antes y después
+    idénticas;
+  - PostgreSQL 17.0.11 (`server_version_num` 170011);
+  - migraciones registradas: `202611240000` a `202611250005` (6);
+  - datos: `events` 28, `event_candidates` 25,
+    `event_commercial_observations` 709, `events_archive` 5, `admin_users` 1,
+    `private.radarrisas_automation_principals` 1, y 1 id de `auth.users`
+    (solo ids);
+  - catálogo: 8 funciones, 16 restricciones, 9 índices, 1 disparador, 7
+    políticas, 1 secuencia, 27 privilegios por defecto;
+  - extensiones: `pg_cron`, `pg_stat_statements`, `pgcrypto`, `plpgsql`,
+    `supabase_vault`, `uuid-ossp`; vault con 0 secretos.
+  - Token usado: el de la CLI (Management API). [I] No consta que forme
+    parte del incidente OAuth, pero es el token `LEGACY` de acceso total
+    señalado como riesgo residual.
+- **Hallazgo: componente productivo fuera del repositorio.**
+  - Producción tiene un trabajo `pg_cron` activo,
+    `radarrisas-archive-expired-events` (`5 * * * *`), que ejecuta
+    `SELECT public.archive_expired_events();`.
+  - No está en ninguna migración versionada.
+  - Debe documentarse (o versionarse) antes de cualquier migración
+    productiva.
+- **Reconstrucción aislada** (`…/prodcopy-20261208-013310/rebuild`,
+  `rebuild-report.json` sha256 `34a107e9…be323`):
+  - recuentos y huella de datos idénticos a la exportación (las 6 tablas,
+    incluidos los campos editoriales de `events`);
+  - integridad referencial: todas las FK creadas `not valid` y luego
+    validadas;
+  - identidad de funciones (md5 de `pg_get_functiondef`), ACL,
+    `security definer`, restricciones, índices, disparadores, RLS y
+    políticas: **0 diferencias**;
+  - reproducible: una segunda copia nueva desde la misma exportación da la
+    misma huella;
+  - **correspondencia con las migraciones:** aplicando la migración base y
+    las 5 migraciones registradas desde el repositorio, el catálogo
+    coincide con producción (**0 diferencias**, ningún archivo faltante).
+- **Ensayo de la consolidada** (`202612080001_production_consolidation.sql`,
+  solo en la copia aislada):
+  - se aplica sin errores;
+  - motor `MANUAL|false|{}`;
+  - retención 013 vigente;
+  - `anon` no puede publicar ni ejecutar RPC `radarrisas_admin_*`;
+  - 0 actuaciones duplicadas y 0 candidatos `pending` duplicados (antes y
+    después);
+  - `events` y las demás tablas existentes sin cambios;
+  - `event_candidates` cambia solo por columnas nuevas: las columnas
+    originales se conservan idénticas;
+  - 13 tablas nuevas (`automatic_publishing_config` y su historial con 1
+    fila cada una, el resto vacías);
+  - las 7 RPC que usan los workflows productivos siguen ejecutables por
+    `radarrisas_automation`;
+  - el trabajo `pg_cron` (`archive_expired_events()`) funciona tras la
+    consolidada (ensayado con `rollback`);
+  - **no es idempotente:** una segunda aplicación falla
+    (`radarrisas_ingest_incomplete_candidate_internal_v1` ya existe). Depende
+    del registro de migraciones para no reaplicarse.
+  - **Recuperación en la copia:** reconstruir una instancia nueva desde la
+    exportación devuelve el estado previo exacto. Probado: datos idénticos y
+    0 diferencias.
+- **Qué es y qué no es esta copia:**
+
+  | Componente | Exportación de datos | Reconstrucción del esquema | Copia para ensayar migraciones | Respaldo integral restaurable |
+  |---|---|---|---|---|
+  | Datos de `public` y `private` (6 tablas) | Sí | — | Sí | Parcial |
+  | Funciones, restricciones, índices, disparadores, RLS, políticas, ACL | — | Sí (0 diferencias) | Sí | Parcial |
+  | Registro de migraciones | Sí | Sí | Sí | Parcial |
+  | `auth` (usuarios, identidades, sesiones, MFA, configuración y hook) | Solo ids | Sustituto mínimo | Suficiente para las FK | **No** |
+  | Roles reales (atributos, contraseñas, membresías, `authenticator`) | No | Sustitutos `nologin` | Suficiente para ACL | **No** |
+  | Privilegios por defecto (`pg_default_acl`, 27) | Recuento | No | No | **No** |
+  | Valor actual de la secuencia (1) | No | No | No | **No** |
+  | Trabajos `pg_cron` | Huella y comando | No | No | **No** |
+  | `pg_stat_statements`, `supabase_vault` (0 secretos) | Lista | No | No | **No** |
+  | Storage, Edge Functions, configuración del proyecto, API, Auth y SMTP | No | No | No | **No** |
+
+  Conclusión: hay una **exportación de datos verificada**, una
+  **reconstrucción de esquema verificada** y una **copia válida para ensayar
+  migraciones**. **No hay un respaldo integral restaurable de producción.**
+  Antes de cualquier migración productiva hay que resolver el procedimiento
+  real de recuperación. Opciones: copia de seguridad o PITR de Supabase,
+  según el plan; o un volcado completo con una credencial nueva y autorizada.
+- No se ha modificado producción, no se han aplicado migraciones remotas, no
+  se han creado roles ni restablecido contraseñas, no se ha usado
+  `supabase db dump --remote` y el motor sigue apagado.
 
 ## Bloque A–H posterior al día 0 (2026-12-08) [C salvo indicación]
 
