@@ -151,3 +151,14 @@ test('modo sombra: la ingesta real de candidatas pendientes solo corre con shado
   // Antes de construir y asociar observaciones de la ejecución.
   assert.ok(start < workflow.indexOf('      - name: Construir observaciones con procedencia de la ejecución'));
 });
+
+test('D5: la transición de identidad está apagada por defecto y solo la activa el propietario en modo sombra', () => {
+  const wf = readFileSync(new URL('../../.github/workflows/staging-discover-events.yml', import.meta.url), 'utf8');
+  assert.match(wf, /source_id_transition:\n\s+description: "[^"]+"\n\s+required: false\n\s+type: boolean\n\s+default: false/);
+  const line = wf.split('\n').find((l) => l.includes('RADARRISAS_SOURCE_ID_TRANSITION:'));
+  for (const part of ['inputs.source_id_transition', 'inputs.shadow_mode', 'inputs.write_enabled', '!inputs.c2_synthetic_run', "inputs.trigger != 'external_schedule'", "github.actor_id == '49701603'", 'github.triggering_actor == github.actor', "&& 'true' || 'false'"]) assert.ok(line.includes(part), part);
+  assert.equal(wf.match(/RADARRISAS_SOURCE_ID_TRANSITION/g).length, 1, 'un único punto de activación');
+  for (const other of ['discover-events.yml', 'verify-commercial.yml']) {
+    assert.doesNotMatch(readFileSync(new URL(`../../.github/workflows/${other}`, import.meta.url), 'utf8'), /SOURCE_ID_TRANSITION/, `${other} (producción) no la usa`);
+  }
+});

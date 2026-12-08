@@ -28,6 +28,11 @@ on:
         required: false
         type: boolean
         default: false
+      source_id_transition:
+        description: "D5: identidad por ID de producto (Comedy Pass, Ticketplus) solo en modo sombra del propietario (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
       trigger:
         description: "Origen del despacho (external_schedule: ensayo del programador externo, sin escrituras)"
         required: false
@@ -96,6 +101,9 @@ jobs:
       # Only the exact synthetic fixture may be written; every stage fails
       # closed on any other item and the database allowlist stays decisive.
       RADARRISAS_C2_SYNTHETIC_ONLY: ${{ inputs.c2_synthetic_run && 'true' || 'false' }}
+      # D5: apagada salvo despacho del propietario en modo sombra con la
+      # entrada explícita; afecta al plan de ingesta y a las observaciones.
+      RADARRISAS_SOURCE_ID_TRANSITION: ${{ (inputs.source_id_transition && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor) && 'true' || 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

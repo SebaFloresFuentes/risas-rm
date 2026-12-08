@@ -3,15 +3,21 @@ import { normalizeEventUrl, normalizeText } from './event-normalization.mjs';
 
 const sources = new Set(['Ticketplus','PuntoTicket','Comedy Pass','Club San Miguel','Ticketealo','Palermo Teatro Bar']);
 const verifiedIdSources = new Set(['Club San Miguel','Ticketealo','Palermo Teatro Bar']);
+// D5: ID de producto (Comedy Pass, Ticketplus) solo con la transición activada
+// y si el extractor lo obtuvo con sus guardas (producto principal simple;
+// una sola función en la ficha). Nunca la URL ni una etiqueta fija.
+const productIdSources = new Set(['Comedy Pass','Ticketplus']);
+const productIdEnabled = (env) => env?.RADARRISAS_SOURCE_ID_TRANSITION === 'true';
 const bounded = value => typeof value === 'string' ? value.slice(0, 2000) : value ?? null;
 const field = (value, status, provenance) => ({ value: bounded(value), status: value == null || value === '' ? 'unknown' : status, provenance });
 
 // Status records the extractor's assertion, not independently verified truth.
-export function structuredEvidence(event, runId, observedAt, geography = null) {
+export function structuredEvidence(event, runId, observedAt, geography = null, env = process.env) {
   if (!sources.has(event.source)) return null;
   const sourceUrl = normalizeEventUrl((event.source === 'Club San Miguel' ? event.listingUrl : null) ?? event.sourceUrl ?? event.url);
   if (!sourceUrl) return null;
-  const sourceId = verifiedIdSources.has(event.source) && event.sourceId ? String(event.sourceId) : null;
+  const productId = productIdSources.has(event.source) && productIdEnabled(env) && /^[A-Za-z0-9-]{1,64}$/.test(String(event.sourceProductId ?? '')) ? String(event.sourceProductId) : null;
+  const sourceId = verifiedIdSources.has(event.source) && event.sourceId ? String(event.sourceId) : productId;
   const identity = sourceRecordIdentity({ source: event.source, sourceId, sourceUrl, date: event.date, time: event.time });
   if (!identity) return null;
   const raw = event.sourceEvidence ?? {};

@@ -23,7 +23,9 @@ import { randomUUID, createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url);
-const OUT = new URL('supabase/consolidated/202612080001_production_consolidation.sql', root);
+// CONSOLIDATION_OUT / CONSOLIDATION_PRODUCTION_MIGRATIONS: solo para ensayar
+// variantes (p. ej. E promovida antes) en un archivo aparte; nunca en --check.
+const OUT = process.env.CONSOLIDATION_OUT ? new URL(`file://${process.env.CONSOLIDATION_OUT}`) : new URL('supabase/consolidated/202612080001_production_consolidation.sql', root);
 const VERSION = '202612080001';
 const NAME = 'production_consolidation';
 // Parches por sustitución de texto (prohibidos en producción).
@@ -43,10 +45,17 @@ const OMITTED = new Set([...SUBSTITUTION, ...RECOVERY]);
 const ROLES = ['public', 'anon', 'authenticated', 'service_role', 'radarrisas_automation', 'radarrisas_verifier'];
 
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
-const production = JSON.parse(read('supabase/production-migrations.json')).applied
-  .filter((f) => f !== '202611240000_production_public_schema.sql');
-const last = production.at(-1);
-const branch = readdirSync(new URL('supabase/migrations/', root)).filter((f) => f.endsWith('.sql') && f > last).sort();
+const productionList = process.env.CONSOLIDATION_PRODUCTION_MIGRATIONS
+  ? JSON.parse(readFileSync(process.env.CONSOLIDATION_PRODUCTION_MIGRATIONS, 'utf8'))
+  : JSON.parse(read('supabase/production-migrations.json'));
+const production = productionList.applied.filter((f) => f !== '202611240000_production_public_schema.sql');
+// Ancla: última migración de la cadena productiva original. Las posteriores ya
+// aplicadas en producción (p. ej. E: 202612070003/004 promovidas aparte) se
+// excluyen por nombre, no por orden: la consolidada nunca las repite.
+const ANCHOR = '202611250005_fix_legacy_archive_rpc.sql';
+if (!production.includes(ANCHOR)) throw new Error('la lista productiva no contiene la cadena base');
+const appliedSet = new Set(production);
+const branch = readdirSync(new URL('supabase/migrations/', root)).filter((f) => f.endsWith('.sql') && f > ANCHOR && !appliedSet.has(f)).sort();
 
 // Detección independiente: ninguna migración incluida puede parchear por sustitución.
 for (const f of branch) {
@@ -115,7 +124,7 @@ function build(finals, guard = true) {
 const parts = [
   `-- ${VERSION}_${NAME}: BORRADOR de migración productiva consolidada (NO APLICADA).`,
   '-- Generado por scripts/dev/build-production-consolidation.mjs; no editar a mano.',
-  `-- Base: producción hasta ${last}. Incluye ${branch.length - OMITTED.size} migraciones verbatim y la definición`,
+  `-- Base: producción hasta ${ANCHOR}${production.length > production.indexOf(ANCHOR) + 1 ? ` + ${production.slice(production.indexOf(ANCHOR) + 1).join(", ")}` : ""}. Incluye ${branch.length - OMITTED.size} migraciones verbatim y la definición`,
   '-- final completa de las funciones que en staging se crearon o parchearon por',
   `-- sustitución de texto (${[...SUBSTITUTION].map((f) => f.slice(0, 12)).join(', ')}), sin parches de texto. Omite`,
   `-- el par de recuperación de C.2 (${[...RECOVERY].map((f) => f.slice(0, 12)).join(', ')}), de efecto neto nulo.`,
@@ -167,6 +176,7 @@ if (/pg_get_functiondef[\s\S]{0,400}replace\(/i.test(content.replace(/do \$guard
 
 const digest = createHash('sha256').update(content).digest('hex');
 if (process.argv.includes('--check')) {
+  if (process.env.CONSOLIDATION_OUT || process.env.CONSOLIDATION_PRODUCTION_MIGRATIONS) throw new Error('--check solo con la configuración versionada');
   if (!existsSync(OUT) || readFileSync(OUT, 'utf8') !== content) throw new Error('el archivo versionado difiere del generado');
 } else {
   writeFileSync(OUT, content);

@@ -83,3 +83,27 @@ test('la muestra con veredictos editoriales se compara sin aprobar en staging', 
   s.candidates[0].decision = 'publicar';
   assert.throws(() => compare(j, s), /Decisión editorial inválida/);
 });
+
+test('metodología v2: separa reales, sintéticas/QA e indeterminadas y concilia los totales', async () => {
+  const { originOf, reconcile, daily } = await import('../shadow-mode-report.mjs');
+  assert.equal(originOf({ ticket_provider: 'Comedy Pass' }), 'real');
+  assert.equal(originOf({ ticket_provider: 'STAGING QA NO TRANSFERIR' }), 'synthetic');
+  assert.equal(originOf({ ticket_provider: 'staging qa' }), 'synthetic');
+  assert.equal(originOf({ ticket_provider: 'Ticketplus', editorial_notes: 'SYNTHETIC STAGING FIXTURE' }), 'synthetic');
+  assert.equal(originOf({ ticket_provider: null }), 'indeterminate');
+  assert.equal(originOf({ ticket_provider: 'Otra' }), 'indeterminate');
+  const j = predict({ ...snapshot, rows: [...snapshot.rows,
+    row('q', { candidate: { ticket_provider: 'STAGING QA' } }),
+    row('n', { candidate: { ticket_provider: null } })] });
+  assert.equal(j.methodology, 'v2-origin-2026-12-08');
+  assert.deepEqual(j.origins, { real: 3, synthetic: 2, indeterminate: 1 });
+  assert.equal(j.pending, 3);
+  assert.equal(j.summary.HYBRID.evaluated, 3);
+  assert.equal(j.summary.HYBRID.wouldPublish, 1, 'QA e indeterminadas no cuentan aunque sean elegibles');
+  assert.ok(reconcile(j));
+  const d = daily(j);
+  assert.equal(d.methodology, 'v2-origin-2026-12-08');
+  assert.match(d.denominators.modes, /reales/);
+  const broken = structuredClone(j); broken.bySource.HYBRID['Palermo Teatro Bar'].evaluated += 1;
+  assert.throws(() => reconcile(broken), /Conciliación/);
+});

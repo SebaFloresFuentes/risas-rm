@@ -6,6 +6,7 @@ import { allowedSourceUrl, fetchOfficialSource, fetchStagingSyntheticSource } fr
 import { C2_FIXTURE, c2SyntheticMode, isExactC2PersistedObservation } from './c2-synthetic.mjs';
 import { resolveVenue } from './evidence-assessment.mjs';
 import { hypothesizeDate } from './date-hypothesis.mjs';
+import { jsonLdProductId, wooCommercePrimaryProductId } from './source-product-id.mjs';
 import { readFileSync } from 'node:fs';
 
 const communes=Object.values(JSON.parse(readFileSync(new URL('../../data/rm-communes.json',import.meta.url),'utf8')).provinces).flat();
@@ -105,6 +106,9 @@ export function verifyComedyPassListedPerformance(observation, productHtml, list
     if (hypothesizeDate({day,month,currentListing:true},at).date!==next.date) return fail(['historical_product_page']);
   }
   const productId=$('body').attr('class')?.match(/\bpostid-(\d+)\b/)?.[1] ?? null;
+  // D5: un ID de producto en la observación debe reconfirmarse en la ficha
+  // descargada ahora (producto principal, simple y único).
+  if(observation.source_record_id && wooCommercePrimaryProductId(productHtml)!==observation.source_record_id)return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
   return {result:'verified',attributes:{title,event_date:next.date,event_time:time,venue,category:'comedia',commune,region:'rm',source_record_id:observation.source_record_id ?? productId,
     evidence_excerpt:`active_upcoming_calendar: ficha en ${COMEDYPASS_CITY_LISTING}; día/mes ${day}/${month} sin año; año por próxima ocurrencia${published?`; publicada ${published.slice(0,10)}`:''}${catalogue.inherited?'; geografía: catálogo de recintos':'; geografía: comuna explícita en la dirección'}`},
     ticketUrl:canonical,conflicts:[]};
@@ -149,7 +153,13 @@ export function compareStructuredDetail(observation,html) {
   const x=exact[0], rawStart=typeof x.startDate==='string'?x.startDate:'', dateTime=chileDateTime(rawStart) ?? (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(rawStart)?{date:rawStart.slice(0,10),time:rawStart.slice(11,16)}:null);
   const venue=typeof x.location==='object'?x.location?.name:null, address=typeof x.location?.address==='object'?x.location.address:null;
   const category=/comedy|comedia|stand.?up|humorista|comediante/i.test(`${x['@type'] ?? ''} ${x.description ?? ''}`)?'comedia':null;
-  const id=typeof x.identifier==='string'?x.identifier:null;
+  // D5 (Comedy Pass, Ticketplus): el ID de producto se recalcula de forma
+  // independiente sobre la ficha descargada ahora; nunca se copia de la
+  // observación. Otras fuentes siguen usando el `identifier` del evento.
+  const productSource=['Comedy Pass','Ticketplus'].includes(observation.source);
+  const id=productSource
+    ? (observation.source==='Comedy Pass' ? wooCommercePrimaryProductId(html) : jsonLdProductId(html,observation.source_url,{eventCount:candidates.length}))
+    : (typeof x.identifier==='string'?x.identifier:null);
   if(observation.source_record_id && id!==observation.source_record_id)return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
   if(!dateTime || !venue || !category)return {result:'unavailable',attributes:{},conflicts:['specific_fields_not_confirmed']};
   const attrs={title:x.name,event_date:dateTime.date,event_time:dateTime.time,venue,category,source_record_id:id};
