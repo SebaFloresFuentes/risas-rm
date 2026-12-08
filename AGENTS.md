@@ -70,6 +70,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Node.js-20 runtime deprecation warning, assess leaked-password protection,
   and consolidate the two inherited overlapping candidate-update policies only
   after a separate staging validation.
+- Economic directive (2026-12-07, refined 2026-12-08, permanent): target a
+  monthly operating cost of USD 0 during launch, excluding the domain.
+  Keep free plans only while they fit both real usage and each provider's
+  current terms; never assume that having no revenue alone makes a free plan
+  eligible (Vercel Hobby is limited to "personal or non-commercial use" and
+  does not define commercial use, so eligibility must be confirmed). Never
+  contract services, subscriptions, add-ons or domains, or move to a paid
+  plan, without the owner's express authorization; keep spend caps on and
+  never allow automatic upgrades. Evaluate infrastructure costs against real
+  traffic and revenue. Avoid dependencies that add cost; optimize queries,
+  storage, data transfer and executions; never trade security, stability or
+  data recoverability for savings. A partial export is never a full backup,
+  and `pg_dump` alone does not cover global roles or Supabase-managed
+  services. GA4 and Search Console are part of the launch MVP (visits, page
+  views, returning users, traffic sources, most-viewed shows, ticket-provider
+  clicks, organic search), loaded only with consent and never on `/admin`;
+  AdSense stays post-launch and must not be implemented until authorized.
+  Do not activate external services, change plans or reset credentials
+  without authorization. Keep inventory, limits, consumption, backup
+  analysis and upgrade criteria in `docs/control-economico.md`, and the
+  analytics plan in `docs/plan-analitica-monetizacion.md`; review revenue
+  against costs monthly.
 
 <!-- BEGIN:nextjs-agent-feedback -->
 

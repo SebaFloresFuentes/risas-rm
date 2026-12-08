@@ -128,6 +128,7 @@ Estado:
 | 10.4 | Reversión compensatoria de migraciones (D5 y E) ensayada | Aislado | Hecho | L |
 | 10.5 | Caída de una fuente: `unknown` y conservación del último estado | Local + producción | Hecho | L |
 | 10.6 | Caída del programador externo: respaldo `schedule` | Tras autorizar el programador | Prototipo | D |
+| 10.7 | Procedimiento gratuito de recuperación de producción: volcado integral cifrado (roles, esquema, datos y `auth`), copia fuera del proveedor y restauración aislada comparada por huella. La exportación `prod-copy` no basta | Propietario (credencial de base con autorización) + aislado | Solo exportación parcial (`prod-copy`, 2026-12-08); ver `docs/control-economico.md` § 4 | L antes de cualquier migración productiva |
 
 ## 11. Experiencia móvil
 
@@ -146,7 +147,9 @@ Estado:
 | 12.3 | JSON-LD `Event` válido con zona horaria de Chile | Prueba de resultados enriquecidos de Google | `EventJsonLd` | L |
 | 12.4 | Ficha inexistente con `noindex`; ficha finalizada con `noindex, follow` | Navegador + prueba estática | Comprobado / `commercial-lifecycle` | L |
 | 12.5 | Aviso de Next.js en desarrollo: `generateMetadata` con datos sin caché bloquea la metadata (Cache Components). No afecta al build ni al contenido. Valorar `"use cache"` con revalidación corta | Revisión | Detectado el 07-12, previo a este bloque | D |
-| 12.6 | Search Console y verificación del dominio | Propietario | — | D |
+| 12.6 | Search Console: propiedad confirmada, `sitemap.xml` enviado y vinculación con GA4 | Propietario | Metaetiqueta de verificación publicada | L (MVP de analítica) |
+| 12.7 | GA4 con consentimiento: sin aceptar no hay peticiones a Google; tras aceptar, `page_view`, `view_show` y `ticket_click` en DebugView; `/admin` excluido | Local (`analytics.test.mjs`) + producción tras autorizar el ID | Integración local preparada, desactivada | L (MVP de analítica) |
+| 12.8 | Consulta escrita a Vercel sobre la elegibilidad de Hobby | Propietario | Pendiente | L |
 
 ## Orden sugerido de ejecución
 
@@ -166,3 +169,18 @@ Estado:
    - control posterior (9.2, 3.1, campos editoriales).
 5. **Revisión editorial** de las candidatas vigentes (`cierre-calidad-datos-mvp.md`).
 6. **Recorrido final** en escritorio y móvil sobre producción, y SEO (11, 12).
+
+## Directriz económica (2026-12-07, precisada el 2026-12-08)
+
+- Costo operativo mensual objetivo de USD 0 durante el lanzamiento, sin el
+  dominio. Ninguna contratación ni cambio de plan sin autorización expresa.
+- Inventario, límites, respaldo gratuito, impacto del restablecimiento de la
+  contraseña de PostgreSQL y condiciones para un plan superior:
+  `docs/control-economico.md`.
+- Analítica (GA4 y Search Console) en el MVP, con consentimiento; AdSense
+  después del lanzamiento: `docs/plan-analitica-monetizacion.md`.
+- Elegibilidad de Vercel Hobby sin confirmar: los Términos limitan Hobby a
+  uso «personal o no comercial» sin definirlo. Hay que consultarlo antes del
+  lanzamiento (`control-economico.md`, § 3.1).
+- Fecha objetivo tentativa del lanzamiento: **28 de diciembre de 2026**,
+  condicionada a las validaciones L.

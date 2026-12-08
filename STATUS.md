@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-08, 02:30Z (directriz económica permanente: planes gratuitos, inventario de servicios, respaldo gratuito evaluado y analítica posterior al lanzamiento, solo documentación; antes: bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-08, 04:00Z (directriz económica precisada: USD 0, verificación oficial de proveedores y de la Ley 21.855, impacto del restablecimiento de la contraseña de PostgreSQL sin ejecutarlo, respaldo gratuito diseñado, GA4 y Search Console en el MVP preparados en local y desactivados; lanzamiento tentativo el 28-12; antes: directriz económica permanente, solo documentación; antes: bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -40,9 +40,11 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   reconstrucción aislada idéntica y consolidada ensayada sin incidencias.
   **No es un respaldo integral.** Hallazgo: un trabajo `pg_cron` productivo
   no versionado. Ver «Copia de producción sin contraseña».
-- **Directriz económica permanente (2026-12-07):** planes gratuitos, ninguna
-  contratación ni cambio de plan sin autorización expresa. Ver «Control
-  económico» y `docs/control-economico.md`.
+- **Directriz económica permanente (2026-12-07/08):** USD 0 al mes en el
+  lanzamiento (sin el dominio), ninguna contratación ni cambio de plan sin
+  autorización expresa. La elegibilidad de Vercel Hobby no está confirmada.
+  GA4 y Search Console entran en el MVP (preparados en local y desactivados).
+  Lanzamiento tentativo: 28-12. Ver «Control económico».
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
   terminar el P0 de secretos productivos (merge de F3 y F4–F6); decisión
   sobre las guardias B.3; bloque de cobertura
@@ -146,43 +148,131 @@ por las fuentes con ID verificado)**
 **Excepciones de revisión manual vigentes:** Paloma Salas y Luis Slimming.
 La Elvira no se publica manualmente, por decisión del propietario.
 
-## Control económico (directriz permanente, 2026-12-07)
+## Control económico (directriz permanente, 2026-12-07; precisada el 2026-12-08)
 
-Directriz del propietario, registrada en `AGENTS.md`. Detalle:
-`docs/control-economico.md` (inventario, límites, respaldo, condiciones
-para un plan superior y revisión mensual) y
-`docs/plan-post-lanzamiento-analitica.md`. Solo documentación: no se
-contrató nada, no se modificó producción y el modo sombra sigue en curso.
+Directriz del propietario, registrada en `AGENTS.md`. Detalle en
+`docs/control-economico.md` y `docs/plan-analitica-monetizacion.md`.
+No se ha contratado nada, no se ha cambiado ningún plan ni restablecido
+ninguna contraseña, no se ha modificado producción y no hay Cron Triggers
+activos. El modo sombra sigue en curso.
 
-- **Planes actuales:** Supabase Free (organización `tier_free`) [C, API de
-  solo lectura]; Vercel Hobby [I]; GitHub Free con repositorio público
-  (Actions estándar gratuitas) [I]; Cloudflare Workers Free [I];
-  Healthchecks Hobbyist [I]. Costo mensual en servicios: 0, más el dominio
-  `radarrisas.cl` (anual) [I].
-- **Hallazgo crítico para monetizar:** los Términos de Vercel limitan Hobby a
-  uso personal o no comercial [I]. Antes de solicitar AdSense hay que
-  decidir entre Vercel Pro (USD 20 al mes) o una migración ensayada
-  (Cloudflare con OpenNext, o Netlify Free). No bloquea el lanzamiento sin
-  ingresos.
-- **Respaldo:** Supabase Free no tiene respaldos automáticos ni PITR [I].
-  Hoy solo existe la exportación parcial `prod-copy` (**no es respaldo
-  integral**). Alternativa gratuita recomendada: volcado completo cifrado
-  (`pg_dump` de roles, esquema, datos y `auth`) con copia fuera del
-  proveedor y simulacro mensual de restauración aislada. Requiere decidir el
-  restablecimiento de la contraseña de la base (operación sobre credenciales,
-  **pendiente de autorización**). Supabase Pro (USD 25 al mes) solo si se
-  cumplen los criterios del § 5 del documento. Añadido como 10.7 (L antes de
-  cualquier migración productiva) en `docs/plan-validacion-integral.md`.
-- **Otros límites a vigilar:** 2 proyectos activos en Supabase (staging
-  ocupa el segundo); 500 MB de artefactos de GitHub con retención de 90
-  días; 5 Cron Triggers de Cloudflare (el diseño usa 3); los artefactos del
-  repositorio público son descargables, así que nunca deben contener
-  respaldos.
-- **Ley 21.719 [I]:** la entrada en vigor del 2026-12-01 se habría
-  postergado al 2027-10-15 (Ley 21.855). Hay que verificarlo antes de
-  activar la analítica.
-- **Consumo:** sin consultar los paneles de uso de Vercel ni de Supabase en
-  esta sesión. Primera revisión mensual pendiente del propietario.
+- **Estrategia:**
+  - objetivo de USD 0 al mes durante el lanzamiento, sin contar el dominio;
+  - planes gratuitos mientras se ajusten al uso real **y** a las
+    condiciones de cada proveedor;
+  - costos evaluados frente al tráfico y los ingresos reales;
+  - ninguna contratación sin autorización.
+- **Relación con la recomendación del «Bloque A–H posterior a la copia»
+  (punto A, Supabase Pro de 35–45 USD al mes):** con esta directriz queda
+  **supeditada** a la alternativa gratuita de
+  `docs/control-economico.md` § 4. Pro se reserva para los criterios del § 5.
+  Decisión del propietario.
+- **Planes actuales:**
+  - [C]: Supabase Free (organización `tier_free`, consulta de solo lectura);
+  - [I]: Vercel Hobby, GitHub Free con repositorio público, Cloudflare
+    Workers Free y Healthchecks Hobbyist.
+  - Costo en servicios: 0.
+- **Verificación oficial (2026-12-08) [C]:**
+  - **Vercel:** los Términos (actualizados el 2026-10-19) limitan Hobby a
+    uso «personal or non-commercial». No definen «comercial» ni mencionan
+    anuncios ni afiliación; la guía antigua devuelve 404.
+    - **La elegibilidad de RadarRisas sin ingresos no está confirmada.** No
+      tener ingresos no basta.
+    - Acción gratuita: consulta escrita del propietario a Vercel antes del
+      lanzamiento (`plan-validacion-integral.md`, 12.8).
+  - **Supabase Free:**
+    - 500 MB de base y 5 GB de egress; sin respaldos ni PITR;
+    - pausa tras una semana sin actividad;
+    - conexión directa solo IPv6; *pooler* de sesión con IPv4.
+  - **GitHub:**
+    - ejecutores estándar gratuitos en repositorios públicos;
+    - 500 MB de artefactos, 6 h por job y 20 jobs simultáneos.
+  - **Cloudflare Workers Free:** 100.000 peticiones al día, 10 ms de CPU y 5
+    Cron Triggers.
+  - **Healthchecks:** 20 monitores; sus Términos no tratan el uso comercial.
+  - **Ley 21.719:** la **Ley 21.855** (BCN, publicada el 2026-11-23) fija su
+    entrada en vigor el **15 de octubre de 2027**. Hasta entonces rige la
+    19.628. Las obligaciones concretas no se han evaluado jurídicamente.
+- **Impacto del restablecimiento de la contraseña de PostgreSQL**
+  (`control-economico.md` § 4.2) [C, código y workflows]:
+  - **Sin dependencias conocidas en producción:** el sitio, `/admin`, los
+    workflows y el programador usan la API (claves y usuario técnico), no
+    la contraseña de `postgres`.
+  - **Según Supabase:** el cambio no produce interrupción y sus servicios
+    gestionados se actualizan solos. Solo se rompen los clientes externos
+    con la contraseña antigua.
+  - **Pendiente:**
+    - confirmar en Vercel y GitHub, por nombres, que no existe ninguna URL
+      de conexión a la base;
+    - comprobar después del cambio que las claves de API siguen válidas (la
+      documentación no lo dice expresamente).
+  - **No se ha restablecido.**
+- **Respaldo gratuito propuesto** (§ 4.3–4.5):
+  - **Volcado:** `pg_dump` (imagen Docker `postgres:17`) por el *pooler* de
+    sesión, con roles, esquema y datos (incluidos `auth` y
+    `supabase_migrations`).
+  - **Cifrado:** clave pública con `openssl smime` (sin instalar nada).
+  - **Ejecución y copias:** `launchd` diario en el Mac; copia cifrada fuera
+    del proveedor, nunca en artefactos de GitHub.
+  - **Retención:** 7 diarias, 4 semanales y 6 mensuales.
+  - **Pruebas:** restauración semanal en Docker sin red, comparada con las
+    huellas de `prod-copy`.
+  - **Límites del volcado:**
+    - no cubre contraseñas de roles con `LOGIN`, roles reservados o
+      globales, la clave raíz de Vault (hoy 0 secretos), Storage (no usado)
+      ni la configuración de Auth, API, red e integraciones;
+    - esos elementos necesitan una lista de comprobación versionada;
+    - el trabajo `pg_cron` debe versionarse (preparado en la rama E).
+  - **Alternativa sin restablecer la contraseña [I]:** `supabase db dump
+    --remote` sin contraseña (CLI 3.4.0) podría crear un rol temporal.
+    Eso sería una escritura en producción y depende del token `LEGACY`, así
+    que solo se considera tras ensayarla en staging y con autorización.
+- **Analítica en el MVP**, preparada en el árbol de trabajo y
+  **desactivada** (código sin commit, pendiente de autorización):
+  - **Archivos:** `lib/analytics.mjs`, `components/analytics/`, el layout,
+    `EventCard`, la ficha y `/privacidad`, más
+    `scripts/tests/analytics.test.mjs` (8 pruebas).
+  - **Comportamiento:**
+    - GA4 solo se carga tras «Aceptar» (Consent Mode v2, `ad_*` en
+      `denied`, Google Signals desactivado);
+    - `page_view` manual sin consulta;
+    - `view_show` y `ticket_click`, con el proveedor normalizado por el
+      helper compartido;
+    - `/admin` excluido;
+    - `/privacidad` describe GA4 y permite cambiar la elección, solo si hay
+      un ID configurado.
+  - **[C] Navegador local:**
+    - sin ID: ni aviso, ni `dataLayer`, ni peticiones a Google;
+    - con un ID ficticio: aviso visible; «Rechazar» guarda `denied` sin
+      peticiones; sin aviso en `/admin`; el control funciona en
+      `/privacidad`; sin desbordamiento a 375 px.
+    - **No se probó «Aceptar» en el navegador**, para no contactar con
+      Google; queda cubierto por las pruebas unitarias.
+  - **Activación:** `NEXT_PUBLIC_GA_MEASUREMENT_ID` en Vercel, solo en
+    *Production*, con autorización. En la administración de GA4 conviene
+    desactivar «cambios de página por historial», porque las páginas vistas
+    se envían a mano.
+  - AdSense sigue siendo posterior al lanzamiento.
+- **Otros límites a vigilar:**
+  - 2 proyectos activos en Supabase;
+  - 500 MB de artefactos con 90 días de retención;
+  - 5 Cron Triggers (el diseño usa 3);
+  - los artefactos del repositorio público son descargables por cualquiera
+    con acceso de lectura.
+- **Consumo:** los paneles de uso de Vercel y Supabase no se han consultado.
+  La primera revisión mensual corresponde al propietario.
+- **Fecha objetivo tentativa del lanzamiento:** 28 de diciembre de 2026,
+  condicionada a las validaciones L. Los trabajos principales siguen sin
+  cambios de prioridad:
+  - modo sombra;
+  - activación controlada de D5;
+  - Comedy Pass y Ticketplus;
+  - funciones múltiples de Ticketéalo;
+  - programador externo;
+  - promoción de E;
+  - consolidada;
+  - muestra editorial;
+  - validación integral.
 
 ## Bloque A–H posterior a la copia (2026-12-08, 02:00–03:05Z) [C salvo indicación]
 
