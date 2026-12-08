@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-08, 02:00Z (bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-08, 02:30Z (directriz económica permanente: planes gratuitos, inventario de servicios, respaldo gratuito evaluado y analítica posterior al lanzamiento, solo documentación; antes: bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -32,10 +32,17 @@ Codex o documentos, pendiente de verificación en el entorno remoto.
   rotación consolidada (2026-12-06, 17:16Z). Abiertos: pruebas de
   transición a «up», alertas y recuperación, y V2/V3. Ver «Próximos
   bloques», punto 0. Todo trabajo remoto requiere autorización separada.
+- Bloque A–H del 2026-12-08 (03:05Z): plan Free sin respaldos; `pg_cron`
+  no versionado con regla de archivado distinta de E (regla única preparada
+  en la rama E); ensayo D5 limpio; PR #7 abierto; token CLI `LEGACY` sin
+  auditoría de consultas. Ver «Bloque A–H posterior a la copia».
 - Copia de producción sin contraseña (2026-12-08): exportación consistente,
   reconstrucción aislada idéntica y consolidada ensayada sin incidencias.
   **No es un respaldo integral.** Hallazgo: un trabajo `pg_cron` productivo
   no versionado. Ver «Copia de producción sin contraseña».
+- **Directriz económica permanente (2026-12-07):** planes gratuitos, ninguna
+  contratación ni cambio de plan sin autorización expresa. Ver «Control
+  económico» y `docs/control-economico.md`.
 - Candidatos a siguiente bloque (orden sugerido, ninguno autorizado):
   terminar el P0 de secretos productivos (merge de F3 y F4–F6); decisión
   sobre las guardias B.3; bloque de cobertura
@@ -138,6 +145,158 @@ por las fuentes con ID verificado)**
 
 **Excepciones de revisión manual vigentes:** Paloma Salas y Luis Slimming.
 La Elvira no se publica manualmente, por decisión del propietario.
+
+## Control económico (directriz permanente, 2026-12-07)
+
+Directriz del propietario, registrada en `AGENTS.md`. Detalle:
+`docs/control-economico.md` (inventario, límites, respaldo, condiciones
+para un plan superior y revisión mensual) y
+`docs/plan-post-lanzamiento-analitica.md`. Solo documentación: no se
+contrató nada, no se modificó producción y el modo sombra sigue en curso.
+
+- **Planes actuales:** Supabase Free (organización `tier_free`) [C, API de
+  solo lectura]; Vercel Hobby [I]; GitHub Free con repositorio público
+  (Actions estándar gratuitas) [I]; Cloudflare Workers Free [I];
+  Healthchecks Hobbyist [I]. Costo mensual en servicios: 0, más el dominio
+  `radarrisas.cl` (anual) [I].
+- **Hallazgo crítico para monetizar:** los Términos de Vercel limitan Hobby a
+  uso personal o no comercial [I]. Antes de solicitar AdSense hay que
+  decidir entre Vercel Pro (USD 20 al mes) o una migración ensayada
+  (Cloudflare con OpenNext, o Netlify Free). No bloquea el lanzamiento sin
+  ingresos.
+- **Respaldo:** Supabase Free no tiene respaldos automáticos ni PITR [I].
+  Hoy solo existe la exportación parcial `prod-copy` (**no es respaldo
+  integral**). Alternativa gratuita recomendada: volcado completo cifrado
+  (`pg_dump` de roles, esquema, datos y `auth`) con copia fuera del
+  proveedor y simulacro mensual de restauración aislada. Requiere decidir el
+  restablecimiento de la contraseña de la base (operación sobre credenciales,
+  **pendiente de autorización**). Supabase Pro (USD 25 al mes) solo si se
+  cumplen los criterios del § 5 del documento. Añadido como 10.7 (L antes de
+  cualquier migración productiva) en `docs/plan-validacion-integral.md`.
+- **Otros límites a vigilar:** 2 proyectos activos en Supabase (staging
+  ocupa el segundo); 500 MB de artefactos de GitHub con retención de 90
+  días; 5 Cron Triggers de Cloudflare (el diseño usa 3); los artefactos del
+  repositorio público son descargables, así que nunca deben contener
+  respaldos.
+- **Ley 21.719 [I]:** la entrada en vigor del 2026-12-01 se habría
+  postergado al 2027-10-15 (Ley 21.855). Hay que verificarlo antes de
+  activar la analítica.
+- **Consumo:** sin consultar los paneles de uso de Vercel ni de Supabase en
+  esta sesión. Primera revisión mensual pendiente del propietario.
+
+## Bloque A–H posterior a la copia (2026-12-08, 02:00–03:05Z) [C salvo indicación]
+
+- **A. Respaldo y recuperación** (Chrome, sesión del propietario; sin
+  contratar ni restaurar nada):
+  - **Situación actual:** la organización está en plan **Free**, con 3
+    proyectos.
+    - Sin respaldos programados: el panel indica «Free Plan does not include
+      project backups».
+    - Sin PITR y sin restauración a un proyecto nuevo (requieren Pro).
+    - Además: límite de 2 proyectos activos y pausa tras una semana de
+      inactividad.
+  - **Pro:** 25 USD/mes, con 10 USD de crédito de cómputo que cubren un
+    Micro; cada proyecto adicional desde 10 USD/mes.
+    - Respaldos diarios físicos con 7 días de retención.
+    - Restauración en el panel con tiempo de inactividad.
+    - Restauración a un proyecto nuevo (beta).
+    - Los respaldos físicos no se descargan directamente: para descargar,
+      volcado lógico con la CLI o `pg_dump`.
+    - No guardan contraseñas de roles propios ni objetos de Storage.
+  - **PITR:** complemento de Pro, unos 100 USD/mes (7 días), 200 (14) o 400
+    (28). Sustituye a los respaldos diarios.
+  - **Team:** desde 599 USD/mes, con 14 días de retención.
+  - **Alternativa más segura y razonable para el MVP (recomendación):**
+    - Pro sin PITR: unos 35–45 USD/mes según cuántos proyectos sigan
+      activos;
+    - más la exportación de solo lectura de `prod-copy` antes de cada
+      cambio, como copia descargable y verificada;
+    - más un volcado lógico completo cuando exista una credencial nueva
+      autorizada.
+    - PITR no se justifica con unos 1 MB de datos reconstruibles. El
+      procedimiento real sería restaurar en el panel o en un proyecto nuevo
+      y verificarlo con `prod-copy`.
+    - **Decisión del propietario.**
+- **B. `pg_cron`** (panel y catálogo exportado; sin SQL nuevo ni token de la
+  CLI):
+  - **Definición:** `radarrisas-archive-expired-events`, `5 * * * *`,
+    activo, `SELECT public.archive_expired_events();`.
+  - **Ejecuciones:** 312 ejecuciones (ids 1–312). Las 30 visibles (283–312)
+    terminaron bien, en 19–97 ms y sin huecos horarios. El historial anterior
+    no se pudo revisar sin consulta SQL.
+  - **Usuario y permisos:**
+    - la función es invoker, propiedad de `postgres`, con `EXECUTE` para
+      `postgres` y `service_role`;
+    - el usuario del trabajo no se ve en el panel [I: probablemente
+      `postgres`].
+  - **Regla:** `event_date < hoy (America/Santiago)`, la misma que la v1 del
+    verificador, que también archiva cada hora (minuto 13).
+  - **Margen de 120 minutos:** lo incumpliría tras E para funciones que
+    empiecen después de las 22:05. Hoy es latente: las 13 activas empiezan
+    entre las 20:00 y las 22:00.
+  - **Ejecuciones simultáneas:** idempotentes (bloqueo de fila y
+    reevaluación en READ COMMITTED) [razonado].
+  - **Verificación comercial:** sin conflicto de datos. Solo marca
+    `archived_at` y `updated_at`, y no dispara la sincronización de
+    `sold_out`.
+  - **Tras la consolidada:** funciona (ensayado en la copia).
+  - **Recomendación:** conservar `pg_cron` como archivador principal con
+    una regla única.
+    - Preparado en `feat/e-production-promotion` (`5bda819`, sin push ni
+      aplicar):
+      - `202612080002_archive_single_rule.sql`: un predicado único para
+        `pg_cron`, la v1 y la v2, conservando metadatos;
+      - `202612080003_register_archive_cron_job.sql`: registro reproducible
+        que falla cerrado ante una deriva;
+      - prueba `scripts/test-archive-single-rule-local.mjs`.
+    - **Observación:** `RADARRISAS_WRITE_ENABLED=false` no detiene
+      `pg_cron`.
+- **C. D5:** ensayo aislado con datos reales (`a034478`), detallado en
+  `docs/d5-activacion-staging.md`.
+  - De 65 acciones, 64 reconocen su candidata y 1 conflicto entre fuentes
+    queda en revisión (Chiqui Aguayo, 17-12).
+  - 0 candidatas nuevas o duplicadas, filas idénticas, idempotente.
+  - +27 vínculos de identidad.
+  - 64 candidatas podrían entrar al verificador (57 de Comedy Pass y 7 de
+    Ticketplus).
+  - **Requiere:** respaldo del propietario, push de `codex/fase2-p0` y
+    autorización expresa del despacho. **No activado.**
+- **D. PR #7** (`feat/external-scheduler`, `80d5f28`): abierto,
+  `MERGEABLE`, comprobaciones de Vercel correctas. Sin merge ni Cron
+  Triggers.
+- **E. Promoción independiente:** sí, con 003, 004, 202612080002 y
+  202612080003 en una misma ventana y antes del merge, para que no convivan
+  dos reglas de archivado. Procedimiento en `docs/etapa-e-promocion.md`
+  (rama E).
+  - El orden y el ensayo están probados en local.
+  - **Requisito previo:** decidir el respaldo (A).
+  - La consolidada debe regenerarse excluyendo esas migraciones.
+- **F. Modo sombra:**
+  - **Último control completado:** día 0. Despacho `47953589061` a las
+    00:25Z, evaluación a las 00:55:59Z; sin despachos posteriores.
+  - **Siguiente despacho:** 2026-12-09 desde las 00:56Z (días 1–6 entre el 9
+    y el 14 de diciembre). Cierre: 2026-12-15 a las 00:56Z.
+  - Motor `MANUAL|false|{}`, guardas B.3 y 0 publicaciones sin cambios.
+  - Muestra editorial de 30 (4 obligatorias) **sin decisiones del
+    propietario**; revisor en
+    `~/RadarRisas-backups/staging/shadow/20261207-215545/v2-reclassified/revisor-muestra.html`.
+- **G. OAuth y CLI** (Chrome, solo lectura):
+  - **Token de la CLI:** `LEGACY`, acceso total, sin caducidad. Último uso
+    hace una hora: la exportación de producción.
+  - **La auditoría de la cuenta no registra las consultas hechas con ese
+    token:** ninguna de las consultas de la CLI aparece. Por eso no puede
+    demostrarse que nadie más lo haya usado: es un límite de la evidencia,
+    no un indicio de uso indebido.
+  - Las 23 entradas de la auditoría (01:24–01:45Z) son de sesión del panel
+    (`jwt`), sin app OAuth, desde la IP de la sesión actual de GitHub del
+    propietario.
+  - **GitHub:** sigue activa una sesión web de Santiago (último acceso el
+    2026-12-07) que el propietario debe reconocer.
+  - **Riesgo residual:** medio, concentrado en el token `LEGACY`.
+    Recomendación: sustituirlo por un token con alcance limitado (solo
+    lectura o por proyecto) y eliminar el `LEGACY`; requiere autorización.
+  - **Desde esta instrucción no se ha vuelto a usar el token.** El incidente
+    sigue abierto.
 
 ## Copia de producción sin contraseña (opción 1, 2026-12-08, 01:33Z) [C salvo indicación]
 
