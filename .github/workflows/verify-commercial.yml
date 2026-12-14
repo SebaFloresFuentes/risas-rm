@@ -265,9 +265,10 @@ jobs:
           JS
 
       - name: Notificar a Healthchecks
-        # C.3: aviso de ciclos omitidos. Solo ciclos programados o con escritura:
-        # un ensayo manual no demuestra que la automatización esté al día.
-        if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.write_enabled))
+        # C.3: aviso de ciclos omitidos. Solo ciclos programados o con escritura
+        # (también la externa con escritura efectiva): un ensayo, manual o del bot,
+        # no demuestra que la automatización esté al día.
+        if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.write_enabled || (inputs.trigger == 'external_schedule' && github.actor_id == '366163256' && vars.RADARRISAS_EXTERNAL_WRITE_ENABLED == 'true' && vars.RADARRISAS_WRITE_ENABLED == 'true'))))
         env:
           HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_COMMERCIAL_PING_URL }}
           JOB_STATUS: ${{ job.status }}

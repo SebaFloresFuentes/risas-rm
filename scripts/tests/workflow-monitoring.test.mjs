@@ -28,7 +28,7 @@ const STAGING = Object.fromEntries(Object.entries({ 'staging-discover-events.yml
   .filter(([name]) => existsSync(new URL(name, dir))));
 const PING = 'Notificar a Healthchecks';
 const SUMMARY = 'Publicar resumen de la ejecución';
-const PING_IF = "always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.write_enabled))";
+const PING_IF = "always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.write_enabled || (inputs.trigger == 'external_schedule' && github.actor_id == '366163256' && vars.RADARRISAS_EXTERNAL_WRITE_ENABLED == 'true' && vars.RADARRISAS_WRITE_ENABLED == 'true'))))";
 const GOOD_URL = 'https://hc-ping.com/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0';
 
 const work = mkdtempSync(join(tmpdir(), 'radarrisas-monitoring-'));
@@ -160,5 +160,35 @@ for (const name of Object.keys(PRODUCTION)) {
     assert.match(absentMd, /Modo: ensayo · Estado del job: failure/);
     for (const f of files) assert.ok(absentMd.includes(`${f}: no generado`));
     assert.ok(!md.includes('Comediante Secreto') && !md.includes('ejemplo.test'), 'sin datos de eventos ni URL');
+  });
+}
+
+// El aviso productivo solo se envía en ciclos reales: programados, con escritura del
+// propietario o externos con escritura efectiva. Se evalúa la condición real del YAML.
+for (const name of Object.keys(PRODUCTION)) {
+  test(`${name}: la condición del aviso distingue ciclos reales de ensayos (matriz de identidad y variables)`, () => {
+    const cond = stepNamed(read(name), PING).match(/\n {8}if: (.+)\n/)[1];
+    const evaluate = (ctx) => new Function('github', 'inputs', 'vars', 'always', `return Boolean(${cond});`)(
+      { event_name: 'workflow_dispatch', actor_id: '0', ...ctx.github }, { write_enabled: false, trigger: '', ...ctx.inputs }, { ...ctx.vars }, () => true,
+    );
+    const BOT = { actor_id: '366163256' }, OWNER = { actor_id: '49701603' };
+    const external = { trigger: 'external_schedule' };
+    const both = { RADARRISAS_EXTERNAL_WRITE_ENABLED: 'true', RADARRISAS_WRITE_ENABLED: 'true' };
+    const cases = [
+      ['cron de GitHub', { github: { event_name: 'schedule' } }, true],
+      ['escritura manual del propietario', { github: OWNER, inputs: { write_enabled: true } }, true],
+      ['ensayo manual', { github: OWNER }, false],
+      ['ensayo manual con trigger externo', { github: OWNER, inputs: external }, false],
+      ['bot sin variables (ensayo, como la prueba del 13-12)', { github: BOT, inputs: external }, false],
+      ['bot con solo la variable externa', { github: BOT, inputs: external, vars: { RADARRISAS_EXTERNAL_WRITE_ENABLED: 'true' } }, false],
+      ['bot con solo el interruptor general', { github: BOT, inputs: external, vars: { RADARRISAS_WRITE_ENABLED: 'true' } }, false],
+      ['bot con la variable externa en false', { github: BOT, inputs: external, vars: { ...both, RADARRISAS_EXTERNAL_WRITE_ENABLED: 'false' } }, false],
+      ['bot con el interruptor general en false', { github: BOT, inputs: external, vars: { ...both, RADARRISAS_WRITE_ENABLED: 'false' } }, false],
+      ['bot con ambas variables (ciclo externo con escritura)', { github: BOT, inputs: external, vars: both }, true],
+      ['bot con ambas variables pero sin trigger externo', { github: BOT, vars: both }, false],
+      ['otro actor con trigger externo y ambas variables', { github: { actor_id: '1' }, inputs: external, vars: both }, false],
+      ['propietario con trigger externo y ambas variables', { github: OWNER, inputs: external, vars: both }, false],
+    ];
+    for (const [label, ctx, expected] of cases) assert.equal(evaluate(ctx), expected, label);
   });
 }
