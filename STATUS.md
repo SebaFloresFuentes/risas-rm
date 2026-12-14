@@ -7,7 +7,7 @@ antecedentes; ante una discrepancia de estado prevalece este archivo.
 Leyenda: **[C]** comprobado en el repositorio local · **[I]** informado por
 Codex o documentos, pendiente de verificación en el entorno remoto.
 
-Última actualización: 2026-12-08, 04:00Z (directriz económica precisada: USD 0, verificación oficial de proveedores y de la Ley 21.855, impacto del restablecimiento de la contraseña de PostgreSQL sin ejecutarlo, respaldo gratuito diseñado, GA4 y Search Console en el MVP preparados en local y desactivados; lanzamiento tentativo el 28-12; antes: directriz económica permanente, solo documentación; antes: bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
+Última actualización: 2026-12-14, 14:10Z (PR #8 fusionado como `30adf46` y ciclo comercial programado posterior validado (run 49302854220); R1 cerrado; segunda muestra editorial generada; regularidad del cron de GitHub (F6) pendiente; antes: 2026-12-13, 22:05Z, PR #8 abierto con la corrección del aviso a Healthchecks, sin merge; calendario del modo sombra/D5 y de producción aceptado por el propietario; antes: 2026-12-13, 21:55Z, prueba de despacho externo de solo lectura ejecutada y correcta; Cron Trigger temporal retirado; modo sombra y D5 sin controles desde el día 0, calendario propuesto; antes: 2026-12-13, 20:50Z, Worker `radarrisas-scheduler` redesplegado con el código definitivo de `main`, sin Cron Triggers, URL ni rutas; procedimiento de prueba de solo lectura y de activación preparado, sin ejecutar; antes: 2026-12-08, 15:05Z, PR #7 fusionado en `main` como `5b2e10c` con autorización del propietario; despliegue de Vercel correcto; sin Cron Triggers ni `RADARRISAS_EXTERNAL_WRITE_ENABLED`; antes: push autorizado `c769c19..28c1320` sin merge; D5 preparada para el miércoles 09-12 con períodos separados; comparador compatible con la exportación del revisor; respaldo puntual de E preparado sin ejecutar; escritura del programador externo preparada en `feat/external-scheduler` sin commit; antes: bloque de lanzamiento: primer ciclo posterior al cambio de contraseña correcto, calendario del modo sombra en hora de Santiago, revisión definitiva del PR #7, D5 preparada para el miércoles 09-12, muestra editorial sin decisiones, E lista salvo el respaldo previo y la autorización; antes: contraseña de PostgreSQL de producción restablecida por el propietario y verificada con `verify-full` de solo lectura; respaldo propio aplazado por decisión del propietario; antes: calendario del modo sombra corregido: 7 controles hasta el 15-12 00:56Z; respaldo endurecido con HMAC, kit de recuperación y segunda ubicación; guarda de red en las pruebas; activación de D5 preparada; PR #7 revisado; antes: analítica en commit local `a5451c9` verificada con intercepción; respaldo propio cifrado y procedimiento de restablecimiento preparados sin ejecutar; verificador de Ticketéalo contra el calendario en local; antes: directriz económica precisada: USD 0, verificación oficial de proveedores y de la Ley 21.855, impacto del restablecimiento de la contraseña de PostgreSQL sin ejecutarlo, respaldo gratuito diseñado, GA4 y Search Console en el MVP preparados en local y desactivados; lanzamiento tentativo el 28-12; antes: directriz económica permanente, solo documentación; antes: bloque A–H posterior al día 0: métricas v2, revisor de la muestra, PR #7 abierto sin merge, ensayo productivo revisado, E independiente de la consolidada, D5 preparada sin activar, OAuth revisado en lectura; antes: modo sombra: push `c565561..ed2aa3a` sin force y primera ejecución completa `47953589061` correcta y comprobada; período iniciado el 2026-12-08 00:55:59Z, fin 2026-12-15 00:56Z; antes: sustitución de 013 aplicada en staging por el propietario y verificada: motor `8a222eaf…`, MANUAL y apagado, datos idénticos; antes: bloque A–F nocturno: commits locales; paquete de staging para sustituir 013 preparado y simulado sin red; verificador de Comedy Pass sin año con cartelera /santiago/; modo sombra con ingesta real de candidatas pendientes, métricas diarias y muestra editorial; prioridades de lanzamiento revisadas; antes: sustitución de 013 en borrador solo para staging, ensayada en aislado con 13 casos: la definición final del motor ya cumple la regla del año inferido y 013 es el único bloqueo; antes: bloque posterior al ensayo: cierre del ensayo comprobado (Worker sin URL, rutas ni cron; 4 secretos); rama productiva del programador `feat/external-scheduler` lista en local con 70 pruebas; concurrencia y recuperación con pruebas explícitas; E cerrada en staging y promoción preparada en `feat/e-production-promotion` (sin aplicar); verificador por lotes y modo sombra de 7 días preparados en local; F6 sigue pendiente: sin ejecuciones programadas en `main` desde las 11:29Z; antes: ensayo Cloudflare→GitHub en staging correcto: despacho del bot `47898002599`, coordinador conforme, descubrimiento en simulación y ruta temporal retirada; fichas sintéticas de E limpiadas por el propietario; antes: bloque A–H del programador: integración local en la rama `feat/external-scheduler` (worktree, sin commit) con coordinación persistente por historial de ejecuciones, identidad del bot por ID y relanzamientos sin escritura; check de Healthchecks `radarrisas-scheduler` creado y su URL cargada como secreto del Worker; ensayo de staging preparado sin push; aviso de `generateMetadata` corregido en local; transición en_margen verificada a las 15:42/15:49; F6 de descubrimiento todavía sin ciclo programado desde el 06-12; antes: programador externo configurado sin cron: GitHub App `radarrisas-scheduler` instalada solo en `risas-rm`, Worker `radarrisas-scheduler` desplegado en Cloudflare Free sin Cron Triggers ni URL, autoprueba de lectura Cloudflare→GitHub correcta, sin despachos; antes: parte 1 de la validación sintética de E correcta en staging, sin cambios persistentes; PR #6 fusionado en `main` como `6e83a01`, con despliegue verificado y configuración productiva intacta; validación sintética de E preparada y ensayada, sin ejecutar; migración productiva consolidada con paridad exacta; borrador de recálculo del año inferido con paridad JS↔SQL; modo sombra preparado; F6 de descubrimiento todavía sin ciclo programado; ver «Mapa de funcionalidades»; antes: fase 2 de E aplicada en staging: 51 migraciones, motor MANUAL/apagado, 013 vigente, datos intactos; bloque A–F del 07-12: etapa E cerrada en local con fase 1 preparada y ensayada en aislado, sin aplicar; programador externo comparado y prototipado; rama local `fix/owner-write-dispatch`; cierre de calidad de datos y plan de validación integral; F6 de descubrimiento aún sin ciclo programado; `main` en `4217fb7` tras el merge del PR #3 por el propietario; transición D5 ejecutada en staging: 39 vínculos, 1 ambigua, idempotente, sin cambios en candidatas ni publicaciones; bloque del 07-12: transición D5 preparada y ensayada, D2 oficial/descriptivo, D6 pospuesta, pares documentados, escritura manual solo del propietario en local, migraciones E ensayadas sin aplicar, F6 de descubrimiento pendiente; D5 aplicada en staging, 49 migraciones; F6 comercial correcta; A cerrado; despacho de staging en simulación y D2–D7 evaluados; E2/E3 locales; alternativas al cron; bloque A–E: D5 ensayada en aislado con datos de staging y scripts preparados sin aplicar; D2–D7 locales; E0 diagnóstico comercial; A pendiente del propietario; F6 sin ciclos programados todavía; validación de `/admin/suggestions` en staging cerrada y sintéticas B1 limpiadas; F5 completada; ensayos F6 correctos sin cambios en datos, pendientes solo los ciclos programados; B1 `202612070001` aplicada en staging; validación de sugerencias preparada; planes D2–D7, D5, cierre de C.3 y etapa E; `main` en `3102229`).
 
 ## Punto de partida para la próxima sesión
 
@@ -227,11 +227,11 @@ activos. El modo sombra sigue en curso.
     --remote` sin contraseña (CLI 3.4.0) podría crear un rol temporal.
     Eso sería una escritura en producción y depende del token `LEGACY`, así
     que solo se considera tras ensayarla en staging y con autorización.
-- **Analítica en el MVP**, preparada en el árbol de trabajo y
-  **desactivada** (código sin commit, pendiente de autorización):
+- **Analítica en el MVP**, **desactivada** sin ID de medición; commit
+  local `a5451c9` autorizado, sin push:
   - **Archivos:** `lib/analytics.mjs`, `components/analytics/`, el layout,
     `EventCard`, la ficha y `/privacidad`, más
-    `scripts/tests/analytics.test.mjs` (8 pruebas).
+    `scripts/tests/analytics.test.mjs` (10 pruebas).
   - **Comportamiento:**
     - GA4 solo se carga tras «Aceptar» (Consent Mode v2, `ad_*` en
       `denied`, Google Signals desactivado);
@@ -273,6 +273,592 @@ activos. El modo sombra sigue en curso.
   - consolidada;
   - muestra editorial;
   - validación integral.
+
+## Prueba de despacho externo en solo lectura (2026-12-13, 20:50–21:48Z) [C salvo indicación]
+
+Autorizada por el propietario. Sin escrituras externas, sin paso 4.
+- **Antes [C]:** variable `RADARRISAS_EXTERNAL_WRITE_ENABLED` ausente; Worker sin
+  Cron Triggers; 0 ejecuciones en curso; manifiesto de solo lectura de
+  producción (recuentos y MD5 por tabla) en
+  `~/RadarRisas-backups/scheduler/readonly-test/before-2050.json`.
+- **Cron temporal:** `41 */3 * * *` (ciclo `commercial`), versión del Worker
+  `232959bd…`, activo 20:50Z–21:47Z. Disparó una vez a las 21:41:12Z
+  (`wrangler tail`: `outcome: ok`, sin excepciones, 2,1 s).
+- **Retirada [C]:** `crons = []`, versión `f5eac5c6-51d1-4d13-90a1-b9bb0e31f240`,
+  «No targets deployed» a las 21:47Z. Propagación: comprobar que **no** aparece
+  ninguna ejecución `external_schedule commercial@2026-12-14T00:41Z` (primer
+  disparo posible) [pendiente].
+- **Resultado en GitHub [C]:** ejecución `49167599629`, evento `workflow_dispatch`,
+  actor y actor desencadenante `radarrisas-scheduler[bot]` (ID 366163256), rama
+  `main`, intento 1, título `external_schedule commercial@2026-12-13T21:41Z`.
+  - `coordinate`: «continúa (external_dispatch)».
+  - `verify`: todos los pasos correctos; «Modo dry-run: Supabase no fue modificado»;
+    resumen «Modo: ensayo»; **«Notificar a Healthchecks» omitido**, de modo que el
+    ensayo no cuenta como ciclo productivo del check comercial.
+  - Duración total: 1 min 27 s.
+- **Base de datos [C]:** manifiesto posterior (21:47:42Z, transacción de solo
+  lectura) idéntico: `admin_users` 1, `event_candidates` 26, `event_commercial_observations`
+  927, `events` 28, `events_archive` 5, mismas huellas MD5; candidatas
+  `approved 25 / pending 1`; 6 migraciones, máxima `202611250005`.
+- **Identidad y permisos:** el despacho exitoso demuestra que el bot tiene
+  `actions: write` sobre `risas-rm`; el Worker pide token solo con
+  `actions: write` y para este único repositorio. La lista de permisos de la
+  instalación sigue sin poder leerse sin el JWT de la App [I, autoprueba del 07-12].
+- **No verificado por mí:** el ping del Worker al check `radarrisas-scheduler`
+  (el Worker no registra nada y la URL es un secreto). Debe constar en el panel
+  de Healthchecks un ping a las ~21:41Z con cuerpo `{"cycle":"commercial","status":"dispatched",…}`.
+  El check del programador mide solo el despacho; el productivo solo recibe pings
+  de ciclos reales.
+- **Duplicados:** no probados en vivo (un solo disparo). Cubiertos por las pruebas
+  (coordinación, franja `@2026-12-13T21:41Z`, grupo de concurrencia, desempate
+  determinista). La prueba viva ocurre en el ensayo de 24–48 h del paso 4.
+- **Evidencia de F6:** en las 14 h previas el cron de GitHub no ejecutó el
+  ciclo horario `13 * * * *` (última ejecución 07:31Z), y tampoco apareció a
+  las 21:41Z.
+- **Hallazgo para el paso 4 [C, corrección en local, sin commit]:** el paso
+  «Notificar a Healthchecks» de ambos workflows productivos solo se ejecuta con
+  `schedule` o `write_enabled` manual; un ciclo externo con escritura **no
+  avisaría** y, con el cron omitido, el check productivo daría alarma por
+  ausencia. Corregido en la rama local `fix/external-productive-ping`
+  (`risas-rm-scheduler`): también avisa si `trigger == external_schedule`, actor
+  366163256 y ambas variables en `true`. Prueba de monitoreo 9/9; actionlint no
+  está instalado en este equipo (pendiente). **Requiere push y merge autorizados
+  antes de crear `RADARRISAS_EXTERNAL_WRITE_ENABLED`.**
+
+## PR #8 y calendario vigente (2026-12-13, 22:05Z) [C salvo indicación]
+
+**PR #8** `fix/external-productive-ping` → `main`, commit `0aa5239`, abierto con
+autorización del propietario y **sin merge**: https://github.com/SebaFloresFuentes/risas-rm/pull/8
+- `actionlint` v1.7.12 oficial (SHA-256 `aba9ced2…6953f` verificado contra el
+  digest de GitHub y el archivo de checksums), sin avisos en la rama ni en `main`.
+- `npm test` 74/74; nueva matriz de 13 casos que evalúa la condición real del
+  aviso: los ensayos (manual, bot sin variables o con una sola, con alguna en
+  `false`, otro actor, propietario con trigger externo) **no** avisan; cron,
+  escritura del propietario y bot con ambas variables sí. Éxito o `/fail` sale de
+  `job.status` (pruebas existentes). Identidad (366163256), coordinación y
+  reejecuciones intactas (pruebas de identidad y coordinación en las 74).
+- `check-production-promotion.mjs`: exit 0. Vercel: pendiente al abrir.
+- Debe fusionarse antes de crear `RADARRISAS_EXTERNAL_WRITE_ENABLED`.
+
+**Programador externo:** prueba de despacho en solo lectura dada por satisfactoria.
+Siguen pendientes: ping del Worker en Healthchecks (panel del propietario), permisos
+efectivos de la instalación (JWT de la App) y confirmación de retirada del cron
+(sin despacho a las 00:41Z del 14-12; comprobación programada a las 21:58
+Santiago). Escrituras externas deshabilitadas.
+
+**Calendario vigente, modo sombra y D5 (Santiago; despacho 21:20, control desde 21:56):**
+
+| Fecha | Acción |
+|---|---|
+| dom 13-12 | R1 sin D5 (control de las 5 fichas de Ticketéalo contra el día 0; R1 es la referencia de Comedy Pass y Ticketplus) |
+| lun 14-12 | R2 sin D5 y revisión editorial (exportación de decisiones y comparación) |
+| mar 15-12 | Activación controlada de D5, previa autorización explícita antes del despacho |
+| 16–19-12 | Controles diarios con D5 |
+| sáb 19-12 | Evaluación de cierre del modo sombra y D5 |
+
+- Los controles omitidos del 08 al 13-12 **no se consideran recuperados**; cumplir
+  el calendario no da por superada la validación.
+- Cierre (19-12): estabilidad diaria, ausencia de duplicados, calidad de los datos,
+  resultados editoriales y ausencia de publicaciones no autorizadas. Motor
+  MANUAL, apagado y sin fuentes; B.3 intacto.
+
+**Calendario de producción (condicionado a resultados y a autorización):**
+14-12 revisión y posible merge de PR #8 · 15-12 preparación del respaldo puntual y
+posible inicio del ensayo continuo · 17-12 posible activación de escrituras
+externas · 20–23-12 objetivo de promoción de las etapas pendientes · 28-12
+lanzamiento tentativo. **Un respaldo antiguo no se reutiliza para migraciones
+posteriores si producción cambió de forma significativa**: se hace uno nuevo
+justo antes de cada cambio. Presupuesto: USD 0 (sin dominio); sin funcionalidades
+nuevas, servicios ni modificaciones productivas adicionales sin autorización.
+
+## Merge del PR #8: autorizado, programado para el 14-12 (2026-12-13, 22:00Z) [C salvo indicación]
+
+Autorizado por el propietario para el 14-12 con estas condiciones: Vercel y
+comprobaciones en verde (13-12 22:00Z: `SUCCESS`, MERGEABLE/CLEAN, head `0aa5239`),
+sin conflictos ni cambios sin revisar, cron temporal sin nuevos disparos,
+respaldo local de Git (bundles de `main` y de la rama) y los respaldos de
+`AGENTS.md`: exportación de solo lectura de producción con
+`p0-f4-production-snapshot.sh before/after` (parcial; no sustituye al respaldo
+completo, que sigue aplazado y se hará de forma puntual antes de las migraciones de E).
+Después: despliegue productivo, página pública, API, panel administrativo,
+automatizaciones, `RADARRISAS_EXTERNAL_WRITE_ENABLED` ausente y Worker sin Cron
+Triggers. **No ejecutado todavía**: la hora local es 13-12; la comprobación se
+programó para el 14-12 09:07 (tarea de la sesión; si esta se cierra, se hace al retomar).
+
+## Modo sombra y D5 tras cinco días sin actividad (2026-12-13) [C]
+
+- **Realizado:** solo el día 0 (`47953589061`, despachado 2026-12-08 00:25Z) y su
+  instantánea. No hay despachos de staging posteriores, ni carpetas `dN`, ni
+  exportación de decisiones editoriales, ni D5: los controles de los días 1–5 y la
+  activación del 09-12 **no se hicieron** y no son recuperables (no existe
+  estado histórico de las fuentes). El comparador y el verificador de Ticketéalo
+  siguen listos. El motor y B.3 no se han tocado desde entonces.
+- **Calendario propuesto (SUSTITUIDO por el aceptado, ver «Calendario vigente» abajo):**
+
+| Fecha | Acción | Autorización |
+|---|---|---|
+| dom 13-12 | Despacho R1 sin `source_id_transition`. Control: 5 fichas de Ticketéalo contra el día 0 (intervalo de 5 días), `shadow-day.sh`. R1 es la referencia de Comedy Pass y Ticketplus | despacho del propietario |
+| lun 14-12 | Despacho R2 (cierra el período original). Control R1→R2 de Comedy Pass y Ticketplus. El propietario exporta las decisiones de la muestra; comparación | despacho |
+| mar 15-12 | 20:45 `d5-activation-check.sh before`; autorización; despacho con `source_id_transition=true`; 21:56 `after` y `shadow-day.sh` | **explícita antes del despacho** |
+| mié 16-12 | Segundo despacho con D5; control y cierre de D5 | despacho |
+
+  Total: 4 despachos en lugar de los 9 que quedaban. Se pierden los 5 controles
+  diarios del 08 al 13-12; la evidencia de estabilidad diaria queda en R1→R2 y
+  en los dos días con D5. Es una decisión del propietario aceptar esa reducción.
+- **Paralelo en producción (sin tocar staging):** lun 14-12 push y merge de la
+  corrección del ping; mar 15-12 respaldo puntual (un único respaldo, también sirve
+  a E), ensayo de descubrimiento y Cron Triggers en ensayo 24–48 h; jue 17-12
+  `RADARRISAS_EXTERNAL_WRITE_ENABLED=true`; después, etapa E. Lanzamiento tentativo 28-12.
+
+## Programador externo: Worker definitivo y procedimiento de activación (2026-12-13, 20:50Z) [C salvo indicación]
+
+**Paso 1, comprobaciones [C]:**
+- `main` = `5b2e10c`, idéntico en `scheduler/` y `.github/workflows` a `9a21c54`.
+- Tras el merge hubo 20 ejecuciones programadas de GitHub, todas correctas;
+  `coordinate` pasó y decidió `backup_needed` (único modo posible sin la variable).
+- Variables del repositorio: solo `RADARRISAS_WRITE_ENABLED=true`.
+- Permisos de la App (`actions: write`, `metadata: read`): no verificables hoy con
+  `gh` (exige JWT de la App); constan de la autoprueba del 2026-12-07 [I]. Se
+  revalidan en la prueba de solo lectura (identidad del bot y repositorio único).
+- Límites gratuitos: sin cambios (3 de 5 Cron Triggers previstos, ~33 invocaciones/día).
+
+**Paso 2, Worker [C]:** autorizado por el propietario. `wrangler deploy` con
+`crons = []`, `workers_dev = false`, `preview_urls = false`: «No targets
+deployed», versión `b905ce1b-1b02-4acb-9597-fd07985847ad`. Secretos: exactamente
+`GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`,
+`HEALTHCHECKS_DISPATCHER_URL`. Sin disparador ni ruta HTTP, el Worker no puede
+iniciar nada por sí solo; las escrituras externas siguen apagadas (variable ausente).
+
+**Paso 3, prueba de despacho externo en solo lectura (NO ejecutada; requiere autorización):**
+1. Precondiciones: `gh variable list` sin `RADARRISAS_EXTERNAL_WRITE_ENABLED`;
+   ninguna ejecución de `verify-commercial.yml` en curso ni en los últimos 25 min.
+2. En `risas-rm-scheduler/scheduler/cloudflare-worker`, `wrangler.toml` con
+   `crons = ["13 * * * *"]` (ciclo `commercial_upcoming`; se omite en horas UTC
+   múltiplos de 3, así que elegir una hora UTC que no lo sea) y `wrangler deploy`.
+3. Tras el primer disparo (minuto :13), volver inmediatamente a `crons = []` y
+   `wrangler deploy` (exposición: un solo disparo).
+4. Comprobar: ejecución `workflow_dispatch` con actor `radarrisas-scheduler[bot]`
+   (ID 366163256) y título `external_schedule commercial_upcoming@<franja>`;
+   `coordinate` correcto; job `verify` en ensayo (`RADARRISAS_WRITE_ENABLED=false`
+   por ser el despacho del bot sin variable); ping en Healthchecks
+   `radarrisas-scheduler`; ninguna escritura (recuentos y huella editorial iguales).
+5. Prevención de duplicados: si ya existía una ejecución reciente, el resultado
+   esperado es `skipped_recent_run` (también válido).
+
+**Paso 4, activación productiva (NO ejecutada; cada acción requiere autorización):**
+- **A. Respaldo previo (AGENTS.md):** un único respaldo manual puntual con
+  `docs/respaldo-puntual-etapa-e.md`, hecho justo antes de lo primero que se
+  active (esta activación o E). No existe todavía `~/RadarRisas-backups/production/pre-e`.
+  Registrar recuentos y huella editorial; ensayo de descubrimiento una vez
+  con `gh workflow run discover-events.yml` (escritura apagada).
+- **B. Cron Triggers en ensayo 24–48 h:** `crons = ["17 11 * * *","41 */3 * * *","13 * * * *"]`
+  y `wrangler deploy`. Comprobar puntualidad, franjas, ausencia de duplicados y
+  pings; el cron de GitHub sigue escribiendo.
+- **C. Escritura externa:** `gh variable set RADARRISAS_EXTERNAL_WRITE_ENABLED --body true`.
+  Primer ciclo recomendado: descubrimiento 11:17Z o comercial :41 de hora múltiplo de 3.
+- **D. Resultados:** `gh run list --workflow verify-commercial.yml --limit 6` y
+  `discover-events.yml`: la externa con escritura correcta, el cron de GitHub del
+  mismo ciclo omitido (`covered_by_external`), pings recibidos, candidatas
+  pendientes sin duplicados, campos editoriales intactos, RPC administrativas
+  rechazadas a anónimos.
+- **E. Reversión inmediata (de menor a mayor alcance):**
+  `gh variable set RADARRISAS_EXTERNAL_WRITE_ENABLED --body false` →
+  `SCHEDULER_PAUSED=true` en el Worker → `RADARRISAS_WRITE_ENABLED=false` →
+  suspender la instalación de la App. El cron de GitHub vuelve a ser principal sin desplegar.
+
+## Merge del PR #7 (programador externo) en `main`, 2026-12-08, 15:03Z [C salvo indicación]
+
+- Autorizado por el propietario («Sí, merge»). Comprobado antes: cabeza
+  `9a21c54`, MERGEABLE/CLEAN, comprobaciones de Vercel correctas, 0
+  ejecuciones en curso o en cola en `main`, única variable
+  `RADARRISAS_WRITE_ENABLED=true`.
+- Merge commit `5b2e10c` (fijado a la cabeza revisada con
+  `--match-head-commit`). Despliegue de producción de Vercel: `success`;
+  `/` y `/admin` responden 200 tras la redirección a `www`.
+- `main` contiene el job `coordinate` y la condición de escritura externa
+  (bot `366163256`, primer intento, `proceed`, `RADARRISAS_EXTERNAL_WRITE_ENABLED`
+  y `RADARRISAS_WRITE_ENABLED`). Sin `RADARRISAS_EXTERNAL_WRITE_ENABLED` el
+  comportamiento de los cron de GitHub no cambia.
+- Pendiente [I]: comprobar que el primer ciclo programado posterior ejecuta
+  `coordinate` con `proceed=true` y escribe.
+- Siguen sin autorizar: crear `RADARRISAS_EXTERNAL_WRITE_ENABLED`, volver a
+  desplegar el Worker y activar sus Cron Triggers.
+
+## Push de `codex/fase2-p0` y preparación del 2026-12-08, 15:20–16:30Z [C salvo indicación]
+
+- **Push autorizado** `c769c19..28c1320`, sin force ni merge, 14:34Z.
+  - **Antes del push:**
+    - 11 commits revisados, todos del propietario. Entre ellos están los de
+      analítica y respaldo de la otra sesión, ya revisados en su día.
+    - Sin secretos en las líneas añadidas: solo identificadores GA4 de
+      prueba.
+    - Sin cambios en los workflows de producción, `supabase/`, `vercel.json`,
+      `next.config.ts` ni `proxy.ts`.
+    - El único workflow tocado es `staging-discover-events.yml` (entrada
+      `source_id_transition`, apagada por defecto).
+    - Los cambios sin commit de la otra sesión (analítica) **no** se
+      subieron.
+  - **Validación** sobre una copia limpia de `28c1320`: actionlint,
+    `npm test` 382/382, separación y cableado 38/38, lint, `tsc` y
+    `next build`.
+  - **Respaldo Git:**
+    `~/RadarRisas-backups/git/codex-fase2-p0-28c1320-20261208T1434Z.bundle`,
+    verificado.
+  - **Después del push:** ejecución `48082959315` `skipped`; `vercel.json`
+    desactiva los despliegues de la rama; sin despliegues nuevos.
+  - **Efecto:** el día 1 de esta noche ya ejecuta `28c1320`. Ticketéalo usa
+    desde hoy el verificador contra `/calendario` (`8334490`), que no
+    depende de la bandera; D5 sigue inactiva sin la entrada.
+    - **Ticketéalo:** referencia el día 0; el método cambia el día 1.
+    - **Comedy Pass y Ticketplus:** referencia el día 1; el método cambia
+      el día 2, con D5.
+    - Las 5 fichas reales de Ticketéalo se validan ya con el `summary.json`
+      del día 1.
+- **D5:** plan del miércoles 09-12 en `docs/d5-activacion-staging.md`.
+  - Secuencia: comprobación previa (20:45) → autorización en el chat →
+    despacho (21:20) → comprobación posterior (desde 21:56).
+  - **Tres períodos separados:**
+    - sombra original: hasta el lun 14-12 21:56;
+    - Ticketéalo: hasta el mar 15-12 21:56;
+    - Comedy Pass y Ticketplus con D5: hasta el mié 16-12 21:56.
+  - **Pendiente de autorizar:** los despachos del 15-12 y el 16-12, fuera de
+    la autorización de 7 días.
+- **Muestra editorial:**
+  - `shadow-mode-report.mjs compare` acepta la exportación del revisor
+    (`radarrisas-shadow-editorial-decisions`, muestra + suplemento) sin
+    modificarla. Falla cerrado ante una instantánea distinta, decisiones
+    contradictorias o decisiones inválidas.
+  - Pruebas: 7/7.
+  - Ensayo con los archivos reales del día 0 sin decisiones: correcto.
+- **Etapa E:** procedimiento de respaldo puntual en
+  `docs/respaldo-puntual-etapa-e.md`.
+  - Configuración de un solo uso en `~/RadarRisas-backups/production/pre-e`;
+    `radarrisas-backup.sh --force` con restauración aislada obligatoria.
+  - Sin iCloud, `launchd` ni kit. **No ejecutado.**
+- **Programador externo (rama `feat/external-scheduler`, worktree
+  `../risas-rm-scheduler`, sin commit):** escritura productiva del bot tras
+  la variable `RADARRISAS_EXTERNAL_WRITE_ENABLED`, que la App no puede
+  cambiar.
+  - Con ella, el cron de GitHub pasa a ser respaldo, con cobertura por
+    ciclo de 20 h, 90 min y 50 min.
+  - Las ejecuciones externas que escriben se serializan con el cron.
+  - Pausa del Worker con `SCHEDULER_PAUSED`.
+  - Pruebas: `npm test` 72/72 (32 casos de identidad e interruptores);
+    actionlint, lint y `tsc` correctos.
+  - Diseño y activación en `docs/guia-programador-externo.md`, § 13.
+  - **Commit `9a21c54` y push autorizado** `80d5f28..9a21c54` a
+    `feat/external-scheduler` (respaldo `.bundle` en
+    `~/RadarRisas-backups/git/`).
+    - Descripción del PR #7 actualizada.
+    - `check-production-promotion`: COMPATIBLE, 0 bloqueos.
+    - Build y actionlint correctos.
+  - **Sin merge ni Cron Triggers.**
+- **Ticketéalo, día 1:** comprobación de las 5 fichas del día 0 con
+  `node ~/RadarRisas-backups/staging/shadow/ticketealo-day1-check.mjs <carpeta del día 1>`.
+  - La ficha `2f278c45` (08-12 20:00) empieza antes del despacho, así que
+    es previsible que no se vuelva a verificar.
+
+## Bloque de lanzamiento del 2026-12-08, 14:25–15:20Z [C salvo indicación]
+
+Respaldo cerrado por decisión del propietario: los `config` pendientes
+terminaron sin escribir `backup.conf`. Sin cambios remotos, merges ni
+escrituras.
+
+- **Primer ciclo después del cambio de contraseña:**
+  - ejecución `48067014230` (`schedule 13 * * * *`, 13:09–13:10Z),
+    `success` en todos los pasos;
+  - incluye la RPC protegida con escritura y Healthchecks.
+  - No hubo ciclo de descubrimiento programado a las 12:17Z (F6 sigue
+    abierta).
+- **Calendario del modo sombra en America/Santiago:**
+  - tabla canónica en `docs/modo-sombra-7-dias.md`;
+  - período del lunes 07-12 a las 21:56 al lunes 14-12 a las 21:56;
+  - **día 1: hoy, martes 08-12, a las 21:56** (despacho hacia las 21:20);
+  - convención de carpetas por fecha local (`AAAAMMDD-dN`);
+  - `2026-12-08-day0` queda con la fecha UTC y no se renombra.
+- **PR [SebaFloresFuentes/risas-rm#7](https://github.com/SebaFloresFuentes/risas-rm/pull/7), revisión definitiva**
+  (`80d5f28`, al día con `main@6e83a01`):
+  - comprobaciones: actionlint 1.7.12 sin avisos; `npm test` 70/70; lint;
+    `tsc`; `next build`; `MERGEABLE`.
+  - **Seguro para producción:**
+    - el cron de GitHub nunca se omite (`RADARRISAS_EXTERNAL_PRIMARY=false`);
+    - si falla el coordinador, el cron continúa;
+    - el bot no puede escribir ni relanzar;
+    - un humano no puede usar `slot`;
+    - las relanzadas solo las hace el actor original.
+  - **Cambio de comportamiento:** el ciclo horario comercial pasa a ser
+    completo (`upcoming_hours=0`) cuando no hubo un completo correcto en
+    210 min. Hoy no llegan los cron `41 */3`, así que casi todos los
+    horarios serían completos. Más cobertura con 12 funciones activas, y
+    carga moderada.
+    - Detalle menor: un horario promovido a completo no cuenta como
+      completo para el siguiente.
+  - **Detalle menor:** `wrangler.example.toml` aún dice «PROTOTIPO: no
+    desplegado».
+  - **No resuelve F6 por sí solo:** las escrituras siguen dependiendo del
+    cron de GitHub.
+  - **Recomendación:** merge seguro cuando el propietario lo autorice.
+    Activar los Cron Triggers solo con un PR posterior que habilite la
+    escritura del programador; antes, duplicarían las consultas.
+- **D5 en staging:**
+  - fechas del procedimiento en hora de Santiago: activación con el
+    despacho del miércoles 09-12 hacia las 21:20, y los 7 días propios
+    terminan el miércoles 16-12 a las 21:56;
+  - comprobado: `npm test` 386/386; el diff de los workflows productivos y
+    de `supabase/` respecto a `origin/codex/fase2-p0` está vacío; scripts
+    de `d5-scripts/` presentes;
+  - el paso 3 de `d5-activation-check.sh` incluye un volcado de **staging**
+    previo a la activación: es una salvaguarda del procedimiento, no un
+    sistema de respaldos;
+  - requiere el push autorizado de `codex/fase2-p0`, que lleva 11 commits.
+- **Muestra editorial del día 0:** 30 casos (4 sintéticos de QA,
+  sustituidos en la v2 por 7 reales complementarios) con **0 decisiones**.
+  - Revisor:
+    `~/RadarRisas-backups/staging/shadow/20261207-215545/v2-reclassified/revisor-muestra.html`.
+  - Botón «Exportar decisiones (JSON)».
+  - Decisión exclusiva del propietario, sin ver las predicciones.
+- **Etapa E (`feat/e-production-promotion`, 2 commits sobre `main`):**
+  - `npm test` 48/48.
+  - `check-production-promotion`, ejecutado en una copia temporal de la
+    rama, bloquea **solo** por las 3 funciones que crean sus propias
+    migraciones (`radarrisas_public_event_v1`,
+    `radarrisas_archive_finished_performances_v2`,
+    `radarrisas_performance_finished_v1`). Es lo esperado: se aplican antes
+    del merge.
+    - Ejecutado desde `codex/fase2-p0`, el script analiza su propia rama,
+      no la de E.
+  - **Producción, lectura `verify-full` (15:15Z):**
+    - historial de migraciones = exactamente las 6 declaradas;
+    - `pg_cron` `radarrisas-archive-expired-events` | `5 * * * *` |
+      `SELECT public.archive_expired_events();` | activo, idéntico a lo que
+      exige `202612080003`;
+    - `archive_expired_events()` es invoker y la v1 es definer;
+    - eventos: 12 activos y 16 archivados.
+  - **Pendiente:**
+    - decisión del propietario sobre el respaldo previo (paso 1 de
+      `docs/etapa-e-promocion.md` y regla de `AGENTS.md`), con el respaldo
+      aplazado;
+    - autorización de las 4 migraciones y del PR o merge.
+
+## Restablecimiento de la contraseña de PostgreSQL de producción (2026-12-08, 13:06Z) [C salvo indicación]
+
+- **Restablecida por el propietario** en `jfvvawackvodlvhrcndl` y guardada
+  en el Llavero local (`login`) como `radarrisas-prod-db`.
+  - La entrada se modificó a las 13:06:28Z.
+  - Su cuenta es `radarrisas`; los scripts la buscan por servicio.
+  - Valor no mostrado.
+- **Conexión comprobada (13:07Z):** `aws-1-us-west-2.pooler.supabase.com:5432`,
+  usuario `postgres.jfvvawackvodlvhrcndl`, `sslmode=verify-full`.
+  - CA de Supabase con huella `807025ad…cafa`, la que exigen los scripts.
+  - TLSv1.3 con `TLS_AES_256_GCM_SHA384`.
+  - Prueba negativa: con una CA ajena, `certificate verify failed`.
+  - `pg_stat_ssl` marca `false` el tramo pooler→PostgreSQL, que es interno
+    de Supavisor. El canal cliente→pooler sí va cifrado y verificado.
+  - Contraseña por stdin a un contenedor `postgres:17-alpine`; nunca como
+    argumento ni en el entorno del contenedor.
+- **Sesión de solo lectura:** `default_transaction_read_only=on` y
+  transacción `REPEATABLE READ READ ONLY`. Ninguna escritura.
+  - PostgreSQL 17.11.
+  - `public.events`: 28.
+  - `event_candidates`: `approved` 25.
+  - 1 trabajo `pg_cron` activo.
+  - Última versión en `supabase_migrations.schema_migrations`:
+    `202611250005`.
+- **Posterior al cambio (13:08–13:10Z):**
+  - `/`, `/locales`, `/admin` y una ficha devuelven 200;
+  - la cartelera muestra 12 funciones con `rest/v1/events` en 200;
+  - `/admin` (sesión del propietario): 0 pendientes, 25 aprobados,
+    verificación comercial hace 1,8 h;
+  - una RPC administrativa sin credenciales devuelve 401;
+  - workflows: último comercial programado `success` a las 11:17Z;
+    `RADARRISAS_WRITE_ENABLED=true`. Ninguno usa esta contraseña.
+  - Falta confirmar el primer ciclo programado posterior al cambio (los
+    cron de GitHub llegan con retraso).
+- **Observación:** la contraseña tiene 12 caracteres, frente a los 48
+  hexadecimales del procedimiento. Da acceso total y el pooler es público:
+  recomendable volver a restablecerla con la generada por
+  `openssl rand -hex 24`, con decisión del propietario.
+- **Respaldo propio aplazado por decisión del propietario (2026-12-08):**
+  - sin `config`, iCloud, kit de recuperación ni `launchd`;
+  - se conservan sin borrar `scripts/backup/`,
+    `docs/respaldo-produccion.md` y `docs/respaldo-mvp.md` (procedimiento
+    manual mínimo), y las claves ya creadas en
+    `~/RadarRisas-backups/production/selfbackup/keys/`;
+  - consecuencia: producción sigue **sin respaldo integral** (plan Free).
+    La única copia es la exportación de `prod-copy`, que no es un respaldo
+    integral.
+
+## Bloque del 2026-12-08, 04:00–08:00Z [C salvo indicación]
+
+### Comprobaciones previas al restablecimiento [I: sesión «Verificaciones previas reset contraseña», 12:56–13:05Z]
+
+- **Sin dependencias de la contraseña de PostgreSQL:**
+  - web, `/admin` y API pública correctas;
+  - ningún secreto de GitHub ni variable de Vercel con una URL de base de
+    datos;
+  - `RADARRISAS_WRITE_ENABLED=true`.
+- **Respaldo propio:**
+  - `install.sh keys` ya ejecutado por el propietario (con la versión
+    anterior: la frase pasó un instante como argumento de `security`;
+    riesgo local y transitorio);
+  - faltan `config`, la contraseña en el Llavero y un disco externo.
+- **Excepción a revisar por el propietario:** Paloma Salas (Ruta 78,
+  16-12) y Luis Slimming (Patio Bulnes, 22-12) figuran como **aprobados**
+  en producción. `AGENTS.md` los mantiene como excepciones de revisión
+  manual sin aprobar. Pendiente de confirmar.
+
+### Calendario del modo sombra (corrección)
+
+**Referencia canónica en hora de Santiago:** `docs/modo-sombra-7-dias.md`,
+«Calendario canónico» (2026-12-08, 14:40Z). Período del lunes 07-12 a las
+21:56 al lunes 14-12 a las 21:56 (Santiago). Primer control pendiente: hoy,
+martes 08-12, a las 21:56.
+
+Chile en diciembre está en UTC−3. Controles cada 24 h desde el día 0, cada
+uno no antes de la hora indicada:
+
+| Control | UTC | Chile |
+|---|---|---|
+| Día 0 (hecho) | 08-12 00:55:59 | 07-12 21:55:59 |
+| Día 1 | 09-12 00:56 | 08-12 21:56 |
+| Día 2 | 10-12 00:56 | 09-12 21:56 |
+| Día 3 | 11-12 00:56 | 10-12 21:56 |
+| Día 4 | 12-12 00:56 | 11-12 21:56 |
+| Día 5 | 13-12 00:56 | 12-12 21:56 |
+| Día 6 | 14-12 00:56 | 13-12 21:56 |
+| **Día 7, cierre** | **15-12 00:56** | **14-12 21:56** |
+
+- **El cálculo del propietario es correcto:** el primer control es el
+  08-12 a las 21:56 en Chile. No hay ningún control adicional que
+  justifique otra fecha.
+- **Origen de la confusión:** las fechas comunicadas antes estaban en UTC,
+  que en Chile corresponden a la noche del día anterior.
+- **Error real corregido:** «quedan 6 despachos, del 09-12 al 14-12»
+  dejaba sin control el séptimo intervalo (14-12 → 15-12 UTC). Hacen falta
+  **7 controles**, el último el 15-12 a las 00:56Z (14-12 21:56 en Chile).
+  Coincide con `docs/modo-sombra-7-dias.md` («Ciclo diario, días 1–7»).
+- **Preparación del día 1:**
+  - `shadow-day.sh` pasa `bash -n`; existen la CA, `verify-after-e.sql` y
+    `baseline.json`;
+  - `PREV` apunta al día 0 (`20261207-215545`);
+  - se despacha con el código remoto (`c769c19`), igual que el día 0;
+  - no hay motivo técnico para reiniciar el período.
+
+### Analítica (`a5451c9`, local, sin push)
+
+- **Verificación en navegador local con intercepción:**
+  - antes del consentimiento: ninguna petición ni `dataLayer`;
+  - tras «Aceptar»: un `page_view` por ruta, sin consulta ni duplicados;
+  - tras la retirada: `ga-disable` y borrado de `_ga`;
+  - `/admin` sin medición;
+  - sin ID: ninguna referencia a Google;
+  - AdSense ausente.
+- **Prevención:** con el ID reservado `G-TEST000000`, el script se pide a
+  una ruta local inexistente (`/__ga-test-sin-red.js`), no a Google. Está
+  probado: solo hubo peticiones a `localhost`.
+
+### Incidencias de pruebas: dos conexiones externas involuntarias
+
+1. **Analítica, 2026-12-08 en torno a las 03:30Z.** En el primer intento de
+   intercepción, el `<link rel="preload">` que inserta React no estaba
+   cubierto.
+   - Pudo salir **una** petición GET de gtag.js a `www.googletagmanager.com`
+     con el ID ficticio `G-TEST000000`, solo tras «Aceptar».
+   - No se enviaron eventos ni datos personales.
+   - Se corrigió y la prueba final no hizo ninguna petición real.
+2. **Verificador de Ticketéalo, 2026-12-08 en torno a las 05:00Z.** Una
+   prueba en desarrollo, después retirada, inyectó un resolver con la IP
+   `104.21.1.1` (Cloudflare).
+   - `https.request` abrió una conexión TLS real con SNI `ticketealo.cl`;
+     como mucho fue un GET sin credenciales, sin datos y sin escritura.
+   - El problema de fondo: la prueba confiaba en que `fetchImpl` se
+     inyectara, y el cliente no admite esa opción.
+- **Prevención** (`scripts/tests/no-network.mjs`):
+  - `npm test` precarga una guarda que bloquea toda conexión TCP/TLS y toda
+    resolución DNS fuera de `127.0.0.0/8`, `::1` y `localhost`, aunque la
+    prueba no inyecte su resolver o falle una intercepción;
+  - no hay variable para desactivarla;
+  - `no-network.test.mjs` comprueba que la guarda está cargada y que
+    bloquea `fetch`, `https` con resolver propio, DNS y el cliente de
+    fuentes oficiales. Usa direcciones de documentación (RFC 5737) y
+    `.invalid`, sin servidor real;
+  - el bucle local sigue disponible para los servidores de prueba.
+- **Fuera de su alcance:** los procesos hijos que no son Node (`curl`,
+  Docker). `test-local.sh` del respaldo usa contenedores `--network none` o
+  una red Docker interna.
+
+### Respaldo propio de producción (pendiente de commit autorizado)
+
+Endurecido según la lista del propietario. Ensayo local en
+`scripts/backup/test-local.sh` (10 pruebas).
+
+- **Cifrado autenticado:** AES-256 con clave pública más **HMAC-SHA256**
+  del texto cifrado. La clave del HMAC se deriva de la frase de paso del
+  Llavero.
+  - Se verifica antes de descifrar.
+  - Se rechazan los archivos alterados, sin `.mac` o fabricados con el
+    certificado público.
+  - Dentro, `SHA256SUMS`.
+- **Credenciales:**
+  - contraseña de la base y frase de paso solo en el Llavero, con alta por
+    stdin (`security -i`);
+  - al contenedor, la contraseña entra por stdin;
+  - prueba 9: ninguna aparece en `ps`, en `docker inspect` ni en los
+    registros;
+  - el texto plano está solo en `DEST/state` (0700) y se limpia tras una
+    interrupción.
+- **Recuperación si el Mac falla:** `install.sh recovery-kit` escribe la
+  clave privada cifrada, el certificado, la CA y los scripts en un disco
+  externo, y rechaza el disco interno. La frase de paso se guarda aparte.
+- **Retención 7/4/6:** nunca elimina el respaldo más reciente ni el último
+  restaurado con éxito, y no elimina nada hasta que haya uno restaurado.
+- **Diario frente a horario:** un respaldo completo al día. La comprobación
+  horaria, cuando el respaldo está al día, no usa red ni Docker.
+- **Omisiones:** con ≥ 20 h se respalda en el primer intento; con > 26 h,
+  notificación local (Healthchecks es opcional).
+- **Concurrencia:** candado con PID; uno huérfano se retira.
+- **Segunda ubicación:** disco externo y/o iCloud Drive (cuota gratuita).
+  Nunca se crea en el disco interno si el externo no está montado, la copia
+  pendiente se completa después y cada copia se verifica por HMAC.
+- **Restauración aislada:** PostgreSQL 17, `--network none`, recuento y
+  huella de todas las tablas.
+- **Conexión:** `verify-full` con la huella de la CA.
+- **No ejecutado contra producción.** La contraseña se restableció el
+  2026-12-08, pero el respaldo queda aplazado por decisión del propietario
+  (ver «Restablecimiento de la contraseña de PostgreSQL de producción»).
+
+### D5 y Ticketéalo
+
+- **Ticketéalo:** reconfirmación contra `/calendario`
+  (`compareTicketealoListing`, 5 pruebas sin red). Ya aporta
+  `source_record_id` sin la bandera D5.
+- **Activación preparada** en `docs/d5-activacion-staging.md`, con:
+  - el momento;
+  - los commits;
+  - el aislamiento;
+  - B.3;
+  - el respaldo previo;
+  - el despacho;
+  - las paradas;
+  - la validación por fuente;
+  - la reversión.
+- **Comprobador de solo lectura**
+  `~/RadarRisas-backups/staging/d5-scripts/d5-activation-check.sh
+  before|after`, validado sobre una copia local de staging.
+- **Sin push ni despacho.**
+
+### PR [SebaFloresFuentes/risas-rm#7](https://github.com/SebaFloresFuentes/risas-rm/pull/7): revisión
+
+- 34 pruebas correctas en local; Vercel correcto; `MERGEABLE`.
+- **Hallazgo:** en esta fase el bot no puede escribir.
+  - `external_schedule` exige `!write_enabled`.
+  - `RADARRISAS_EXTERNAL_PRIMARY` está fijado a `false`.
+  - **El merge no resuelve F6 por sí solo:** las escrituras siguen
+    dependiendo del cron de GitHub.
+- **Hallazgo:** con los Cron Triggers activados en esta fase, cada ciclo se
+  ejecutaría dos veces (Worker en solo lectura + cron de GitHub). Eso
+  duplicaría las peticiones a las fuentes, unas 33 ejecuciones más al día.
+- **Recomendación** en el resumen al propietario.
 
 ## Bloque A–H posterior a la copia (2026-12-08, 02:00–03:05Z) [C salvo indicación]
 
@@ -364,8 +950,8 @@ activos. El modo sombra sigue en curso.
 - **F. Modo sombra:**
   - **Último control completado:** día 0. Despacho `47953589061` a las
     00:25Z, evaluación a las 00:55:59Z; sin despachos posteriores.
-  - **Siguiente despacho:** 2026-12-09 desde las 00:56Z (días 1–6 entre el 9
-    y el 14 de diciembre). Cierre: 2026-12-15 a las 00:56Z.
+  - **Controles pendientes (corregido el 2026-12-08):** 7, de los días 1 a
+    7, cada 24 h desde el día 0. Ver «Calendario del modo sombra».
   - Motor `MANUAL|false|{}`, guardas B.3 y 0 publicaciones sin cambios.
   - Muestra editorial de 30 (4 obligatorias) **sin decisiones del
     propietario**; revisor en
@@ -636,7 +1222,7 @@ que exigía la contraseña de PostgreSQL). Exporta con
     Comedy Pass y Ticketplus. Esas dos fuentes necesitarían 7 días propios
     de observación desde la activación; el resto no.
 
-## Modo sombra de 7 días: día 0 (2026-12-08) [C salvo indicación]
+## Modo sombra de 7 días: día 0 (lun 07-12 en Santiago; 2026-12-08 UTC) [C salvo indicación]
 
 Autorización del propietario (2026-12-08): push de `codex/fase2-p0` y
 despachos diarios en staging con `write_enabled` y `shadow_mode` durante 7
@@ -681,9 +1267,10 @@ históricas, eliminar, escribir en producción ni cambios remotos de D5.
       anterior a la sustitución de 013: ninguna publicación ni decisión
       nueva;
     - pendientes: 222 más 10 sintéticas excluidas, igual a 204 + 28 nuevas.
-- **Período de 7 días: inicio efectivo 2026-12-08 00:55:59Z; fin
-  2026-12-15 00:56Z.** El día 0 cuenta como el primero; quedan 6 despachos
-  diarios del propietario, del 09-12 al 14-12, cada uno desde las 00:56Z.
+- **Período de 7 días: inicio efectivo 2026-12-08 00:55:59Z (07-12 21:55:59
+  en Chile); fin 2026-12-15 00:56Z (14-12 21:56 en Chile).**
+  - Corrección del 2026-12-08: no son 6 despachos sino **7 controles**
+    (días 1–7); ver «Calendario del modo sombra».
 - **Informe del día 0** (HYBRID y EXTENDED coinciden en todo):
   - **Candidatas reales evaluadas: 207.**
     - Habrían publicado: 4. Club San Miguel 2 (08-12 19:30, 12-12 22:00) y
@@ -4524,3 +5111,97 @@ D. **Etapa D — cobertura y calidad de datos (plan, 2026-12-06; no
 4. Activación de publicación automática (HYBRID) para fuentes con fecha
    explícita y lanzamiento público en diciembre; la aprobación manual queda solo
    como contingencia.
+
+## Comprobación del cron temporal tras la prueba (2026-12-14, 00:50Z)
+
+- **[C]** Ninguna ejecución `external_schedule` creada después de `commercial@2026-12-13T21:41Z`; en particular, ninguna en la franja de las 00:41Z del 14-12. Las únicas ejecuciones posteriores son las programadas por GitHub (`schedule 13 * * * *` 23:44Z y `schedule 41 */3 * * *` 22:17Z, ambas con éxito).
+- **[C]** Último dispatch de `staging-discover-events.yml`: 2026-12-08 00:25Z (día 0). Al 00:50Z no consta el despacho de R1; el control de las 5 fichas de Ticketéalo queda pendiente de que el propietario despache R1.
+- Sin cambios en producción: `RADARRISAS_EXTERNAL_WRITE_ENABLED` ausente, Worker sin Cron Triggers.
+
+## Control de las 00:58Z (2026-12-14): cron temporal y R1
+
+- **[C]** Retirada del cron temporal confirmada: entre 00:30Z y 00:58Z del 14-12 no hubo ninguna ejecución `external_schedule …@2026-12-14T00:41Z` ni otro `workflow_dispatch` del bot (la única ejecución creada en ese intervalo es R1, manual del propietario).
+- **[C]** R1 despachado a las 00:51Z (run 49187783901, commit 28c1320, `write_enabled=true`, `shadow_mode=true`, `source_id_transition=false`). "Coordinar ciclo" y "Buscar funciones de comedia" terminaron con éxito; el job de verificación en lotes está en espera de la aprobación del entorno `staging-verifier` (la da el propietario). El control R1 no se ha ejecutado aún.
+
+## Control R1 del modo sombra (2026-12-14, 01:20–01:30Z; run 49187783901)
+
+Evidencia (0700): `~/RadarRisas-backups/staging/shadow/2026-12-14-r1/` (artefactos, `r1-summary.json`) y `…/shadow/20261213-222127/` (journal, daily, sample, compare). Parámetros: `codex/fase2-p0` (28c1320), `write_enabled=true`, `shadow_mode=true`, `source_id_transition=false`. Solo staging; sin D5 ni cambios en producción.
+
+- **[C] Ejecución:** descubrimiento y verificador independiente en éxito. Sync 162 planificados/162 completados/0 errores; 62 candidatas nuevas. Lote del verificador: 77 pares, 25 seleccionados, 25 verificados, 0 discrepancias/no disponibles/errores (omitidos: 3 función iniciada o pasada, 11 límite por fuente, 38 límite del lote). `publicationAuthority=false`.
+- **[C] Nuevas por fuente (encontradas / nuevas):** Comedy Pass 112/24; Club San Miguel 28/20; Palermo 42/14; Ticketéalo 36/4; Ticketplus 8/0; PuntoTicket 12/0.
+- **[C] Posibles coincidencias** (a revisión editorial, sin fusión): 34 `possible_match` + 8 `shared_url` + 20 `review_required`.
+- **[C] Pendientes reales:** 269 (21 sintéticas y 4 indeterminadas excluidas).
+- **[C] HYBRID y EXTENDED (informativo):** 2 publicarían (ambas Palermo: 0718ab4a 14-12 19:30 y e796a08b 16-12 16:15), 161 revisión, 106 bloqueadas; coinciden en ambos modos. Falsos positivos 0 (sin decisiones editoriales aún: decididas 0). Las 5 sintéticas de Ticketplus que figuran como elegibles están excluidas del cómputo.
+- **[C] Ticketéalo, 5 fichas del día 0:** 3 `verified` (0bee2e8e 19-12, 1248ee76 19-12, dfa7071e 15-12), ya sin `primary_performance_not_unique`. Las otras 2 (2f278c45 del 08-12 y 2de6a407 del 11-12) son funciones ya pasadas: el verificador no las re-verifica y conservan su resultado del 08-12; el script las marca REVISAR. **[I]** no es regresión, sino que la función ya ocurrió.
+- **[C] Sin publicaciones automáticas:** decisiones 29 y publicadas 12, idénticas a la línea base del día 0 (el script de control se habría detenido si no).
+- **[C] Motor:** `MANUAL|false|{}`, allowlist 0 fuentes, `hold013=false`, RLS y permisos esperados.
+- Docker Desktop se arrancó localmente para el control (solo lectura sobre staging).
+- Pendiente: R2 el 14-12 a las 21:20 (Santiago); decisiones editoriales para `compare`.
+
+## R1 cerrado; criterios del informe R2 y aclaración de fechas (2026-12-14, 01:40Z = 13-12 22:40 Santiago)
+
+**Cierre de R1 (decisión del propietario).** R1 se da por completado satisfactoriamente.
+- Resultado favorable inicial: las tres fichas vigentes de Ticketéalo (0bee2e8e, 1248ee76, dfa7071e) quedaron `verified`. No es todavía una validación completa: es un primer resultado.
+- Las dos funciones pasadas (2f278c45, 2de6a407) quedan como **no reevaluadas**: no cuentan ni como regresión ni como éxito.
+- **Cero falsos positivos no es validación editorial:** aún no existen decisiones editoriales (decididas 0), así que esa cifra no prueba nada hasta que haya muestra decidida.
+- No se modifican límites ni reglas del motor: primero hay que identificar los motivos reales de la baja elegibilidad.
+
+**Contenido obligatorio del informe R2 (14-12 21:20 Santiago, sin D5):**
+1. Porcentaje de candidatas **futuras** elegibles para publicación automática (HYBRID y EXTENDED), con el denominador explícito.
+2. Principales motivos de revisión y de bloqueo, **agrupados por fuente**.
+3. Candidatas sin verificar por los límites del lote (`source_limit`, `batch_limit`), por fuente.
+4. Capacidad de procesar las verificaciones pendientes en ciclos sucesivos sin que las mismas candidatas consuman el lote cada vez: medir cuántas candidatas distintas se verifican en R1 y R2, su solapamiento y cuántas siguen sin verificar. Solo medir; sin cambiar límites ni orden de selección.
+5. Evolución de posibles duplicados (`possible_match`, `shared_url`, `review_required`) entre R1 y R2.
+6. Comparación con R1 (pendientes reales, elegibilidad, nuevas por fuente, verificadas, motivos).
+7. Sin tratar la ausencia de falsos positivos como validación editorial hasta que haya decisiones.
+
+**Aclaración de fechas (UTC frente a America/Santiago; la evidencia histórica no se renombra).** En diciembre Santiago es UTC−3.
+- `~/RadarRisas-backups/staging/shadow/2026-12-14-r1/`: el nombre usa la fecha **UTC** del despacho (00:51Z del 14-12 = **21:51 del 13-12 en Santiago**). Corresponde al R1 de la noche del 13-12 (Santiago).
+- `~/RadarRisas-backups/staging/shadow/20261213-222127/`: lo generó `shadow-day.sh` con la hora **local de Santiago** (13-12 22:21:27 = 01:21:27Z del 14-12). Su `evaluatedAt` interno está en UTC.
+- `~/RadarRisas-backups/staging/shadow/2026-12-08-day0/`: fecha **UTC** del día 0 (run 00:25Z del 08-12 = **21:25 del 07-12 en Santiago**). `20261207-215545` está en hora local de Santiago (07-12 21:55).
+- Cron temporal de Cloudflare: activo de 20:50Z a 21:47Z del 13-12 (17:50–18:47 Santiago); único disparo a las 21:41Z (**18:41 Santiago**); retirado hacia las 21:47Z (18:47 Santiago). La comprobación de que no volvió a disparar fue a las 00:50Z del 14-12 (**21:50 del 13-12 en Santiago**), incluyendo la franja de las 00:41Z (21:41 Santiago). Las entradas anteriores de esta sección que dicen "14-12" en UTC corresponden al 13-12 en Santiago.
+
+**Calendario vigente (sin cambios):** 14-12 09:07 merge condicionado del PR #8; 14-12 21:20 R2 sin D5; 15-12 activación controlada de D5 con autorización previa; 19-12 evaluación de cierre. No se hacen más cambios esta noche.
+
+## Merge del PR #8 (2026-12-14, 12:07–12:20Z = 09:07–09:20 Santiago)
+
+- **[C] Paso 0:** head `0aa5239788c90301f4e4aed8741c0d6647ddb705` sin cambios, MERGEABLE/CLEAN, Vercel y Vercel Preview Comments en verde; ninguna `external_schedule` posterior a `commercial@2026-12-13T21:41Z` (ni 00:41, 03:41, 06:41 ni 09:41Z); solo existe `RADARRISAS_WRITE_ENABLED=true` (sin `RADARRISAS_EXTERNAL_WRITE_ENABLED`); 0 ejecuciones en curso o en cola en main.
+- **[C] Paso 1 (respaldos):** bundles Git (0600) en `~/RadarRisas-backups/git/`: `main-5b2e10c-20261214-1207Z.bundle` y `fix-external-productive-ping-0aa5239-20261214-1207Z.bundle`. Exportación JSON **parcial** (tablas `public`, no es un respaldo completo; no cubre roles globales ni servicios gestionados) en `~/RadarRisas-backups/production/p0-f4-20261214T120721Z/` (0700) con manifiesto: admin_users 1, event_candidates 26, event_commercial_observations 948, events 28, events_archive 5; migraciones 6 (última 202611250005); candidatas approved 25 / pending 1.
+- **[C] Paso 2:** `gh pr merge 8 --merge --match-head-commit 0aa5239…`, sin auto-merge ni borrado de rama. Commit de merge en main: `30adf46a5c0fc01a6f660ca9d4a5573c370ece08`.
+- **[C] Paso 3:** estado de commit en Vercel `success`; `https://www.radarrisas.cl/` 200, `/admin` 200, `/robots.txt` 200. `/api/events`, `/api/health` y `/api/eventos` dan 404: el repositorio no define rutas públicas bajo `app/api` (no es una regresión del merge). Manifiesto posterior (12:19Z) idéntico al previo: "ninguna escritura entre ambos manifiestos".
+- **[C]** `RADARRISAS_EXTERNAL_WRITE_ENABLED` sigue ausente. Worker `radarrisas-scheduler`: despliegue activo sigue siendo la versión `f5eac5c6…` (21:47Z del 13-12, sin Cron Triggers); no se ejecutó `wrangler deploy`.
+- Los workflows productivos cambiados solo afectan al ping de Healthchecks de un ciclo externo con escritura efectiva; con la variable ausente su comportamiento no cambia.
+
+## Revisor de la muestra editorial con situación actual (2026-12-14, ~12:40Z = 09:40 Santiago)
+
+- **[C]** Muestra original intacta: `sample.json`, `journal.json`, `daily.json` y `snapshot.json` del día 0 mantienen su SHA-256 (coincide con `originals-before.sha256`); `sample-supplement.json` sin cambios. El revisor original (`revisor-muestra.html`) no se tocó.
+- **[C]** Se generó una **copia derivada** (no sustituye al original; no se modificaron candidatas ni el repositorio): `~/RadarRisas-backups/staging/shadow/20261207-215545/v2-reclassified/revisor-muestra-situacion-actual.html` (0600) y su `-auditoria.json`. Contiene las 30 fichas originales (23 reales + 7 no reales QA/sintéticas, no decidibles) y los 7 casos complementarios reales; sin predicciones HYBRID/EXTENDED; se retiró además el contador `mandatoryWouldPublish` que el original incrustaba como dato inerte (no visible). Mismo formato de exportación (compatible con `shadow-mode-report.mjs compare`). Cada ficha añade «situación al seleccionar» frente a «situación hoy».
+- **[C]** Auditoría de las 30 decidibles (23 originales reales + 7 complementarias): todas tienen enlaces a la fuente original; 9 tienen evidencia y verificación asociadas y 21 no (la observación no estaba asociada entonces); ninguna cambió de fecha u hora.
+- **[C]** Situación temporal: 13 ya habían iniciado cuando se seleccionó la muestra (07-12 21:55 Santiago); 9 eran futuras al seleccionar y ya pasaron hoy; solo 8 siguen siendo futuras. Para las pasadas la decisión se refiere a la calidad/identidad del dato, no a una publicación futura.
+- Sin decisiones editoriales todavía. Nada publicado ni modificado en candidatas.
+
+## Muestra editorial complementaria nº 2 (candidatas reales de R1) (2026-12-14, 12:43Z = 09:43 Santiago)
+
+- **[C]** Carpeta separada (0700): `~/RadarRisas-backups/staging/shadow/muestra-2-r1/` con `sample-2.json`, `revisor-muestra-2.html`, `seleccion-resumen.json` y `build-sample2.mjs` (script de selección; reutiliza `reviewEntries`/`renderHtml` de `scripts/build-sample-review.mjs`, sin cambios en el repositorio). La muestra histórica (día 0 y suplemento) y su revisor no se tocaron; `sample.json` del día 0 conserva su SHA-256. Las decisiones de cada muestra se guardan y exportan por separado (la clave del navegador y el archivo derivan del SHA-256 de su propia instantánea).
+- **Metodología [C]:** instantánea de R1 (`20261213-222127/snapshot.json`, SHA-256 `b0db53d2…a9f4`); universo = candidatas reales (sin sintéticas ni QA), `pending` y con función futura al instante de referencia 2026-12-14T12:55:00Z (163). Cupo 5 por fuente (30 en total, seis fuentes); dentro de cada fuente se reparte por estratos (con/sin evidencia independiente × con/sin señales de identidad) y se ordena por `sha256(sal + id)`, sal `radarrisas-muestra-2-r1-2026-12-14`. No se lee el diario ni se usa elegibilidad alguna del motor. Reproducible: volver a ejecutar con el mismo instante da el mismo `sample-2.json` (comprobado).
+- **Composición [C]:** 5 por fuente (Club San Miguel, Comedy Pass, Palermo, PuntoTicket, Ticketéalo, Ticketplus); 9 con evidencia y verificación independiente (solo existen para Club San Miguel, Palermo y Ticketéalo; las otras fuentes no tienen observación asociada); 16 con señales de identidad (URL compartida, mismo artista y día, conflictos o recinto/comuna sin confirmar). 30 de 30 con enlaces a la fuente original. El HTML no contiene predicciones HYBRID/EXTENDED ni el contador del motor.
+- Sin decisiones editoriales; no se modificó ninguna candidata, regla, límite ni dato de staging o producción.
+
+## Espera del primer ciclo programado posterior al merge (2026-12-14, 13:25Z = 10:25 Santiago)
+
+- **[C]** Desde el merge (12:08Z) hasta las 13:25Z GitHub no creó ninguna ejecución programada (`schedule`): la última es `schedule 17 12 * * *` de las 03:44Z; el último `13 * * * *` fue a las 23:44Z del 13-12 y el último `41 */3 * * *` a las 22:17Z. Se omitieron las franjas de 12:13Z, 12:41Z y 13:13Z al menos. Es la evidencia F6 (cron de GitHub poco fiable) y el motivo del programador externo. La comprobación «ejecuciones programadas posteriores con `coordinate` correcto que siguen escribiendo» queda **pendiente**; no se sustituye por un despacho manual de producción.
+
+## Primer ciclo programado posterior al merge del PR #8 (2026-12-14, 13:57Z = 10:57 Santiago)
+
+- **[C]** Run 49302854220 (`schedule 13 * * * *`, 13:57Z, commit `30adf46`, el merge): éxito. `coordinate` → «continúa (backup_needed)»; `verify` (verificación comercial) en éxito con `RADARRISAS_WRITE_ENABLED=true`. El cron de GitHub se retrasó ~1 h 44 min respecto de la franja de las 12:13Z (y omitió 12:41Z/13:13Z).
+- **[C]** Siguió escribiendo: `event_commercial_observations` pasó de 948 a 959 y la última observación es de 13:58:33Z (lectura `--read-only` de producción). Sin cambios en events (28) ni candidatas (26).
+- Ningún cambio de variables, Cloudflare ni D5.
+
+## Consolidado del 13–14-12 y pendiente de regularidad del cron (2026-12-14, ~14:10Z = 11:10 Santiago)
+
+- **R1 (staging, run 49187783901, 14-12 00:51Z = 13-12 21:51 Santiago):** correcto y cerrado por el propietario. 62 candidatas nuevas, 0 errores de sincronización; lote del verificador 25/25 verificadas; Ticketéalo: 3 fichas vigentes `verified` (resultado favorable inicial) y 2 pasadas **no reevaluadas** (ni éxito ni regresión); HYBRID y EXTENDED informativos: 2 publicarían (ambas reales de Palermo); motor `MANUAL|false|{}`, 0 fuentes autorizadas, sin publicaciones automáticas. Cero falsos positivos **no** es validación editorial: no hay decisiones aún.
+- **Muestras editoriales:** la histórica (30 + 7 complementarias) intacta; copia derivada con situación actual; segunda muestra complementaria de 30 candidatas reales futuras de R1 en `muestra-2-r1/`. Resultados de cada una por separado, sin decisiones todavía.
+- **PR #8:** fusionado en `main` como `30adf46` (12:07Z) con las condiciones del propietario, respaldos previos (bundles Git y exportación parcial de solo lectura) y sin escrituras entre manifiestos. Vercel y las páginas públicas correctas. **Cerrado.**
+- **Ciclo comercial programado posterior al merge:** run 49302854220 (13:57Z) correcto, `coordinate` ok y escritura comprobada (observaciones 948→959). **Validado.**
+- **PENDIENTE — regularidad de las ejecuciones programadas de GitHub (F6):** es un problema distinto del correcto funcionamiento de los workflows. Cuando se ejecutan, los workflows funcionan (coordinación, escritura, Healthchecks de ciclos reales); lo que no es fiable es **que GitHub los lance**: el 14-12 no hubo ejecuciones programadas entre 03:44Z y 13:57Z (franjas 12:13Z, 12:41Z y 13:13Z omitidas; el ciclo de las 13:57Z llegó ~1 h 44 min tarde), y el 13-12 hubo un hueco de ~14 h. Sigue abierto hasta que el programador externo (Cloudflare, Cron Triggers **desactivados**, escrituras externas **deshabilitadas**) se active con autorización y se mida su regularidad. No se resuelve con despachos manuales de producción.
+- Cloudflare y D5 siguen desactivados. Próximo: revisión editorial y R2 el 14-12 a las 21:20 (Santiago).
