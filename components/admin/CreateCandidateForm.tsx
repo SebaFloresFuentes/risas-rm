@@ -13,9 +13,9 @@ const initialState: CreateCandidateState = {
 };
 
 const inputClass =
-  "mt-2 w-full rounded-xl border border-white/10 " +
-  "bg-[#0d0d15] px-4 py-3 text-white " +
-  "outline-none focus:border-purple-400";
+  "mt-2 w-full rounded-xl border border-line " +
+  "bg-canvas px-4 py-3 text-foreground " +
+  "outline-none focus:border-brand-soft";
 
 export default function CreateCandidateForm() {
   const [open, setOpen] = useState(false);
@@ -25,13 +25,13 @@ export default function CreateCandidateForm() {
   );
 
   return (
-    <section className="mt-8 rounded-3xl border border-white/10 bg-[#181720] p-7">
+    <section className="mt-8 rounded-3xl border border-line bg-card p-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className="text-2xl font-bold text-foreground">
             Nuevo espectáculo
           </h2>
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-muted">
             Registra una función para revisarla antes de publicarla.
           </p>
         </div>
@@ -39,7 +39,7 @@ export default function CreateCandidateForm() {
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="rounded-xl bg-purple-400 px-5 py-3 text-sm font-bold text-purple-950 hover:bg-purple-300"
+          className="rounded-xl bg-brand-strong px-5 py-3 text-sm font-bold text-white hover:bg-brand-deep"
         >
           {open ? "Cerrar formulario" : "+ Agregar espectáculo"}
         </button>
@@ -48,44 +48,44 @@ export default function CreateCandidateForm() {
       {open && (
         <form
           action={formAction}
-          className="mt-7 grid gap-5 border-t border-white/10 pt-7 md:grid-cols-2"
+          className="mt-7 grid gap-5 border-t border-line pt-7 md:grid-cols-2"
         >
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Comediante *
             <input name="comedian" required maxLength={200} className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Nombre del show *
             <input name="show" required maxLength={200} className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Fecha *
             <input name="event_date" type="date" required className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Hora *
             <input name="event_time" type="time" required className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Recinto *
             <input name="venue" required maxLength={200} className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Comuna *
             <input name="comuna" required maxLength={120} className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300 md:col-span-2">
+          <label className="text-sm text-soft md:col-span-2">
             Dirección del recinto
             <input name="venue_address" className={inputClass} />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Precio desde (CLP)
             <input
               name="price_from"
@@ -96,7 +96,7 @@ export default function CreateCandidateForm() {
             />
           </label>
 
-          <label className="text-sm text-zinc-300">
+          <label className="text-sm text-soft">
             Ticketera
             <input
               name="ticket_provider"
@@ -105,7 +105,7 @@ export default function CreateCandidateForm() {
             />
           </label>
 
-          <label className="text-sm text-zinc-300 md:col-span-2">
+          <label className="text-sm text-soft md:col-span-2">
             Enlace de compra
             <input
               name="ticket_url"
@@ -115,7 +115,7 @@ export default function CreateCandidateForm() {
             />
           </label>
 
-          <label className="text-sm text-zinc-300 md:col-span-2">
+          <label className="text-sm text-soft md:col-span-2">
             Fuente de información
             <input
               name="source_url"
@@ -125,7 +125,7 @@ export default function CreateCandidateForm() {
             />
           </label>
 
-          <label className="text-sm text-zinc-300 md:col-span-2">
+          <label className="text-sm text-soft md:col-span-2">
             Notas editoriales
             <textarea
               name="editorial_notes"
@@ -139,7 +139,7 @@ export default function CreateCandidateForm() {
             <button
               type="submit"
               disabled={pending || state.success}
-              className="rounded-xl bg-purple-400 px-6 py-3 font-bold text-purple-950 disabled:opacity-50"
+              className="rounded-xl bg-brand-strong px-6 py-3 font-bold text-white disabled:opacity-50"
             >
               {pending
                 ? "Guardando..."
@@ -152,7 +152,7 @@ export default function CreateCandidateForm() {
               <p
                 role="status"
                 className={`mt-4 text-sm ${
-                  state.success ? "text-green-400" : "text-red-400"
+                  state.success ? "text-success" : "text-danger"
                 }`}
               >
                 {state.message}

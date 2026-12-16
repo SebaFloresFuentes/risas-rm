@@ -108,7 +108,7 @@ export default function FeaturedEvents() {
         {[1, 2].map((item) => (
           <div
             key={item}
-            className="h-[128px] animate-pulse rounded-2xl border border-white/10 bg-white/[0.035]"
+            className="h-[128px] animate-pulse rounded-2xl border border-line bg-tint"
           />
         ))}
       </div>
@@ -117,12 +117,12 @@ export default function FeaturedEvents() {
 
   if (events.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-6">
-        <p className="font-bold text-zinc-300">
+      <div className="rounded-2xl border border-line bg-tint p-6">
+        <p className="font-bold text-soft">
           Estamos preparando nuevos destacados.
         </p>
 
-        <p className="mt-2 text-sm text-zinc-500">
+        <p className="mt-2 text-sm text-muted">
           Revisa la cartelera para ver todas las próximas funciones.
         </p>
       </div>
@@ -135,35 +135,35 @@ export default function FeaturedEvents() {
         <a
           key={event.id}
           href={`/eventos/${event.slug}`}
-          className="group block rounded-2xl border border-white/10 bg-white/[0.035] p-5 transition hover:border-purple-400/40 hover:bg-purple-400/[0.06]"
+          className="group block rounded-2xl border border-line bg-tint p-5 transition hover:border-brand/40 hover:bg-brand/[0.06]"
         >
           <div className="flex items-start justify-between gap-5">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-soft">
                 <span>{formatShortDate(event.date)}</span>
-                <span className="text-zinc-700">·</span>
+                <span className="text-muted">·</span>
                 <span>{event.time}</span>
               </div>
 
-              <h3 className="mt-2 truncate text-xl font-black text-white">
+              <h3 className="mt-2 truncate text-xl font-black text-foreground">
                 {event.comedian}
               </h3>
 
-              <p className="mt-1 truncate text-sm font-semibold text-zinc-300">
+              <p className="mt-1 truncate text-sm font-semibold text-soft">
                 {event.show}
               </p>
 
-              <p className="mt-2 text-sm text-zinc-500">
+              <p className="mt-2 text-sm text-muted">
                 {event.venue} · {event.comuna}
               </p>
             </div>
 
-            <span className="mt-1 text-xl text-zinc-600 transition group-hover:translate-x-1 group-hover:text-purple-400">
+            <span className="mt-1 text-xl text-muted transition group-hover:translate-x-1 group-hover:text-brand-soft">
               →
             </span>
           </div>
 
-          <div className="mt-4 border-t border-white/10 pt-4 text-sm font-bold text-zinc-300">
+          <div className="mt-4 border-t border-line pt-4 text-sm font-bold text-soft">
             {formatPrice(event.priceFrom)}
           </div>
         </a>

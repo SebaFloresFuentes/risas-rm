@@ -7,8 +7,8 @@ const CARD_SIZES = "(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw";
 
 // Colores neón dentro de la identidad de RadarRisas.
 const PALETTES = [
-  { neon: "#d8b4fe", glow: "168, 85, 247", curtain: "#3b0764" },
-  { neon: "#f5d0fe", glow: "217, 70, 239", curtain: "#4a044e" },
+  { neon: "#ff8fa3", glow: "255, 7, 59", curtain: "#4a0212" },
+  { neon: "#ffffff", glow: "255, 255, 255", curtain: "#2b2b2b" },
   { neon: "#fde68a", glow: "245, 158, 11", curtain: "#431407" },
   { neon: "#a5f3fc", glow: "6, 182, 212", curtain: "#083344" },
 ];
@@ -59,7 +59,7 @@ export default function VenueCover({ venue }: { venue: VenueCoverData }) {
   };
 
   return (
-    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#110c1a]">
+    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#141011]">
       {/* Muro de ladrillos */}
       <div className="absolute inset-0 opacity-70 [background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.07)_0_1px,transparent_1px_22px),repeating-linear-gradient(90deg,rgba(255,255,255,.045)_0_1px,transparent_1px_46px)]" />
 
@@ -96,9 +96,9 @@ export default function VenueCover({ venue }: { venue: VenueCoverData }) {
         />
         <ellipse cx="200" cy="176" rx="150" ry="22" fill={glow(0.28)} />
         <g transform={`translate(${micX} 0)`}>
-          <ellipse cx="0" cy="166" rx="16" ry="4" fill="#0b0712" />
-          <line x1="0" y1="166" x2="0" y2="142" stroke="#1f1a2b" strokeWidth="3" />
-          <line x1="0" y1="142" x2="-5" y2="134" stroke="#1f1a2b" strokeWidth="3" />
+          <ellipse cx="0" cy="166" rx="16" ry="4" fill="#0a0707" />
+          <line x1="0" y1="166" x2="0" y2="142" stroke="#2a2426" strokeWidth="3" />
+          <line x1="0" y1="142" x2="-5" y2="134" stroke="#2a2426" strokeWidth="3" />
           <rect x="-11" y="120" width="9" height="15" rx="4.5" fill={palette.neon} opacity="0.85" transform="rotate(-28 -6.5 127)" />
         </g>
       </svg>
@@ -113,7 +113,7 @@ export default function VenueCover({ venue }: { venue: VenueCoverData }) {
         </span>
       </div>
 
-      <span className="absolute right-4 top-4 rounded-full border border-white/10 bg-black/30 px-3 py-1 text-[10px] font-bold text-zinc-300 backdrop-blur">
+      <span className="absolute right-4 top-4 rounded-full border border-white/10 bg-black/30 px-3 py-1 text-[10px] font-bold text-white/80 backdrop-blur">
         {venue.comuna}
       </span>
     </div>
