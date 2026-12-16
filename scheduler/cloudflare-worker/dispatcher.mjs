@@ -87,7 +87,8 @@ export async function installationToken(env, fetchImpl, nowMs) {
   return result.token;
 }
 
-const COORDINATE_JOB = 'Coordinar ciclo';
+// Debe coincidir con `jobs.coordinate.name` de ambos workflows (lo comprueba external-scheduler-workflows.test.mjs).
+export const COORDINATE_JOB = 'Coordinar ciclo';
 const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 
