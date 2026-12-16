@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 
 export default function NosotrosPage() {
   return (
-    <main className="min-h-screen bg-[#0d0d15] text-white">
-      <nav aria-label="Volver" className="border-b border-white/10">
+    <main className="min-h-screen bg-canvas text-foreground">
+      <nav aria-label="Volver" className="border-b border-line">
         <div className="mx-auto flex max-w-5xl items-center px-6 py-5">
           <Link
             href="/"
-            className="text-sm font-semibold text-zinc-400 transition hover:text-white"
+            className="text-sm font-semibold text-muted transition hover:text-foreground"
           >
             ← Volver al inicio
           </Link>
@@ -22,16 +22,16 @@ export default function NosotrosPage() {
       </nav>
 
       <section className="mx-auto max-w-3xl px-6 py-16 md:py-24">
-        <p className="text-sm font-black uppercase tracking-[0.25em] text-purple-400">
+        <p className="text-sm font-black uppercase tracking-[0.25em] text-brand-soft">
           Sobre el proyecto
         </p>
 
         <h1 className="mt-5 text-4xl font-black tracking-tight md:text-6xl">
           La comedia de Santiago,
-          <span className="text-purple-400"> en un solo lugar.</span>
+          <span className="text-brand-soft"> en un solo lugar.</span>
         </h1>
 
-        <div className="mt-10 space-y-6 text-lg leading-8 text-zinc-400">
+        <div className="mt-10 space-y-6 text-lg leading-8 text-muted">
           <p>
             RadarRisas es una cartelera independiente creada para facilitar el
             descubrimiento de shows de stand-up y comedia en Santiago y la
@@ -51,12 +51,12 @@ export default function NosotrosPage() {
           </p>
         </div>
 
-        <div className="mt-12 rounded-3xl border border-purple-400/20 bg-purple-400/5 p-8">
+        <div className="mt-12 rounded-3xl border border-brand/20 bg-brand-strong/5 p-8">
           <h2 className="text-2xl font-black">
             🎭 Nuestra idea
           </h2>
 
-          <p className="mt-4 leading-7 text-zinc-400">
+          <p className="mt-4 leading-7 text-muted">
             Queremos que descubrir un panorama de comedia sea tan sencillo
             como abrir RadarRisas, revisar qué se presenta cerca de ti y elegir
             tu próximo show.

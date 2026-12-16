@@ -1,15 +1,55 @@
-export default function BrandLogo() {
+/* Logo oficial de Radar Risas. No se deforma: se fija solo la altura. */
+/* eslint-disable @next/next/no-img-element */
+
+/*
+ * Contraste por tema: el logo principal (letras blancas con contorno oscuro)
+ * se usa sobre fondos oscuros; sobre fondos claros se usa el arte original
+ * aprobado, diseñado para fondo claro. El tema lo fija data-theme en <html>
+ * antes de pintar, y la variante `dark:` conmuta con CSS (sin JS ni hidratación).
+ */
+type BrandLogoProps = {
+  /** "full" = logo completo; "compact" = completo desde sm, isotipo en móvil. */
+  variant?: "full" | "compact";
+};
+
+export default function BrandLogo({ variant = "full" }: BrandLogoProps) {
+  const compact = variant === "compact";
+  const fullSize = "h-12 w-auto sm:h-14";
+
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <svg aria-hidden="true" viewBox="0 0 48 48" className="h-9 w-9 shrink-0 text-purple-400" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="24" cy="24" r="21" />
-        <circle cx="24" cy="24" r="14" opacity=".5" />
-        <path d="M24 24V3A21 21 0 0 1 45 24Z" fill="currentColor" opacity=".15" stroke="none" />
-        <path d="M24 24L39 9" strokeLinecap="round" />
-        <circle cx="34" cy="14" r="2" fill="currentColor" />
-        <path d="M15 27Q24 40 33 27" strokeWidth="3" strokeLinecap="round" />
-      </svg>
-      <span className="font-black tracking-tight text-white">RADAR<span className="text-purple-400">RISAS.</span></span>
-    </span>
+    <>
+      {compact && (
+        <>
+          <img
+            src="/brand/iconos/isotipo.svg"
+            alt="Radar Risas"
+            width={50}
+            height={56}
+            className="hidden h-12 w-auto max-sm:dark:block"
+          />
+          <img
+            src="/brand/iconos/isotipo-claro-160.png"
+            alt="Radar Risas"
+            width={42}
+            height={48}
+            className="h-12 w-auto sm:hidden dark:hidden"
+          />
+        </>
+      )}
+      <img
+        src="/brand/logos/logo-principal.svg"
+        alt="Radar Risas"
+        width={168}
+        height={72}
+        className={`hidden dark:block ${fullSize} ${compact ? "max-sm:dark:hidden" : ""}`}
+      />
+      <img
+        src="/brand/logos/logo-claro-420.png"
+        alt="Radar Risas"
+        width={168}
+        height={72}
+        className={`dark:hidden ${fullSize} ${compact ? "max-sm:hidden" : ""}`}
+      />
+    </>
   );
 }

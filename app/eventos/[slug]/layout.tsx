@@ -59,9 +59,18 @@ export async function generateMetadata({
       type: "website",
       locale: "es_CL",
       siteName: "RadarRisas",
+      images: [
+        {
+          url: "/brand/redes/og-radar-risas-1200x630.png",
+          width: 1200,
+          height: 630,
+          alt: "Radar Risas",
+        },
+      ],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
+      images: ["/brand/redes/og-radar-risas-1200x630.png"],
       title: `${title} | RadarRisas`,
       description,
     },

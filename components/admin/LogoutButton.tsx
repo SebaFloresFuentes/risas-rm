@@ -23,7 +23,7 @@ export default function LogoutButton() {
   return (
     <button
       onClick={logout}
-      className="rounded-xl border border-white/10 px-5 py-3 text-sm font-bold text-zinc-300 transition hover:border-purple-400 hover:text-white"
+      className="rounded-xl border border-line px-5 py-3 text-sm font-bold text-soft transition hover:border-brand hover:text-foreground"
     >
       Cerrar sesión
     </button>

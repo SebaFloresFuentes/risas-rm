@@ -134,7 +134,7 @@ export default function EventPage({ params }: PageProps) {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0d0d15] text-zinc-500">
+      <main className="flex min-h-screen items-center justify-center bg-canvas text-muted">
         Cargando show...
       </main>
     );
@@ -142,7 +142,7 @@ export default function EventPage({ params }: PageProps) {
 
   if (notFound || !event) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-[#0d0d15] px-6 text-center text-white">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 text-center text-foreground">
         <div className="text-6xl">🎭</div>
 
         <h1 className="mt-6 text-3xl font-black">
@@ -151,7 +151,7 @@ export default function EventPage({ params }: PageProps) {
 
         <Link
           href="/#cartelera"
-          className="mt-8 rounded-xl bg-purple-400 px-6 py-3 font-black text-purple-950"
+          className="mt-8 rounded-xl bg-brand-strong px-6 py-3 font-black text-white"
         >
           Volver a la cartelera
         </Link>
@@ -160,12 +160,12 @@ export default function EventPage({ params }: PageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#0d0d15] text-white">
-      <nav aria-label="Volver" className="border-b border-white/10">
+    <main className="min-h-screen bg-canvas text-foreground">
+      <nav aria-label="Volver" className="border-b border-line">
         <div className="mx-auto flex max-w-7xl items-center px-6 py-5">
           <Link
             href="/#cartelera"
-            className="text-sm font-semibold text-zinc-400 transition hover:text-white"
+            className="text-sm font-semibold text-muted transition hover:text-foreground"
           >
             ← Volver a cartelera
           </Link>
@@ -177,7 +177,7 @@ export default function EventPage({ params }: PageProps) {
         <div>
           <Link
             href={`/?venue=${encodeURIComponent(event.venue)}#cartelera`}
-            className="text-sm font-black uppercase tracking-[0.25em] text-purple-400 transition hover:text-purple-300"
+            className="text-sm font-black uppercase tracking-[0.25em] text-brand-soft transition hover:text-brand-soft"
           >
             {event.venue} · {event.comuna}
           </Link>
@@ -186,11 +186,11 @@ export default function EventPage({ params }: PageProps) {
             {event.comedian}
           </h1>
 
-          <h2 className="mt-4 text-2xl font-bold text-zinc-400 md:text-3xl">
+          <h2 className="mt-4 text-2xl font-bold text-muted md:text-3xl">
             {event.show}
           </h2>
 
-          <div className="mt-10 space-y-5 border-t border-white/10 pt-8 text-lg">
+          <div className="mt-10 space-y-5 border-t border-line pt-8 text-lg">
             <p>
               📅{" "}
               <span className="capitalize">
@@ -214,8 +214,8 @@ export default function EventPage({ params }: PageProps) {
         </div>
 
         {/* Compra */}
-        <aside className="h-fit rounded-3xl border border-white/10 bg-[#181720] p-8 lg:sticky lg:top-8">
-          <p className="text-sm text-zinc-500">
+        <aside className="h-fit rounded-3xl border border-line bg-card p-8 lg:sticky lg:top-8">
+          <p className="text-sm text-muted">
             Entradas desde
           </p>
 
@@ -224,7 +224,7 @@ export default function EventPage({ params }: PageProps) {
           </p>
 
           {event.availabilityStatus === "limited" && (
-            <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-bold text-amber-200">
+            <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-bold text-warning">
               Últimas entradas informadas por la ticketera.
             </p>
           )}
@@ -234,14 +234,14 @@ export default function EventPage({ params }: PageProps) {
               href={event.ticketUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 flex w-full items-center justify-center rounded-xl bg-purple-400 px-6 py-4 font-black text-purple-950 transition hover:bg-purple-300"
+              className="mt-8 flex w-full items-center justify-center rounded-xl bg-brand-strong px-6 py-4 font-black text-white transition hover:bg-brand-deep"
             >
               Comprar entradas →
             </a>
           ) : (
             <button
               disabled
-              className="mt-8 w-full cursor-not-allowed rounded-xl bg-white/5 px-6 py-4 font-bold text-zinc-600"
+              className="mt-8 w-full cursor-not-allowed rounded-xl bg-tint px-6 py-4 font-bold text-muted"
             >
               {event.soldOut
                 ? "Entradas agotadas"
@@ -249,7 +249,7 @@ export default function EventPage({ params }: PageProps) {
             </button>
           )}
 
-          <p className="mt-5 text-center text-xs leading-5 text-zinc-600">
+          <p className="mt-5 text-center text-xs leading-5 text-muted">
             La compra se realiza directamente en la ticketera oficial.
           </p>
         </aside>
@@ -257,10 +257,10 @@ export default function EventPage({ params }: PageProps) {
 
       {/* Shows relacionados */}
       {relatedEvents.length > 0 && (
-        <section className="border-t border-white/10">
+        <section className="border-t border-line">
           <div className="mx-auto max-w-7xl px-6 py-16 lg:py-20">
             <div className="mb-10">
-              <p className="text-xs font-black uppercase tracking-[0.25em] text-purple-400">
+              <p className="text-xs font-black uppercase tracking-[0.25em] text-brand-soft">
                 Más de {event.comedian}
               </p>
 
@@ -273,7 +273,7 @@ export default function EventPage({ params }: PageProps) {
                   href={`/?search=${encodeURIComponent(
                     event.comedian
                   )}#cartelera`}
-                  className="text-sm font-bold text-purple-400 transition hover:text-purple-300"
+                  className="text-sm font-bold text-brand-soft transition hover:text-brand-soft"
                 >
                   Ver cartelera →
                 </Link>
@@ -292,8 +292,8 @@ export default function EventPage({ params }: PageProps) {
         </section>
       )}
 
-      <footer className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-zinc-600 md:flex-row md:items-center md:justify-between">
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
           <p>© 2026 RadarRisas</p>
           <p>Comedia y stand-up en la Región Metropolitana.</p>
         </div>
