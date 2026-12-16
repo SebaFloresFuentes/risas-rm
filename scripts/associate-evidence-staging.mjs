@@ -1,4 +1,5 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
+import { retainedIdentityKeys, isRetainedObservation } from './lib/retained-identities.mjs';
 import { automationWritesEnabled, callAutomationRpc } from './lib/supabase-automation.mjs';
 
 const project='stckxqupsgcaifpwpshv';
@@ -7,6 +8,8 @@ const data = JSON.parse(await readFile(new URL('../data/persisted-evidence-curre
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 if (!uuid.test(data.runId ?? '') || data.complete !== true || !Array.isArray(data.observations) || data.observations.some(o => !uuid.test(o.id ?? '')) || new Set(data.observations.map(o => o.id)).size !== data.observations.length) throw new Error('Observaciones persistidas incompletas o inválidas');
 if (process.env.RADARRISAS_PIPELINE_RUN_ID !== data.runId) throw new Error('Ejecución no coincide');
+// R3b: un registro retenido por identidad (supabase-sync-result.json) nunca se asocia, aunque el resolutor de la base devuelva otra cosa.
+const retainedKeys = await retainedIdentityKeys(new URL('../data/supabase-sync-result.json', import.meta.url));
 const summary={ runId:data.runId, dryRun:!automationWritesEnabled(), complete:false, results:[], errors:0 };
 if (!summary.dryRun && data.observations.length===0) {
   summary.complete=true;
@@ -16,6 +19,7 @@ if (!summary.dryRun && data.observations.length===0) {
 }
 for (const item of data.observations) {
   if (summary.dryRun) { summary.results.push({ observationId:item.id, status:'dry_run' }); continue; }
+  if (isRetainedObservation(item, retainedKeys)) { summary.results.push({ observationId:item.id, status:'retained_identity', candidateId:null }); continue; }
   try {
     const result=await callAutomationRpc('radarrisas_resolve_source_observation_v1',{p_run_id:data.runId,p_observation_id:item.id});
     if (!['inserted','existing','unmatched','ambiguous','review_required','not_found'].includes(result.status)) throw new Error('Respuesta no reconocida');

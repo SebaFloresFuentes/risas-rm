@@ -23,7 +23,7 @@ if (automationWritesEnabled()) {
       else if (result.status === 'existing_observation') counts.existing++;
       else throw new Error('Respuesta no reconocida');
       if (!/^[0-9a-f-]{36}$/i.test(result.id ?? '')) throw new Error('Identificador no válido');
-      recorded.push({ id: result.id, source: observation.source, status: result.status });
+      recorded.push({ id: result.id, source: observation.source, status: result.status, origin_key: observation.origin_key ?? null, performance_key: observation.performance_key ?? null });
       await save();
     } catch { counts.errors++; }
     await new Promise(resolve => setTimeout(resolve, 100));
