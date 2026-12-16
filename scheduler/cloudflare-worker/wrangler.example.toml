@@ -4,7 +4,9 @@
 #   GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY,
 #   HEALTHCHECKS_DISPATCHER_URL
 name = "radarrisas-scheduler"
-main = "dispatcher.mjs"
+# entry.mjs solo reexporta el manejador: el runtime reciente de Workers rechaza los
+# exports con nombre de dispatcher.mjs (REF, CYCLES...) usados por las pruebas.
+main = "entry.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = false
 

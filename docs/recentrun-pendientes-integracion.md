@@ -1,0 +1,10 @@
+# Corrección de `recentRun` — puntos pendientes antes de integrar
+
+Rama local `local/fix-recentrun` (desde `origin/main` `30adf46`). No integrada, no desplegada. Estos puntos deben resolverse o aceptarse expresamente antes de cualquier PR o deploy.
+
+1. **Ejecuciones fallidas.** No cubren una franja, pero el Worker tampoco las reintenta (`skipped_recent_failed`). Pendiente definir cómo contabilizarlas durante el ensayo: sugerencia, contarlas como «franja sin cubrir» en el informe del ensayo y decidir si el siguiente disparo del Worker o el cron de GitHub debe reintentar tras un tiempo de espera.
+2. **Ejecuciones activas.** Se consideran cobertura **provisional**, no éxito definitivo: si terminan en fallo o cancelación, la franja queda sin cubrir hasta la siguiente invocación. El ensayo debe registrar el desenlace final de cada activa.
+3. **Despachos simultáneos GitHub/Cloudflare.** Riesgo residual: si cron y Worker disparan a la vez antes de que exista una ejecución visible, ambos pueden despachar. La concurrencia del workflow y la idempotencia serializan la escritura, pero se duplica carga. Con escritura externa apagada el bot solo ensaya.
+4. **Pings de Healthchecks.** Un ping de pausa (`status:"paused"`) es un éxito sin despacho; no debe interpretarse como ejecución efectiva. Conciliar en el informe: pings recibidos vs despachos efectivos (`workflow_dispatch` del bot).
+5. **Consumo real.** Medir durante el ensayo: invocaciones y subrequests del Worker (esperado 6–16 por invocación, límite 50), peticiones diarias (límite 100 000), y llamadas a la API de GitHub.
+6. **Exclusión del cron de descubrimiento.** El `wrangler.toml` del ensayo omite `17 11 * * *` (lo cubre GitHub). Ajustar el número esperado en 48 h: comercial completo `41 */3` → 16 invocaciones; `13 * * * *` → 48 invocaciones, de las que ≈16 se omiten (hora UTC múltiplo de 3), es decir ≈32 efectivas; descubrimiento: 0 del Worker (2 del cron de GitHub). Total esperado del Worker: ≈ 48 (16+32) invocaciones efectivas.
