@@ -1,4 +1,5 @@
 import BrandLogo from "@/components/BrandLogo";
+import MobileMenu, { MobileMenuPlaceholder } from "@/components/MobileMenu";
 import NavLinks, { NavLinksView } from "@/components/NavLinks";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import Link from "next/link";
@@ -25,6 +26,10 @@ export default function Header() {
           </Link>
 
           <ThemeToggle />
+
+          <Suspense fallback={<MobileMenuPlaceholder />}>
+            <MobileMenu />
+          </Suspense>
         </div>
       </div>
     </header>

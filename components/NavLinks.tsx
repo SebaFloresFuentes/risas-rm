@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
+export const NAV_LINKS = [
   { href: "/#cartelera", label: "Cartelera" },
   { href: "/locales", label: "Locales" },
   { href: "/nosotros", label: "Nosotros" },
   { href: "/contacto", label: "Contacto" },
 ];
 
-function isActive(pathname: string, href: string) {
+export function isActive(pathname: string, href: string) {
   if (href === "/#cartelera") return pathname === "/" || pathname.startsWith("/eventos");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -23,7 +23,7 @@ export default function NavLinks() {
 export function NavLinksView({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Principal" className="hidden items-center gap-8 text-sm md:flex">
-      {LINKS.map(({ href, label }) => {
+      {NAV_LINKS.map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
           <Link
