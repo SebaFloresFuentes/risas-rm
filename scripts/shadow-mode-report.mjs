@@ -173,7 +173,39 @@ export function verdictRows(sampleWithDecisions) {
   }) };
 }
 
+/**
+ * Decisiones exportadas por el revisor (`build-sample-review.mjs`):
+ * `{ kind: 'radarrisas-shadow-editorial-decisions', sample, supplement }`.
+ * Une la muestra y el suplemento sin modificar el archivo de entrada. Falla
+ * cerrado si las piezas no son de la misma instantánea, si una candidata
+ * aparece dos veces con decisiones distintas o si una decisión no es válida.
+ * Las entradas sin decisión (sintéticas o aún sin revisar) no cuentan.
+ */
+export function editorialRows(exported) {
+  if (exported?.kind !== 'radarrisas-shadow-editorial-decisions') throw new Error('Exportación editorial inválida');
+  const parts = [exported.sample, exported.supplement].filter((p) => p != null);
+  if (!parts.length) throw new Error('Exportación editorial vacía');
+  const sha = parts[0].snapshotSha256 ?? null;
+  const seen = new Map();
+  for (const part of parts) {
+    if (part.kind !== 'radarrisas-shadow-sample' || !Array.isArray(part.candidates)) throw new Error('Muestra inválida en la exportación');
+    if ((part.snapshotSha256 ?? null) !== sha || (part.supplementOf != null && part.supplementOf !== sha)) throw new Error('Muestra y suplemento de instantáneas distintas');
+    for (const row of verdictRows(part).rows) {
+      const prev = seen.get(row.candidate.id);
+      if (prev !== undefined && prev !== row.candidate.review_status) throw new Error(`Decisiones contradictorias para ${row.candidate.id}`);
+      seen.set(row.candidate.id, row.candidate.review_status);
+    }
+  }
+  return { evaluatedAt: exported.exportedAt ?? null, snapshotSha256: sha,
+    rows: [...seen].map(([id, review_status]) => ({ candidate: { id, review_status } })) };
+}
+
 export function compare(journal, laterInput) {
+  if (laterInput?.kind === 'radarrisas-shadow-editorial-decisions') {
+    const rows = editorialRows(laterInput);
+    if (journal?.snapshotSha256 && rows.snapshotSha256 && journal.snapshotSha256 !== rows.snapshotSha256) throw new Error('Las decisiones no corresponden a la instantánea del diario');
+    laterInput = rows;
+  }
   const later = laterInput?.kind === 'radarrisas-shadow-sample' ? verdictRows(laterInput) : laterInput;
   if (journal?.kind !== 'radarrisas-shadow-journal' || !Array.isArray(later?.rows)) throw new Error('Entradas inválidas');
   const status = new Map(later.rows.map((r) => [r.candidate.id, r.candidate.review_status]));
@@ -225,7 +257,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (cmd === 'compare' && a && b) {
     console.log(JSON.stringify(compare(read(a), read(b)), null, 2));
   } else {
-    console.error('uso: shadow-mode-report.mjs predict <instantanea> <diario> | compare <diario> <instantanea-posterior> | daily <diario> <summary|-> <salida> | sample <diario> <n> <salida>');
+    console.error('uso: shadow-mode-report.mjs predict <instantanea> <diario> | compare <diario> <instantanea-posterior | muestra con decisiones | exportación del revisor> | daily <diario> <summary|-> <salida> | sample <diario> <n> <salida>');
     process.exit(2);
   }
 }

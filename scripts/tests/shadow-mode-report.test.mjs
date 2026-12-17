@@ -107,3 +107,24 @@ test('metodología v2: separa reales, sintéticas/QA e indeterminadas y concilia
   const broken = structuredClone(j); broken.bySource.HYBRID['Palermo Teatro Bar'].evaluated += 1;
   assert.throws(() => reconcile(broken), /Conciliación/);
 });
+
+test('la exportación del revisor (muestra + suplemento) se compara sin alterar el archivo', async () => {
+  const { sample, editorialRows } = await import('../shadow-mode-report.mjs');
+  const j = { ...predict(snapshot), snapshotSha256: 'h1' };
+  const s = { ...sample(j, 3), snapshotSha256: 'h1' };
+  s.candidates.find((c) => c.candidateId === 'a').decision = 'rejected';
+  const supl = { kind: 'radarrisas-shadow-sample', supplementOf: 'h1', snapshotSha256: 'h1', candidates: [{ candidateId: 'b', origin: 'real', decision: 'approved' }, { candidateId: 'x', origin: 'real', decision: null }] };
+  const exported = { kind: 'radarrisas-shadow-editorial-decisions', exportedAt: '2026-12-09T01:00:00Z', sample: s, supplement: supl };
+  const before = JSON.stringify(exported);
+  const rows = editorialRows(exported);
+  assert.deepEqual(rows.rows.map((r) => [r.candidate.id, r.candidate.review_status]).sort(), [['a', 'rejected'], ['b', 'approved']]);
+  const r = compare(j, exported);
+  assert.equal(r.modes.HYBRID.falsePositiveCount, 1);
+  assert.equal(JSON.stringify(exported), before, 'la entrada no se modifica');
+  // Falla cerrado: instantánea distinta, contradicción y decisión inválida.
+  assert.throws(() => compare({ ...j, snapshotSha256: 'otra' }, exported), /no corresponden/);
+  assert.throws(() => editorialRows({ ...exported, supplement: { ...supl, snapshotSha256: 'h2', supplementOf: 'h2' } }), /instantáneas distintas/);
+  assert.throws(() => editorialRows({ ...exported, supplement: { ...supl, candidates: [{ candidateId: 'a', decision: 'approved' }] } }), /contradictorias/);
+  assert.throws(() => editorialRows({ ...exported, supplement: { ...supl, candidates: [{ candidateId: 'b', decision: 'publicar' }] } }), /Decisión editorial inválida/);
+  assert.throws(() => editorialRows({ kind: 'otra' }), /Exportación editorial inválida/);
+});

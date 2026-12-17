@@ -155,13 +155,44 @@ diagnóstico. Los resultados no se corrigen retrospectivamente.
      registradas;
    - ninguna publicación ni decisión automática.
 
+## Calendario canónico (America/Santiago, UTC−3 en diciembre)
+
+Referencia única de fechas del período. Las horas en UTC solo se indican
+como equivalencia. Cada control se hace **no antes** de la hora indicada,
+con el despacho del día ya terminado. El despacho del día 0 tardó unos
+29 minutos, así que conviene lanzarlo hacia las 21:20.
+
+| Control | Santiago | UTC |
+|---|---|---|
+| Día 0 (hecho) | lun 07-12 21:55:59 | 08-12 00:55:59Z |
+| Día 1 | mar 08-12 21:56 | 09-12 00:56Z |
+| Día 2 | mié 09-12 21:56 | 10-12 00:56Z |
+| Día 3 | jue 10-12 21:56 | 11-12 00:56Z |
+| Día 4 | vie 11-12 21:56 | 12-12 00:56Z |
+| Día 5 | sáb 12-12 21:56 | 13-12 00:56Z |
+| Día 6 | dom 13-12 21:56 | 14-12 00:56Z |
+| **Día 7, cierre** | **lun 14-12 21:56** | **15-12 00:56Z** |
+
+- El período va del **lunes 07-12 a las 21:56** al **lunes 14-12 a las
+  21:56**, hora de Santiago: 7 intervalos de 24 h y 7 controles después del
+  día 0.
+- Las referencias anteriores a «día 0 (2026-12-08)» o «fin 15-12» usan la
+  fecha UTC. En Santiago corresponden a la noche del día anterior.
+- **Carpetas de evidencia:** se nombran por la fecha y hora local de
+  Santiago, como hace `shadow-day.sh` (`date +%Y%m%d-%H%M%S` en un Mac con
+  zona `America/Santiago`): por ejemplo, `20261207-215545` para el día 0.
+  La carpeta del lote del día 0, `2026-12-08-day0`, quedó con la fecha UTC.
+  No se renombra, para no romper las referencias. Los días siguientes usan
+  `AAAAMMDD-dN` con la fecha de Santiago, por ejemplo `20261208-d1`.
+
 ## Ciclo diario (días 1–7)
 
 1. **Despacho diario** de `staging-discover-events.yml` con `write_enabled` y
    `shadow_mode`. Lo hace el propietario, o el programador externo cuando se
    autorice escribir en staging; hoy el bot solo ensaya.
 2. **Conservar** `summary.json` del lote (`gh run download`) en
-   `~/RadarRisas-backups/staging/shadow/<fecha>/`.
+   `~/RadarRisas-backups/staging/shadow/<AAAAMMDD-dN>/`, con la fecha de
+   Santiago (ver «Calendario canónico»).
 3. **Instantánea, diario y métricas:**
    `bash ~/RadarRisas-backups/staging/shadow/shadow-day.sh <summary.json>`.
    Comprueba el motor y la línea base de decisiones, y deja `journal.json`
@@ -170,6 +201,17 @@ diagnóstico. Los resultados no se corrigen retrospectivamente.
    `sample.json` y la comparación con el día anterior.
 4. **Decisión editorial** de la muestra (`decision` en `sample.json`), sin
    mirar las predicciones.
+   - Con el revisor HTML: «Exportar decisiones (JSON)» genera
+     `sample-decisions-<huella>.json` (muestra + suplemento). El comparador
+     lo acepta tal cual:
+
+     ```bash
+     node scripts/shadow-mode-report.mjs compare <journal-v2.json> <sample-decisions-….json>
+     ```
+
+     El archivo no se modifica. El comparador falla cerrado si la
+     instantánea no coincide con la del diario, si hay decisiones
+     contradictorias o si alguna decisión no es válida.
 5. **Al día siguiente:**
    `node scripts/shadow-mode-report.mjs compare <diario de ayer> <instantánea de hoy>`.
 
