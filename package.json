@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test scripts/tests/*.test.mjs",
+    "test": "node --import ./scripts/tests/no-network.mjs --test scripts/tests/*.test.mjs",
     "test:prices": "node scripts/test-price-extractor.mjs",
     "test:supabase": "node scripts/test-supabase-integration.mjs",
     "test:staging": "node scripts/test-staging-integration.mjs",
