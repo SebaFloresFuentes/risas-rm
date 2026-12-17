@@ -43,7 +43,7 @@ const pairs = buildPairs({ runId, observations: await readJson('event-evidence-o
   persisted: await readJson('persisted-evidence-current.json'), association: await readJson('evidence-association-current.json') });
 
 const versionHash = createHash('sha256');
-for (const file of ['./verify-independent-batch-staging.mjs', './lib/independent-batch.mjs', './verify-independent-source-staging.mjs', './lib/independent-source-verifier.mjs', './lib/independent-source-fetch.mjs', './lib/club-san-miguel.mjs', './lib/palermo.mjs', './lib/event-normalization.mjs', './lib/evidence-assessment.mjs', '../data/rm-communes.json', '../package-lock.json']) {
+for (const file of ['./verify-independent-batch-staging.mjs', './lib/independent-batch.mjs', './verify-independent-source-staging.mjs', './lib/independent-source-verifier.mjs', './lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs', './lib/club-san-miguel.mjs', './lib/palermo.mjs', './lib/event-normalization.mjs', './lib/evidence-assessment.mjs', '../data/rm-communes.json', '../package-lock.json']) {
   versionHash.update(await readFile(new URL(file, import.meta.url)));
 }
 const verifierVersion = `sha256-${versionHash.digest('hex')}`;

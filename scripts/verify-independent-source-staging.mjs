@@ -29,7 +29,7 @@ const observation=await post('/rest/v1/rpc/radarrisas_get_verification_observati
 // fixture, so a real observation can never be verified on this path.
 if (c2SyntheticMode() && !isExactC2PersistedObservation(observation)) throw new Error('Modo sintético C.2: observación fuera de la fixture exacta');
 const versionHash=createHash('sha256');
-for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/c2-synthetic.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
+for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs','./lib/c2-synthetic.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
 const response=await verifySourceObservation(observation);
 const verificationRunId=process.env.RADARRISAS_VERIFICATION_RUN_ID ?? randomUUID();
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verificationRunId)) throw new Error('Identificador de verificación inválido');
