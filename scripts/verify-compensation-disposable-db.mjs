@@ -6,6 +6,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { buildPostVerificationSql, buildPrevalidationSql } from './lib/compensation-package.mjs';
 import { buildApplySql, buildRevertSql, buildSnapshotSql, checkEmittedSql, planCompensation, TARGET_SHOW } from './lib/compensate-comedian-show.mjs';
 
 const IMAGE = 'postgres:17-alpine';
@@ -27,6 +28,9 @@ create table public.event_candidates (
   id uuid primary key, comedian text, show text, event_date date, event_time time, venue text, comuna text, price_from int,
   ticket_url text, source_url text, review_status text not null default 'pending', editorial_notes text, published_event_id uuid,
   updated_at timestamptz not null default now(), source_record_id text);
+create schema supabase_migrations;
+create table supabase_migrations.schema_migrations (version text primary key);
+insert into supabase_migrations.schema_migrations values ('202612010001'); -- marca de staging (sintética)
 create table public.audit_cols (n bigserial, id uuid, cols text[]);
 create table public.inject_failure (id uuid primary key);
 -- equivalentes de los triggers reales: no deben dispararse al tocar solo comedian/show/updated_at
@@ -37,6 +41,10 @@ create trigger t_approval before update of review_status, published_event_id on 
 create function public.t_audit() returns trigger language plpgsql as $$ begin
   insert into public.audit_cols(id, cols) select new.id, array_agg(k order by k) from jsonb_each(to_jsonb(new)) e(k, v) where v is distinct from to_jsonb(old) -> k; return new; end $$;
 create trigger t_audit after update on public.event_candidates for each row execute function public.t_audit();
+create table public.side_effect_on (on_flag boolean);
+create function public.t_side() returns trigger language plpgsql as $$ begin
+  if exists (select 1 from public.side_effect_on) then new.price_from := coalesce(new.price_from, 0) + 1; end if; return new; end $$;
+create trigger t_side before update on public.event_candidates for each row execute function public.t_side();
 create function public.t_inject() returns trigger language plpgsql as $$ begin
   if exists (select 1 from public.inject_failure where id = new.id) then raise exception 'fallo inyectado'; end if; return new; end $$;
 create trigger t_inject before update on public.event_candidates for each row execute function public.t_inject();
@@ -63,7 +71,7 @@ const SCOPE = [1, 2, 3, 4, 5, 6, 7, 8].map(id);
 const state = () => JSON.parse(q(`select coalesce(jsonb_agg(to_jsonb(c) order by id), '[]') from public.event_candidates c`));
 const byId = rows => Object.fromEntries(rows.map(r => [r.id, r]));
 const auditCount = () => Number(q('select count(*) from public.audit_cols'));
-const resetData = () => { assert.equal(psql('truncate public.event_candidates, public.audit_cols, public.inject_failure;\n' + rowsSql()).status, 0); };
+const resetData = () => { assert.equal(psql("truncate public.event_candidates, public.audit_cols, public.inject_failure, public.side_effect_on; insert into supabase_migrations.schema_migrations values ('202612010001') on conflict do nothing;\n" + rowsSql()).status, 0); };
 const snapshot = () => JSON.parse(q(buildSnapshotSql(SCOPE, { columns: COLS, pretty: false }).replace(/^--.*\n/, '').replace(/;\s*$/, '')));
 const planNow = () => planCompensation({ scopeIds: SCOPE, snapshot: snapshot(), normalized: normalized() });
 const SET_LT = sql => sql.replace("set local lock_timeout = '5s';", "set local lock_timeout = '2s';");
@@ -207,6 +215,46 @@ try {
     resetData(); const snap = byId(state());
     const r = psql(apply(true).replace("set local statement_timeout = '30s';", "set local statement_timeout = '1ms';"));
     assert.notEqual(r.status, 0); assert.deepEqual(byId(state()), snap);
+  });
+
+
+  await check('marca de staging: sin la migración 202612010001 (como producción) aplicar y revertir abortan sin escribir, aunque las filas existan', () => {
+    resetData(); const snap = byId(state());
+    q(`delete from supabase_migrations.schema_migrations where version = '202612010001'`);
+    for (const sql of [apply(true), revert(true)]) { const r = psql(sql); assert.notEqual(r.status, 0); assert.match(r.stderr, /no es el entorno de staging/); assert.deepEqual(byId(state()), snap); }
+    q(`insert into supabase_migrations.schema_migrations values ('202612010001')`);
+  });
+
+  await check('invariante: un trigger que altera otra columna (precio) hace abortar todo y no persiste nada', () => {
+    resetData(); const snap = byId(state()); q('insert into public.side_effect_on values (true)');
+    const r = psql(apply(true)); assert.notEqual(r.status, 0); assert.match(r.stderr, /Invariante/); assert.deepEqual(byId(state()), snap); assert.equal(auditCount(), 0);
+    q('delete from public.side_effect_on');
+  });
+
+  await check('ensayo: informa «ENSAYO OK» con 5 de 5 dentro de la transacción y no persiste nada', () => {
+    resetData(); const snap = byId(state()); const r = psql(buildApplySql(plan, { rehearsal: true }));
+    assert.notEqual(r.status, 0); assert.match(r.stderr, /ENSAYO OK: 5 de 5 candidatas/); assert.match(r.stderr, /NO se guardó nada/);
+    assert.deepEqual(byId(state()), snap); assert.equal(auditCount(), 0);
+  });
+
+  await check('ensayo con trigger de efecto colateral: no dice OK, falla por el invariante', () => {
+    resetData(); q('insert into public.side_effect_on values (true)'); const r = psql(buildApplySql(plan, { rehearsal: true }));
+    assert.match(r.stderr, /Invariante/); assert.doesNotMatch(r.stderr, /ENSAYO OK/); q('delete from public.side_effect_on');
+  });
+
+  await check('consultas de solo lectura del paquete: prevalidación OK antes, verificación posterior OK después, y DETENER si algo cambió', () => {
+    resetData(); const snap = snapshot(), p2 = planCompensation({ scopeIds: SCOPE, snapshot: snap, normalized: normalized() });
+    const trig = JSON.parse(q(`select jsonb_agg(jsonb_build_object('tgname', tgname::text, 'tgenabled', tgenabled::text, 'fn_md5', md5(pg_get_functiondef(tgfoid)), 'def_md5', md5(pg_get_triggerdef(oid))) order by tgname) from pg_trigger where tgrelid = 'public.event_candidates'::regclass and not tgisinternal`));
+    const totals = { total: String(state().length), byStatus: q("select string_agg(review_status || '=' || n, ',' order by review_status) from (select review_status, count(*) n from public.event_candidates group by 1) s") };
+    const pre = buildPrevalidationSql({ plan: p2, snapshot: snap, triggers: trig, totals }), post = buildPostVerificationSql({ plan: p2, snapshot: snap, triggers: trig, totals });
+    const rows = sql => q(`select string_agg(n || ':' || resultado, ' ' order by n) from (${sql.replace(/;\s*$/, '').replace(/^--.*\n/gm, '')}) t`);
+    const preRows = rows(pre); if (/DETENER/.test(preRows)) console.log('      prevalidación:', preRows);
+    assert.doesNotMatch(preRows, /DETENER/); assert.match(preRows, /99:OK/);
+    assert.match(rows(post), /99:DETENER/); // antes de aplicar, la verificación posterior debe detener
+    assert.equal(psql(buildApplySql(p2, { commit: true })).status, 0);
+    assert.doesNotMatch(rows(post), /DETENER/); assert.match(rows(post), /99:OK/);
+    assert.match(rows(pre), /99:DETENER/); // tras aplicar, la prevalidación ya no coincide (sellos cambiados)
+    q("update public.event_candidates set price_from = 5 where id = '" + id(7) + "'"); assert.match(rows(post), /99:DETENER/); // una fila excluida alterada
   });
 
   await check('los guards equivalentes a los triggers reales no se dispararon en ningún escenario exitoso', () => {

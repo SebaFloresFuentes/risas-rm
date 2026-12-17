@@ -48,6 +48,19 @@ node scripts/compensate-comedian-show-staging.mjs --check-sql <carpeta>/aplicar.
 Límite reconocido: ningún SQL puede identificar por sí mismo el proyecto de Supabase. La capa 3 es una huella de datos, no una identidad
 de proyecto; por eso el procedimiento exige además que el propietario confirme el proyecto en el cliente antes de ejecutar.
 
+## Paquete de ejecución (staging)
+`scripts/build-compensation-package-staging.mjs` genera, sin conectarse a nada, una carpeta 0700 con: prevalidación de solo lectura, respaldo
+actualizado de solo lectura, ensayo (se aborta a propósito con un mensaje `ENSAYO OK: n de n …`), aplicación con COMMIT, reversión con COMMIT,
+verificación posterior de solo lectura, respaldo original completo, plan, instrucciones (`LEEME.md`) y `SHA256SUMS.txt` (verificable con
+`shasum -a 256 -c`). Se niega a generar el paquete si el plan difiere de las cifras autorizadas (`--expect corregible=38,…`) o si la carpeta
+de salida no está vacía. Las consultas de lectura devuelven una sola tabla de comprobaciones (`OK` / `DETENER` / `INFO`).
+
+Protecciones añadidas al SQL de escritura: (a) **marca de staging** — aborta si falta la migración `202612010001` (presente en staging, ausente
+en producción); (b) **invariante de columnas ajenas** — dentro de la transacción compara una huella de todas las columnas salvo
+`comedian`, `show` y `updated_at`, de modo que cualquier efecto de un trigger sobre la propia tabla aborta y revierte todo; (c) los triggers
+de `event_candidates` (`event_candidates_guard_legacy_url`, `radarrisas_b3_guard_candidate_approval`) son `BEFORE` y solo se disparan al
+actualizar columnas distintas de las tres autorizadas; la prevalidación vigila su nombre, estado y huella.
+
 ## Garantías del SQL
 Una transacción con `lock_timeout` y `statement_timeout`; `SELECT … FOR UPDATE` por fila; comparación-y-cambio con el sello; si cualquier
 fila no actualiza exactamente 1 fila se revierte **todo**; las filas que ya tienen el valor objetivo se omiten (idempotente). `revertir.sql`

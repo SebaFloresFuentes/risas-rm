@@ -9,7 +9,7 @@ import { checkEmittedSql, sha256, STAGING_REF, PRODUCTION_REF, TARGET_SHOW, asse
 const ID = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const H = n => String(n).padStart(32, 'a').slice(-32);
 const url = n => `https://comedypass.online/tienda/ignacio-socias-${n}-de-enero-1930-hrs-comedy-restobar`;
-const row = (n, over = {}) => ({ id: ID(n), comedian: null, show: null, review_status: 'pending', published_event_id: null, event_date: '2027-01-12', event_time: '19:30:00', venue: 'Comedy Restobar', comuna: 'Providencia', price_from: 14000, ticket_url: url(n), source_url: url(n), editorial_notes: `Título original: IGNACIO SOCIAS ${n} DE ENERO; Pendiente: comedian_not_confirmed; Historia: possible_match; ticket_url_time_conflict`, updated_at: '2026-12-16T20:00:00+00:00', source_record_id: String(1000 + n), guard_hash: H(n), ...over });
+const row = (n, over = {}) => ({ id: ID(n), comedian: null, show: null, review_status: 'pending', published_event_id: null, event_date: '2027-01-12', event_time: '19:30:00', venue: 'Comedy Restobar', comuna: 'Providencia', price_from: 14000, ticket_url: url(n), source_url: url(n), editorial_notes: `Título original: IGNACIO SOCIAS ${n} DE ENERO; Pendiente: comedian_not_confirmed; Historia: possible_match; ticket_url_time_conflict`, updated_at: '2026-12-16T20:00:00+00:00', source_record_id: String(1000 + n), guard_hash: H(n), inmutable_hash: H(n + 500), ...over });
 const item = (n, over = {}) => ({ editorial_notes: `Título original: IGNACIO SOCIAS ${n} DE ENERO; ID fuente: x`, comedian: 'Ignacio Socias', show: TARGET_SHOW, event_date: '2027-01-12', event_time: '19:30', venue: 'Comedy Restobar', comuna: 'Providencia', ticket_url: url(n), source_url: url(n), source_product_id: String(1000 + n), source_id: null, ...over });
 const ident = (n, over = {}) => ({ source: 'Comedy Pass', source_url: url(n), event_date: '2027-01-12', event_time: '19:30', status: 'confirmed', names: ['Ignacio Socias'], provenance: 'catalogue_alias', ...over });
 const norm = (ns, over = {}) => ({ generatedAt: 'x', candidates: ns.map(n => item(n)), needsVerification: [], comedianIdentification: ns.map(n => ident(n)), ...over });
@@ -194,6 +194,25 @@ test('CLI: dry-run por defecto (no escribe nada), rechaza producción, exige out
   for (const forbidden of ['node:https', 'node:http', 'fetch(', 'process.env', '.env', '@supabase', 'createClient', 'service_role', 'SUPABASE']) assert.ok(!src.includes(forbidden), forbidden);
 });
 
+test('ensayo: informa dentro de la transacción y se aborta a propósito; nunca puede confirmarse', () => {
+  const p = plan1([row(1), row(2)], norm([1, 2]));
+  const e = buildApplySql(p, { rehearsal: true });
+  assert.match(e, /raise exception 'ENSAYO OK: % de 2 candidatas/); assert.match(e, /\nrollback;/); assert.ok(!/\ncommit;/.test(e));
+  assert.ok(checkEmittedSql(e, { kind: 'aplicar', expectedIds: p.filas.map(r => r.id) }).ok);
+  assert.throws(() => buildApplySql(p, { rehearsal: true, commit: true }), /nunca puede confirmarse/);
+  assert.equal(checkEmittedSql(e.replace('rollback;', 'commit;')).ok, false);
+});
+test('marca de staging e invariante de columnas ajenas están en aplicar y revertir', () => {
+  const p = plan1([row(1)], norm([1]));
+  for (const sql of [buildApplySql(p), buildRevertSql(p)]) {
+    assert.match(sql, /schema_migrations where version = '202612010001'/); assert.match(sql, /Preflight: no es el entorno de staging/);
+    assert.match(sql, /Invariante: % candidatas cambiaron columnas distintas/); assert.ok(sql.includes("(to_jsonb(c) - 'comedian' - 'show' - 'updated_at')"));
+    assert.ok(sql.includes(H(501)));
+  }
+  assert.equal(checkEmittedSql(buildApplySql(p).replace(/version = '202612010001'/, "version = 'x'")).ok, false);
+  assert.equal(checkEmittedSql(buildApplySql(p).replace('Invariante: %', 'x')).ok, false);
+  assert.throws(() => plan1([{ ...row(1), inmutable_hash: undefined }], norm([1])), /Instantánea incompleta|Sello/);
+});
 test('verificador independiente: acepta el SQL emitido y rechaza producción, columnas extra, sentencias ajenas y SQL alterado', () => {
   const p = plan1([row(1), row(2)], norm([1, 2]));
   const ids = p.filas.map(r => r.id);
@@ -230,4 +249,25 @@ test('CLI --check-sql: verifica un SQL ya emitido de forma independiente del gen
   assert.equal(r.status, 3); assert.match(r.stdout, /no coincide con el hash/);
   assert.equal(run('--check-sql', f('p.sql', readFileSync(join(out, 'aplicar.sql'), 'utf8').replace(STAGING_REF, PRODUCTION_REF))).status, 3);
   assert.equal(run('--check-sql', join(out, 'aplicar.sql'), '--project-ref', PRODUCTION_REF).status, 2);
+});
+
+test('paquete de ejecución: genera los 6 SQL + respaldo, SHA256SUMS exacto (shasum -c), ensayo sin COMMIT y rechaza un plan distinto de lo autorizado', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pkg-'));
+  const f = (n, v) => { writeFileSync(join(dir, n), JSON.stringify(v)); return join(dir, n); };
+  const scope = f('scope.json', [ID(1), ID(2)]), snap = f('snap.json', [row(1), row(2)]), nz = f('n.json', norm([1, 2]));
+  const trig = f('t.json', [{ tgname: 'g1', tgenabled: 'O', fn_md5: H(1), def_md5: H(2) }]);
+  const run = (...a) => spawnSync('node', ['scripts/build-compensation-package-staging.mjs', ...a], { encoding: 'utf8' });
+  const base = ['--scope', scope, '--snapshot', snap, '--normalized', nz, '--triggers', trig];
+  const out = join(dir, 'pkg');
+  const ok = run(...base, '--expect', 'corregible=2', '--out-dir', out); assert.equal(ok.status, 0, ok.stderr);
+  const names = readdirSync(out).sort();
+  for (const n of ['01-prevalidacion-SOLO-LECTURA.sql', '02-respaldo-actualizado-SOLO-LECTURA.sql', '03-ensayo-ROLLBACK.sql', '04-aplicar-COMMIT.sql', '05-revertir-COMMIT.sql', '06-verificacion-posterior-SOLO-LECTURA.sql', 'SHA256SUMS.txt', 'respaldo-original-completo.json']) assert.ok(names.includes(n), n);
+  assert.ok(names.includes('PROCEDENCIA.md')); assert.match(readFileSync(join(out, 'PROCEDENCIA.md'), 'utf8'), /Commit del código generador: `[0-9a-f]{40}`/);
+  assert.match(JSON.parse(readFileSync(join(out, 'plan.json'), 'utf8')).meta.procedencia.commit, /^[0-9a-f]{40}$/);
+  const sums = spawnSync('shasum', ['-a', '256', '-c', 'SHA256SUMS.txt'], { cwd: out, encoding: 'utf8' }); assert.equal(sums.status, 0, sums.stdout + sums.stderr);
+  assert.ok(!/\ncommit;/.test(readFileSync(join(out, '03-ensayo-ROLLBACK.sql'), 'utf8'))); assert.match(readFileSync(join(out, '04-aplicar-COMMIT.sql'), 'utf8'), /\ncommit;/);
+  for (const n of ['01-prevalidacion-SOLO-LECTURA.sql', '06-verificacion-posterior-SOLO-LECTURA.sql']) assert.doesNotMatch(readFileSync(join(out, n), 'utf8').split('\n').filter(l => !l.startsWith('--')).join('\n'), /\b(insert|update|delete|truncate|drop|alter|create|commit)\b/i);
+  const bad = run(...base, '--expect', 'corregible=3', '--out-dir', join(dir, 'pkg2')); assert.equal(bad.status, 2); assert.match(bad.stderr, /difiere de lo autorizado/);
+  assert.equal(run(...base, '--expect', 'corregible=2', '--out-dir', out).status, 2); // no sobrescribe una carpeta con contenido
+  assert.equal(run(...base, '--expect', 'corregible=2', '--project-ref', PRODUCTION_REF, '--out-dir', join(dir, 'pkg3')).status, 2);
 });

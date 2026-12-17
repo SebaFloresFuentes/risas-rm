@@ -15,11 +15,14 @@ export const TARGET_SHOW = 'Stand-up comedy';
 export const SCOPE_MAX = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HASH = /^[0-9a-f]{32}$/;
-export const REQUIRED_SNAPSHOT_KEYS = ['id', 'comedian', 'show', 'review_status', 'published_event_id', 'event_date', 'event_time', 'venue', 'comuna', 'price_from', 'ticket_url', 'source_url', 'editorial_notes', 'updated_at', 'source_record_id', 'guard_hash'];
+export const STAGING_MARKER_VERSION = '202612010001'; // migración instalada solo en staging (AGENTS.md); su presencia distingue el entorno en la propia base
+export const REQUIRED_SNAPSHOT_KEYS = ['id', 'comedian', 'show', 'review_status', 'published_event_id', 'event_date', 'event_time', 'venue', 'comuna', 'price_from', 'ticket_url', 'source_url', 'editorial_notes', 'updated_at', 'source_record_id', 'guard_hash', 'inmutable_hash'];
 
 // Sello de concurrencia: cualquier cambio posterior a la instantánea en estos campos (incluido updated_at) lo invalida.
 export const guardExpr = alias => `md5(jsonb_build_object('comedian',${alias}.comedian,'show',${alias}.show,'review_status',${alias}.review_status,'published_event_id',${alias}.published_event_id,'editorial_notes',${alias}.editorial_notes,'event_date',${alias}.event_date,'event_time',${alias}.event_time,'venue',${alias}.venue,'comuna',${alias}.comuna,'price_from',${alias}.price_from,'ticket_url',${alias}.ticket_url,'source_url',${alias}.source_url,'updated_at',${alias}.updated_at)::text)`;
 
+// Huella de TODAS las columnas salvo las tres autorizadas: detecta cualquier efecto colateral (triggers incluidos) sobre otras columnas.
+export const immutableExpr = alias => `md5((to_jsonb(${alias}) - 'comedian' - 'show' - 'updated_at')::text)`;
 export const sha256 = value => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 const md5 = value => createHash('md5').update(String(value ?? ''), 'utf8').digest('hex');
 const empty = v => v === null || v === undefined || String(v).trim() === '';
@@ -44,7 +47,7 @@ export function validateScope(ids) {
 export function buildSnapshotSql(ids, { columns, pretty = true } = {}) {
   const scope = validateScope(ids);
   const projection = columns ? `jsonb_build_object(${columns.map(c => `'${c}',c.${c}`).join(',')})` : 'to_jsonb(c)';
-  return `-- SOLO LECTURA: respaldo/instantánea de ${scope.length} candidatas (guardar la salida como snapshot.json)\nselect ${pretty ? 'jsonb_pretty(' : '('}jsonb_agg(${projection} || jsonb_build_object('guard_hash', ${guardExpr('c')}) order by c.id)) as snapshot\nfrom public.event_candidates c\nwhere c.id = any (array[${scope.map(id => `'${id}'`).join(',')}]::uuid[]);\n`;
+  return `-- SOLO LECTURA: respaldo/instantánea de ${scope.length} candidatas (guardar la salida como snapshot.json)\nselect ${pretty ? 'jsonb_pretty(' : '('}jsonb_agg(${projection} || jsonb_build_object('guard_hash', ${guardExpr('c')}, 'inmutable_hash', ${immutableExpr('c')}) order by c.id)) as snapshot\nfrom public.event_candidates c\nwhere c.id = any (array[${scope.map(id => `'${id}'`).join(',')}]::uuid[]);\n`;
 }
 
 function validateSnapshot(rows, scope) {
@@ -56,7 +59,7 @@ function validateSnapshot(rows, scope) {
     if (ids.has(row.id)) throw new Error('ID repetido en la instantánea');
     ids.add(row.id);
     if (!scope.includes(String(row.id).toLowerCase())) throw new Error('La instantánea contiene filas fuera del alcance autorizado');
-    if (!HASH.test(String(row.guard_hash))) throw new Error('Sello de concurrencia inválido');
+    if (!HASH.test(String(row.guard_hash)) || !HASH.test(String(row.inmutable_hash))) throw new Error('Sello de concurrencia inválido');
   }
 }
 
@@ -103,7 +106,7 @@ export function planCompensation({ scopeIds, snapshot, normalized }) {
     if (empty(item.show) || String(item.show).length > 160 || !showSource) return blocked('espectaculo_no_justificado_por_la_fuente');
     if (empty(item.comedian) || String(item.comedian).length > 120 || /[\u0000-\u001f]/.test(item.comedian)) return blocked('nombre_no_valido');
     const despues = { comedian: item.comedian, show: item.show };
-    const detail = { ...info, despues, guard_hash: row.guard_hash, updated_at: row.updated_at, notes_md5: md5(row.editorial_notes), cambios: ['comedian', 'show'] };
+    const detail = { ...info, despues, guard_hash: row.guard_hash, inmutable_hash: row.inmutable_hash, updated_at: row.updated_at, notes_md5: md5(row.editorial_notes), cambios: ['comedian', 'show'] };
     if (row.comedian === despues.comedian && row.show === despues.show) return { ...detail, estado: 'ya_aplicada', motivo: 'sin_cambios', cambios: [] };
     if (!empty(row.comedian) || (!empty(row.show) && row.show !== despues.show)) return blocked('valores_existentes_distintos');
     const cambios = ['comedian', ...(empty(row.show) ? ['show'] : [])];
@@ -127,10 +130,21 @@ const lit = value => {
   if (/[\u0000-\u001f]/.test(s)) throw new Error('Carácter de control en un literal SQL');
   return `'${s.replace(/'/g, "''")}'`;
 };
+const preflightSql = rows => `  if not exists (select 1 from supabase_migrations.schema_migrations where version = '${STAGING_MARKER_VERSION}') then raise exception 'Preflight: no es el entorno de staging (falta la marca ${STAGING_MARKER_VERSION}); no se escribe nada'; end if;
+  select count(*) into n_found from public.event_candidates where id = any (array[${rows.map(r => lit(r.id)).join(', ')}]::uuid[]);
+  if n_found <> ${rows.length} then raise exception 'Preflight: el destino no contiene las % candidatas esperadas (encontradas %); no es el entorno de staging previsto, no se escribe nada', ${rows.length}, n_found; end if;
+`;
+const invariantSql = rows => `  -- Invariante: ninguna otra columna cambió (cubre los efectos de triggers sobre la propia tabla); si cambió, se revierte todo.
+  select count(*) into n_bad from public.event_candidates c join (values
+    ${rows.map(r => `(${lit(r.id)}, ${lit(r.inmutable_hash)})`).join(',\n    ')}
+  ) as v(id, h) on c.id = v.id::uuid where ${immutableExpr('c')} <> v.h;
+  if n_bad <> 0 then raise exception 'Invariante: % candidatas cambiaron columnas distintas de comedian, show y updated_at (se revierte todo)', n_bad; end if;
+`;
 const header = (title, meta) => `-- ${title}\n-- SOLO STAGING (${STAGING_REF}). Verificar el proyecto antes de ejecutar.\n${Object.entries(meta).map(([k, v]) => `-- ${k}: ${v}`).join('\n')}\n`;
 
 /** Aplicación: todo-o-nada, CAS por fila con sello, idempotente. Termina en ROLLBACK salvo commit=true. */
-export function buildApplySql(plan, { commit = false, meta = {} } = {}) {
+export function buildApplySql(plan, { commit = false, rehearsal = false, meta = {} } = {}) {
+  if (commit && rehearsal) throw new Error('El ensayo nunca puede confirmarse');
   const todo = plan.filas.filter(r => r.estado === 'corregible');
   const ya = plan.filas.filter(r => r.estado === 'ya_aplicada');
   if (!todo.length && !ya.length) throw new Error('No hay filas corregibles');
@@ -141,11 +155,9 @@ begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
 do $$
-declare r record; n int; n_found int; n_upd int := 0; n_skip int := 0;
+declare r record; n int; n_found int; n_bad int; n_ok int; n_upd int := 0; n_skip int := 0;
 begin
-  select count(*) into n_found from public.event_candidates where id = any (array[${rows.map(r => lit(r.id)).join(', ')}]::uuid[]);
-  if n_found <> ${rows.length} then raise exception 'Preflight: el destino no contiene las % candidatas esperadas (encontradas %); no es el entorno de staging previsto, no se escribe nada', ${rows.length}, n_found; end if;
-  for r in select * from (values
+${preflightSql(rows)}  for r in select * from (values
     ${values}
   ) as v(id, guard_hash, new_comedian, new_show) loop
     perform 1 from public.event_candidates where id = r.id::uuid for update;
@@ -165,8 +177,13 @@ begin
     n_upd := n_upd + 1;
   end loop;
   if n_upd + n_skip <> ${rows.length} then raise exception 'Conteo inesperado (se revierte todo)'; end if;
-  raise notice 'actualizadas=%, ya_aplicadas=%', n_upd, n_skip;
-end $$;
+${invariantSql(rows)}  raise notice 'actualizadas=%, ya_aplicadas=%', n_upd, n_skip;
+${rehearsal ? `  -- ENSAYO: informa el resultado dentro de la transacción y la aborta a propósito; no se guarda nada.
+  select count(*) into n_ok from public.event_candidates c join (values
+    ${rows.map(r => `(${lit(r.id)}, ${lit(r.despues.comedian)}, ${lit(r.despues.show)})`).join(',\n    ')}
+  ) as v(id, a, s) on c.id = v.id::uuid where c.comedian = v.a and c.show = v.s;
+  raise exception 'ENSAYO OK: % de ${rows.length} candidatas quedaron con el artista y el espectáculo objetivo dentro de la transacción (actualizadas=%, ya_aplicadas=%) y 0 columnas ajenas cambiaron. Se aborta a propósito: NO se guardó nada.', n_ok, n_upd, n_skip;
+` : ''}end $$;
 ${commit ? 'commit;' : 'rollback; -- ensayo: cambiar a COMMIT solo con autorización expresa (generar con --commit-sql)'}
 `;
 }
@@ -181,11 +198,9 @@ begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
 do $$
-declare r record; n int; n_found int; n_upd int := 0; n_skip int := 0;
+declare r record; n int; n_found int; n_bad int; n_ok int; n_upd int := 0; n_skip int := 0;
 begin
-  select count(*) into n_found from public.event_candidates where id = any (array[${rows.map(r => lit(r.id)).join(', ')}]::uuid[]);
-  if n_found <> ${rows.length} then raise exception 'Preflight: el destino no contiene las % candidatas esperadas (encontradas %); no es el entorno de staging previsto, no se escribe nada', ${rows.length}, n_found; end if;
-  for r in select * from (values
+${preflightSql(rows)}  for r in select * from (values
     ${values}
   ) as v(id, old_comedian, old_show, old_updated_at, cur_comedian, cur_show, notes_md5) loop
     perform 1 from public.event_candidates where id = r.id::uuid for update;
@@ -204,7 +219,7 @@ begin
     n_upd := n_upd + 1;
   end loop;
   if n_upd + n_skip <> ${rows.length} then raise exception 'Conteo inesperado (se revierte todo)'; end if;
-  raise notice 'revertidas=%, ya_revertidas=%', n_upd, n_skip;
+${invariantSql(rows)}  raise notice 'revertidas=%, ya_revertidas=%', n_upd, n_skip;
 end $$;
 ${commit ? 'commit;' : 'rollback; -- ensayo: cambiar a COMMIT solo con autorización expresa (generar con --commit-sql)'}
 `;
@@ -243,6 +258,9 @@ export function checkEmittedSql(sql, { kind = 'aplicar', expectedIds = null, exp
   if (!/^begin;$/m.test(text)) problems.push('sin transacción explícita');
   if (!/set local lock_timeout/.test(text) || !/set local statement_timeout/.test(text)) problems.push('sin lock_timeout/statement_timeout');
   if (!/Preflight: el destino no contiene/.test(text)) problems.push('sin preflight de destino');
+  if (!text.includes(`version = '${STAGING_MARKER_VERSION}'`) || !/Preflight: no es el entorno de staging/.test(text)) problems.push('sin comprobación de la marca de staging');
+  if (!/Invariante: %/.test(text) || !text.includes(immutableExpr('c'))) problems.push('sin invariante de columnas ajenas');
+  if (/ENSAYO OK/.test(text) && /\ncommit;/.test(text)) problems.push('un ensayo no puede terminar en commit');
   if (!/for update/.test(text)) problems.push('sin bloqueo de fila');
   if (!/n <> 1/.test(text)) problems.push('sin verificación de una fila por actualización');
   const code = text.split('\n').filter(l => !l.trim().startsWith('--')).join('\n');
