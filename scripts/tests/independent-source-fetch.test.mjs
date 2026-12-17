@@ -71,3 +71,35 @@ test('transporte HTTPS rechaza exceso, MIME incorrecto y espera agotada con DNS 
     mode='timeout';await assert.rejects(fetchOfficialSource('Ticketplus','https://ticketplus.cl/show',{resolver,timeoutMs:20}),/Tiempo de espera/);
   } finally { https.request=previous; }
 });
+
+test('presupuesto efectivo de peticiones: cada redirección cuenta, tope total y por fuente, máximos duros',async()=>{
+  const { setRequestBudget, clearRequestBudget, requestBudgetUsage, REQUEST_BUDGET_HARD } = await import('../lib/independent-source-fetch.mjs');
+  assert.deepEqual(REQUEST_BUDGET_HARD,{ total:100, perSource:40 });
+  for (const bad of [{total:101,perSource:40},{total:100,perSource:41},{total:0,perSource:1},{total:1.5,perSource:1}]) assert.throws(()=>setRequestBudget(bad),/fuera de rango/);
+  assert.throws(()=>setRequestBudget({total:10,perSource:5,used:-1}),/inválido/);
+  const previous=https.request; let connections=0;
+  https.request=(url,_options,callback)=>{
+    connections++; const request=new EventEmitter();
+    request.end=()=>queueMicrotask(()=>{const response=new EventEmitter();response.statusCode=301;response.headers={location:url.href.endsWith('/')?url.href:url.href+'/'};response.resume=()=>{};callback(response);if(!url.href.endsWith('/'))return;response.statusCode=200;});
+    request.destroy=()=>{}; return request;
+  };
+  const resolver=async()=>[{family:4,address:'93.184.216.34'}];
+  try {
+    setRequestBudget({ total:3, perSource:2 });
+    // la redirección 301 es una segunda petición efectiva
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/x',{resolver,maxRedirects:2}),/Presupuesto de peticiones agotado|Redirección|Demasiadas|Tipo|HTTP/);
+    const u=requestBudgetUsage();
+    assert.ok(u.bySource['Comedy Pass']<=2 && u.used<=2);
+    assert.ok(connections<=2,'nunca más conexiones que el tope por fuente');
+    // consumo previo: ya agotado el total
+    setRequestBudget({ total:3, perSource:3, used:3 });
+    const before=connections;
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/x',{resolver}),/Presupuesto de peticiones agotado/);
+    assert.equal(connections,before,'agotado: no se abre ninguna conexión');
+    assert.equal(requestBudgetUsage().exhausted,'total');
+    // tope por fuente independiente del total
+    setRequestBudget({ total:50, perSource:2, bySource:{ 'Comedy Pass':2 } });
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/y',{resolver}),/Presupuesto de peticiones agotado/);
+    assert.equal(requestBudgetUsage().exhausted,'fuente:Comedy Pass');
+  } finally { https.request=previous; clearRequestBudget(); }
+});

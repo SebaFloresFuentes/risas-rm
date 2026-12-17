@@ -34,11 +34,31 @@ export async function resolveOfficialIpv4(host, resolver=dnsLookup, timeoutMs=10
   return ipv4[0];
 }
 
+// Presupuesto EFECTIVO de peticiones (cada salto de redirección cuenta como una). Es estado del
+// proceso: lo fija el lote antes de verificar; sin configurar no limita (uso unitario/local).
+export const REQUEST_BUDGET_HARD = Object.freeze({ total: 100, perSource: 40 });
+let requestBudget = null;
+export function setRequestBudget({ total, perSource, used = 0, bySource = {} } = {}) {
+  if (!Number.isInteger(total) || total < 1 || total > REQUEST_BUDGET_HARD.total || !Number.isInteger(perSource) || perSource < 1 || perSource > REQUEST_BUDGET_HARD.perSource) throw new Error('Presupuesto de peticiones fuera de rango');
+  if (!Number.isInteger(used) || used < 0 || !bySource || typeof bySource !== 'object' || Object.values(bySource).some((n) => !Number.isInteger(n) || n < 0)) throw new Error('Consumo previo de peticiones inválido');
+  requestBudget = { total, perSource, used, bySource: { ...bySource }, exhausted: null };
+}
+export function clearRequestBudget() { requestBudget = null; }
+export function requestBudgetUsage() { return requestBudget ? { total: requestBudget.total, perSource: requestBudget.perSource, used: requestBudget.used, bySource: { ...requestBudget.bySource }, exhausted: requestBudget.exhausted } : null; }
+function spendRequest(key) {
+  if (!requestBudget) return;
+  const k = key ?? 'unknown';
+  if (requestBudget.used >= requestBudget.total) { requestBudget.exhausted ??= 'total'; throw new Error('Presupuesto de peticiones agotado'); }
+  if ((requestBudget.bySource[k] ?? 0) >= requestBudget.perSource) { requestBudget.exhausted ??= `fuente:${k}`; throw new Error('Presupuesto de peticiones agotado'); }
+  requestBudget.used++; requestBudget.bySource[k] = (requestBudget.bySource[k] ?? 0) + 1;
+}
+
 async function fetchValidatedSource(input, validate, options={}) {
   const maxBytes=options.maxBytes ?? 1_500_000, timeoutMs=options.timeoutMs ?? 10000, maxRedirects=options.maxRedirects ?? 2;
   if (!Number.isInteger(maxBytes) || maxBytes<1 || maxBytes>2_000_000 || !Number.isInteger(timeoutMs) || timeoutMs<1 || timeoutMs>15000 || !Number.isInteger(maxRedirects) || maxRedirects<0 || maxRedirects>2) throw new Error('Límites inválidos');
   let url=validate(input);
   for (let redirects=0; redirects<=maxRedirects; redirects++) {
+    spendRequest(options.budgetKey);
     const address=await resolveOfficialIpv4(url.hostname,options.resolver,timeoutMs);
     const response=await new Promise((resolve,reject)=>{
       let done=false, size=0; const chunks=[];
@@ -68,7 +88,7 @@ async function fetchValidatedSource(input, validate, options={}) {
 }
 
 export async function fetchOfficialSource(source, input, options={}) {
-  return fetchValidatedSource(input,value=>allowedSourceUrl(source,value),options);
+  return fetchValidatedSource(input,value=>allowedSourceUrl(source,value),{...options,budgetKey:source});
 }
 
 // This host is a separate, synthetic-only Vercel project. It is never added to
@@ -82,5 +102,5 @@ export function allowedStagingSyntheticUrl(input, project) {
 }
 
 export async function fetchStagingSyntheticSource(input, project, options={}) {
-  return fetchValidatedSource(input,value=>allowedStagingSyntheticUrl(value,project),options);
+  return fetchValidatedSource(input,value=>allowedStagingSyntheticUrl(value,project),{...options,budgetKey:'synthetic'});
 }

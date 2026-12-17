@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { verifySourceObservation } from './lib/independent-source-verifier.mjs';
+import { requestBudgetUsage, setRequestBudget } from './lib/independent-source-fetch.mjs';
 import { c2SyntheticMode, isExactC2PersistedObservation } from './lib/c2-synthetic.mjs';
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,6 +31,11 @@ const observation=await post('/rest/v1/rpc/radarrisas_get_verification_observati
 if (c2SyntheticMode() && !isExactC2PersistedObservation(observation)) throw new Error('Modo sintético C.2: observación fuera de la fixture exacta');
 const versionHash=createHash('sha256');
 for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs','./lib/c2-synthetic.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
+// Presupuesto efectivo de peticiones del lote (lo fija el padre; cada redirección cuenta). Sin él no se limita (uso manual).
+if (process.env.RADARRISAS_REQ_CAPS) {
+  const caps=JSON.parse(process.env.RADARRISAS_REQ_CAPS), prior=JSON.parse(process.env.RADARRISAS_REQ_USED ?? '{}');
+  setRequestBudget({ total:caps.total, perSource:caps.perSource, used:prior.used ?? 0, bySource:prior.bySource ?? {} });
+}
 const response=await verifySourceObservation(observation);
 const verificationRunId=process.env.RADARRISAS_VERIFICATION_RUN_ID ?? randomUUID();
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verificationRunId)) throw new Error('Identificador de verificación inválido');
@@ -52,4 +58,4 @@ if (!dryRun) {
   }
 }
 // Solo datos públicos de la fuente: alimentan la evidencia individual del lote.
-console.log(JSON.stringify({observationId,verificationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence,checkedAt:payload.checked_at,fetchedUrl:payload.fetched_url,attributes:payload.attributes}));
+console.log(JSON.stringify({requests:requestBudgetUsage(),observationId,verificationId,result:payload.result,conflicts:payload.conflicts,dryRun,runId:payload.run_id,ticketLink,yearEvidence,checkedAt:payload.checked_at,fetchedUrl:payload.fetched_url,attributes:payload.attributes}));
