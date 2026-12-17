@@ -110,10 +110,83 @@ Pruebas: `d5-product-identity.test.mjs` (2), `source-product-id.test.mjs`
 - Se registran el commit y el `verifierVersion` del lote. Las métricas de
   esas dos fuentes se separan en antes y después.
 - Esas dos fuentes necesitan **7 días propios de observación desde la
-  activación**, aunque el período general termine el 2026-12-15.
+  activación**, aunque el período general termine el lunes 14-12 a las 21:56
+  (Santiago; 15-12 00:56Z).
 - Las demás fuentes no cambian; sus resultados anteriores no se recalculan.
 - Se esperan más `would-publish` informativos de esas fuentes. Siguen siendo
   simulación: el motor sigue `MANUAL`, apagado y sin fuentes.
+
+## Plan del miércoles 09-12 (America/Santiago), tras el push `c769c19..28c1320`
+
+Push hecho el 2026-12-08 a las 14:34Z con autorización del propietario.
+
+- Antes del push:
+  - respaldo `~/RadarRisas-backups/git/codex-fase2-p0-28c1320-20261208T1434Z.bundle`,
+    verificado;
+  - validación sobre una copia limpia de `28c1320`: actionlint, `npm test`
+    382/382, separación y cableado 38/38, lint, `tsc` y build.
+- Después del push:
+  - la ejecución `48082959315` quedó `skipped`;
+  - `vercel.json` desactiva los despliegues de la rama;
+  - sin despliegues nuevos.
+
+**Consecuencia del push para el día 1 (hoy):** el despacho de esta noche ya
+ejecuta `28c1320`.
+
+- **Ticketéalo** usa desde el día 1 el verificador contra `/calendario`,
+  porque no depende de la bandera.
+- **D5 sigue inactiva** mientras no se despache con
+  `source_id_transition=true`.
+- El día 1 se despacha **sin** esa entrada.
+
+### Dos períodos separados
+
+| Período | Fuentes | Inicio | Fin | Autorización |
+|---|---|---|---|---|
+| **Modo sombra original** | Todas; sus criterios de aceptación cuentan las fuentes sin cambio de método | lun 07-12 21:56 | lun 14-12 21:56 | Vigente |
+| **Ticketéalo, verificador nuevo** | Ticketéalo | mar 08-12 (despacho del día 1) | mar 15-12 21:56 | **Faltan los despachos del 15-12** |
+| **Observación D5** | Comedy Pass y Ticketplus | mié 09-12 (despacho del día 2 con D5) | mié 16-12 21:56 | **Faltan los despachos del 15-12 y el 16-12** |
+
+- Las métricas de esas tres fuentes se separan en antes y después de su
+  cambio, por la fecha del despacho. No se recalcula lo anterior.
+  - **Ticketéalo:** referencia el día 0; el método cambia el día 1.
+  - **Comedy Pass y Ticketplus:** referencia el día 1; el método cambia el
+    día 2, con D5.
+- **Validación de Ticketéalo desde esta noche:** las 5 fichas reales con
+  `primary_performance_not_unique` del día 0 se comprueban ya en el
+  `summary.json` del día 1, con los criterios del § 6. No hay que esperar
+  al miércoles.
+- **Para cerrar las dos observaciones propias hace falta autorizar** uno o
+  dos despachos diarios después del 14-12, con el mismo alcance (staging,
+  `write_enabled` y `shadow_mode`). Si no se autorizan, esas fuentes cierran
+  con 6 o 5 días de observación y se indica así.
+
+### Secuencia del miércoles (cada paso del propietario, con autorización expresa)
+
+1. **20:45.** Comprobación previa de solo lectura y volcado de staging
+   (§ 3):
+   `bash ~/RadarRisas-backups/staging/d5-scripts/d5-activation-check.sh before`.
+   - Exige motor `MANUAL|false|{}`, allowlist B.3 = 0 y las dos guardas B.3
+     habilitadas (`O`).
+   - Exige que las RPC administrativas se rechacen para `anon` y que no
+     haya ningún ID de origen vinculado a dos candidatas.
+   - Si falla algo, no hay despacho.
+2. **Antes de las 21:20: autorización explícita del propietario en el
+   chat** para el despacho con `source_id_transition=true`. Claude no
+   despacha.
+3. **21:20.** Despacho del día 2 en `codex/fase2-p0` con `write_enabled`,
+   `shadow_mode` y `source_id_transition`.
+4. **Al terminar, y desde las 21:56:**
+   - `d5-activation-check.sh after …` (§ 5);
+   - `shadow-day.sh` (control del día 2).
+   - Paradas: las del § 5.
+
+**Garantías que no cambian:**
+- Motor `MANUAL`, apagado y sin fuentes.
+- Guardas B.3 activas: impiden aprobar candidatas reales e insertar eventos
+  reales en staging.
+- El workflow de staging no tiene secretos de producción.
+- `RADARRISAS_SOURCE_ID_TRANSITION` no existe en producción.
 
 ## Procedimiento de activación (preparado el 2026-12-08; cada paso con autorización expresa)
 
@@ -131,9 +204,18 @@ paso publica, aprueba, archiva ni borra.
   - Ticketéalo cambia por el verificador contra `/calendario`, que llega con
     el mismo push y no depende de la bandera;
   - las demás fuentes no cambian.
-- Esas tres fuentes cuentan 7 días propios desde la activación. Activando
-  en el despacho del 2026-12-10 00:56Z (09-12 21:56 en Chile), los 7 días
-  terminan el 2026-12-17, antes del lanzamiento.
+- Esas tres fuentes cuentan 7 días propios desde la activación.
+- **Fechas en America/Santiago** (referencia: «Calendario canónico» de
+  `docs/modo-sombra-7-dias.md`), con la fecha más temprana posible:
+  - el control del día 1 (martes 08-12, 21:56) queda como referencia sin
+    D5;
+  - D5 se activa en el despacho del día 2, el miércoles 09-12 hacia las
+    21:20; su control es a las 21:56;
+  - los 7 días propios de esas fuentes terminan el **miércoles 16-12 a las
+    21:56** (17-12 00:56Z), antes del lanzamiento;
+  - el período general no cambia y termina el lunes 14-12 a las 21:56.
+- Requisito previo: el push de `codex/fase2-p0` (§ 1), autorizado antes
+  del despacho del miércoles.
 
 ### 1. Commits que se promueven (push de `codex/fase2-p0`, sin force)
 
