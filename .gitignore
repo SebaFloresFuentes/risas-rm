@@ -94,3 +94,11 @@ next-env.d.ts
 scheduler/cloudflare-worker/wrangler.toml
 scheduler/cloudflare-worker/.wrangler/
 *.pem
+
+# respaldos y material de recuperación (nunca versionar)
+*.p7m
+*.mac
+*.dump
+*.key
+backup.conf
+radarrisas-recovery-kit/
