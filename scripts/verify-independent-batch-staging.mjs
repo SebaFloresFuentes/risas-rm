@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
 import { c2SyntheticMode } from './lib/c2-synthetic.mjs';
+import { readScope } from './lib/verify-source-run-guard.mjs';
 import { UUID, batchMetrics, batchOptions, buildPairs, reconcilePending, runBatch, selectBatch } from './lib/independent-batch.mjs';
 
 const project = 'stckxqupsgcaifpwpshv', url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,10 +32,13 @@ if (c2SyntheticMode()) throw new Error('El lote real no se ejecuta en modo sint�
 const runId = process.env.RADARRISAS_PIPELINE_RUN_ID;
 if (!UUID.test(runId ?? '')) throw new Error('Ejecución inválida');
 const writeEnabled = process.env.RADARRISAS_VERIFIER_WRITE_ENABLED === 'true';
+const verifyOnly = process.env.RADARRISAS_VERIFY_ONLY === 'true';
 const options = batchOptions(process.env);
 
 const data = new URL('../data/', import.meta.url);
 const readJson = async (name) => JSON.parse(await readFile(new URL(name, data), 'utf8'));
+// Recuperación: el alcance lo calculó la guardia y solo vale para la corrida autorizada.
+const allowedSources = verifyOnly ? readScope(await readJson('verify-scope.json'), runId) : null;
 const pairs = buildPairs({ runId, observations: await readJson('event-evidence-observations.json'),
   persisted: await readJson('persisted-evidence-current.json'), association: await readJson('evidence-association-current.json') });
 
@@ -82,7 +86,7 @@ try {
   const reconciled = writeEnabled ? await reconcilePending({ state, save,
     lookup: ({ observationId, verificationRunId }) => rpc('radarrisas_reconcile_verification_v1', { p_observation_id: observationId, p_run_id: verificationRunId }) }) : [];
 
-  const selection = selectBatch({ pairs, checkpoint: state, verifierVersion, options });
+  const selection = selectBatch({ pairs, checkpoint: state, verifierVersion, options, allowedSources });
   const verify = ({ observationId, verificationRunId }) => {
     const child = spawnSync(process.execPath, [new URL('./verify-independent-source-staging.mjs', import.meta.url).pathname, observationId], {
       encoding: 'utf8', timeout: 60000, maxBuffer: 256000,
@@ -95,7 +99,7 @@ try {
     claim: (pair) => rpc('radarrisas_claim_verification_v1', { p_pipeline_run_id: runId, p_candidate_id: pair.candidateId, p_observation_id: pair.observationId }),
     writeEvidence: (evidence) => atomic(new URL(`${evidence.observationId}.json`, outDir), evidence) });
   const summary = { ...batchMetrics({ runId, considered: selection.considered, selection, outcomes, writeEnabled, verifierVersion, startedAt, finishedAt: new Date().toISOString() }),
-    reconciled: reconciled.length, options };
+    reconciled: reconciled.length, options, scope: verifyOnly ? { verifyOnly: true, allowedSources } : { verifyOnly: false } };
   await atomic(new URL('summary.json', outDir), summary);
   console.log(JSON.stringify({ runId, writeEnabled, coverage: summary.coverage, skipped: summary.skipped, statuses: summary.statuses }));
   if (outcomes.some((o) => ['outcome_unknown', 'claim_outcome_unknown', 'verification_error'].includes(o.status))) process.exitCode = 1;
