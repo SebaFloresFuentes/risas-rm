@@ -44,6 +44,16 @@ on:
         required: false
         type: string
         default: ""
+      verify_only_run_id:
+        description: "Recuperación R4: solo verificación sobre una corrida ya ingerida (sin descubrir ni ingerir); solo vale el id autorizado en el código (requiere autorización previa)"
+        required: false
+        type: string
+        default: ""
+      verify_only_confirmation:
+        description: "Confirmación literal de la recuperación (VERIFICAR-SIN-INGESTA-<id de la corrida>)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -59,7 +69,7 @@ jobs:
   coordinate:
     name: Coordinar ciclo
     # Sin entorno ni secretos: valida identidad del bot, franja y duplicados.
-    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.verify_only_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -412,6 +422,103 @@ jobs:
         with:
           name: risas-rm-verifier-${{ github.run_number }}-${{ github.run_attempt }}
           path: data/verifier-pipeline-current.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  verify-guard:
+    name: Recuperación - validar corrida y artefacto autorizados (solo lectura)
+    # Sin entorno ni secretos: solo GITHUB_TOKEN de lectura. Valida el despacho
+    # y la corrida original contra la constante autorizada en el código. Con
+    # verify_only_run_id vacío no corre nada; coordinate y discover se omiten
+    # cuando se usa la recuperación, así que no hay descubrimiento ni ingesta.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run_id: ${{ steps.guard.outputs.run_id }}
+      artifact_name: ${{ steps.guard.outputs.artifact_name }}
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            lib
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validar corrida original, artefacto y despacho
+        id: guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_VERIFY_ONLY_RUN_ID: ${{ inputs.verify_only_run_id }}
+          INPUT_VERIFY_ONLY_CONFIRMATION: ${{ inputs.verify_only_confirmation }}
+          INPUT_SHADOW_MODE: ${{ inputs.shadow_mode }}
+          INPUT_WRITE_ENABLED: ${{ inputs.write_enabled }}
+          INPUT_C2_SYNTHETIC_RUN: ${{ inputs.c2_synthetic_run }}
+          INPUT_TRIGGER: ${{ inputs.trigger }}
+        run: node scripts/verify-source-run-guard.mjs remote
+
+  verify-only:
+    name: Recuperación - verificación independiente por lotes de la corrida autorizada (sin ingesta ni publicación)
+    needs: verify-guard
+    # Mismo lote y mismos límites que el modo sombra (25 pares, 10 por fuente,
+    # 15 min), restringido a las fuentes con cobertura completa de la corrida
+    # autorizada. Requiere la aprobación del entorno staging-verifier; no
+    # llama a ningún RPC de publicación ni a la identidad de automatización.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar el artefacto de la corrida autorizada
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.verify-guard.outputs.artifact_name }}
+          run-id: ${{ needs.verify-guard.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: data
+      - name: Validar archivos del artefacto y fijar el alcance
+        run: node scripts/verify-source-run-guard.mjs files
+      - name: Verificar por lotes las observaciones asociadas
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_VERIFIER_WRITE_ENABLED: 'true'
+          RADARRISAS_VERIFY_ONLY: 'true'
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-independent-batch-staging.mjs
+      - name: Conservar evidencia y resumen del lote
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-recovery-verifier-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/independent-batch/
           if-no-files-found: warn
           retention-days: 14
 
