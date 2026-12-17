@@ -9,7 +9,7 @@ test('una ejecución sin observaciones genera un checkpoint completo sin consult
   const dir=mkdtempSync(join(tmpdir(),'radarrisas-empty-association-'));
   try {
     mkdirSync(join(dir,'scripts','lib'),{recursive:true});mkdirSync(join(dir,'data'));
-    for(const file of ['associate-evidence-staging.mjs','lib/supabase-automation.mjs']) copyFileSync(new URL(`../${file}`,import.meta.url),join(dir,'scripts',file));
+    for(const file of ['associate-evidence-staging.mjs','lib/supabase-automation.mjs','lib/retained-identities.mjs']) copyFileSync(new URL(`../${file}`,import.meta.url),join(dir,'scripts',file));
     const runId='77777777-0000-4000-8000-000000000123';
     writeFileSync(join(dir,'data','persisted-evidence-current.json'),JSON.stringify({runId,complete:true,observations:[]}));
     const result=spawnSync(process.execPath,[join(dir,'scripts','associate-evidence-staging.mjs')],{encoding:'utf8',env:{PATH:process.env.PATH,NEXT_PUBLIC_SUPABASE_URL:'https://stckxqupsgcaifpwpshv.supabase.co',RADARRISAS_EXPECTED_SUPABASE_PROJECT:'stckxqupsgcaifpwpshv',RADARRISAS_PIPELINE_RUN_ID:runId,RADARRISAS_WRITE_ENABLED:'true'}});
