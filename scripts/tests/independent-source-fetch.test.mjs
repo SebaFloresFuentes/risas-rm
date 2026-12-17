@@ -72,34 +72,65 @@ test('transporte HTTPS rechaza exceso, MIME incorrecto y espera agotada con DNS 
   } finally { https.request=previous; }
 });
 
-test('presupuesto efectivo de peticiones: cada redirección cuenta, tope total y por fuente, máximos duros',async()=>{
-  const { setRequestBudget, clearRequestBudget, requestBudgetUsage, REQUEST_BUDGET_HARD } = await import('../lib/independent-source-fetch.mjs');
+test('presupuesto efectivo de peticiones: libro compartido, redirecciones, ritmo, agotamiento y sin recuperación',async()=>{
+  const { mkdtempSync, appendFileSync, readFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { setRequestBudget, clearRequestBudget, requestBudgetUsage, readRequestLedger, REQUEST_BUDGET_HARD } = await import('../lib/independent-source-fetch.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rr-ledger-')); const ledger = join(dir, 'l');
   assert.deepEqual(REQUEST_BUDGET_HARD,{ total:100, perSource:40 });
-  for (const bad of [{total:101,perSource:40},{total:100,perSource:41},{total:0,perSource:1},{total:1.5,perSource:1}]) assert.throws(()=>setRequestBudget(bad),/fuera de rango/);
-  assert.throws(()=>setRequestBudget({total:10,perSource:5,used:-1}),/inválido/);
-  const previous=https.request; let connections=0;
+  for (const bad of [{total:101,perSource:40},{total:100,perSource:41},{total:0,perSource:1},{total:1.5,perSource:1}]) assert.throws(()=>setRequestBudget({...bad,ledgerPath:ledger}),/fuera de rango/);
+  assert.throws(()=>setRequestBudget({total:10,perSource:5}),/Libro de peticiones requerido/);
+  assert.throws(()=>setRequestBudget({total:10,perSource:5,ledgerPath:ledger,minIntervalMs:-1}),/Intervalo/);
+  const previous=https.request; let connections=0; const stamps=[];
   https.request=(url,_options,callback)=>{
-    connections++; const request=new EventEmitter();
-    request.end=()=>queueMicrotask(()=>{const response=new EventEmitter();response.statusCode=301;response.headers={location:url.href.endsWith('/')?url.href:url.href+'/'};response.resume=()=>{};callback(response);if(!url.href.endsWith('/'))return;response.statusCode=200;});
+    connections++; stamps.push(Date.now()); const request=new EventEmitter();
+    request.end=()=>queueMicrotask(()=>{const response=new EventEmitter();response.statusCode=url.href.endsWith('/')?200:301;response.headers=url.href.endsWith('/')?{'content-type':'text/html'}:{location:url.href+'/'};response.resume=()=>{};callback(response);if(response.statusCode===200){response.emit('data',Buffer.from('ok'));response.emit('end');}});
     request.destroy=()=>{}; return request;
   };
   const resolver=async()=>[{family:4,address:'93.184.216.34'}];
   try {
-    setRequestBudget({ total:3, perSource:2 });
-    // la redirección 301 es una segunda petición efectiva
-    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/x',{resolver,maxRedirects:2}),/Presupuesto de peticiones agotado|Redirección|Demasiadas|Tipo|HTTP/);
-    const u=requestBudgetUsage();
-    assert.ok(u.bySource['Comedy Pass']<=2 && u.used<=2);
-    assert.ok(connections<=2,'nunca más conexiones que el tope por fuente');
-    // consumo previo: ya agotado el total
-    setRequestBudget({ total:3, perSource:3, used:3 });
+    // cada redirección cuenta y entre dos peticiones a la misma fuente se respeta el intervalo
+    setRequestBudget({ total:10, perSource:10, ledgerPath:ledger, minIntervalMs:60 });
+    const ok=await fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/x',{resolver,maxRedirects:2});
+    assert.equal(ok.status,200);
+    assert.equal(connections,2); assert.equal(requestBudgetUsage().used,2);
+    assert.ok(stamps[1]-stamps[0]>=55,'intervalo mínimo entre peticiones de la misma fuente');
+    // "otro proceso" (hijo) consume 8 y termina por tiempo/error: el consumo está en el libro y no se recupera
+    for (let n=0;n<8;n++) appendFileSync(ledger,`${Date.now()}\tComedy Pass\n`);
+    clearRequestBudget(); setRequestBudget({ total:10, perSource:10, ledgerPath:ledger });
+    assert.equal(requestBudgetUsage().used,10);
     const before=connections;
-    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/x',{resolver}),/Presupuesto de peticiones agotado/);
-    assert.equal(connections,before,'agotado: no se abre ninguna conexión');
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/y',{resolver}),/Presupuesto de peticiones agotado/);
+    assert.equal(connections,before,'agotado: ninguna conexión nueva');
     assert.equal(requestBudgetUsage().exhausted,'total');
     // tope por fuente independiente del total
-    setRequestBudget({ total:50, perSource:2, bySource:{ 'Comedy Pass':2 } });
-    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/y',{resolver}),/Presupuesto de peticiones agotado/);
+    const l2=join(dir,'l2'); appendFileSync(l2,`${Date.now()}\tComedy Pass\n${Date.now()}\tComedy Pass\n`);
+    setRequestBudget({ total:50, perSource:2, ledgerPath:l2 });
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/z',{resolver}),/Presupuesto de peticiones agotado/);
     assert.equal(requestBudgetUsage().exhausted,'fuente:Comedy Pass');
-  } finally { https.request=previous; clearRequestBudget(); }
+    // otra fuente sigue disponible en ese libro
+    assert.equal((await fetchOfficialSource('Ticketplus','https://www.ticketplus.cl/events/1/',{resolver})).status,200);
+    // libro corrupto: fail-closed
+    const l3=join(dir,'l3'); appendFileSync(l3,'basura\n');
+    assert.throws(()=>setRequestBudget({ total:5, perSource:5, ledgerPath:l3 }),/corrupto/);
+    assert.throws(()=>readRequestLedger(join(dir)),/ilegible/);
+  } finally { https.request=previous; clearRequestBudget(); rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('presupuesto agotado: el verificador no produce verified y no abre conexiones',async()=>{
+  const { mkdtempSync, appendFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const { setRequestBudget, clearRequestBudget } = await import('../lib/independent-source-fetch.mjs');
+  const { verifySourceObservation } = await import('../lib/independent-source-verifier.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rr-ledger-')); const ledger = join(dir, 'l');
+  for (let n=0;n<3;n++) appendFileSync(ledger,`${Date.now()}\tComedy Pass\n`);
+  const previous=https.request; let connections=0; https.request=()=>{connections++;throw new Error('no debe conectar');};
+  try {
+    setRequestBudget({ total:3, perSource:3, ledgerPath:ledger });
+    const slug='qa-comica-17-de-diciembre-1930-hrs-palermo-teatro-bar';
+    const result=await verifySourceObservation({ source:'Comedy Pass', source_url:`https://comedypass.online/tienda/${slug}/`, normalized_date:'2026-12-17', normalized_time:'19:30', date_status:'inferred', source_record_id:'1145377', evidence:{ fields:{ title:{ value:'QA CÓMICA 17 DE DICIEMBRE 19:30 HRS. PALERMO TEATRO BAR' } } } },{ now:new Date('2026-12-07T23:00:00Z'), listingCache:new Map() });
+    assert.notEqual(result.result,'verified');
+    assert.equal(connections,0);
+  } finally { https.request=previous; clearRequestBudget(); rmSync(dir,{recursive:true,force:true}); }
 });

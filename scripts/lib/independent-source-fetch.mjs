@@ -1,3 +1,4 @@
+import { appendFileSync, readFileSync } from 'node:fs';
 import https from 'node:https';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -34,23 +35,48 @@ export async function resolveOfficialIpv4(host, resolver=dnsLookup, timeoutMs=10
   return ipv4[0];
 }
 
-// Presupuesto EFECTIVO de peticiones (cada salto de redirección cuenta como una). Es estado del
-// proceso: lo fija el lote antes de verificar; sin configurar no limita (uso unitario/local).
+// Presupuesto EFECTIVO de peticiones (cada salto de redirección cuenta como una). Estado del proceso respaldado
+// por un LIBRO DE CUENTAS en disco (una línea «<ms>\t<fuente>» por petición, añadida de forma síncrona ANTES de
+// conectar): el consumo sobrevive a hijos terminados por tiempo o error y a reanudaciones del mismo lote, y nunca se
+// recupera. Si el libro no se puede leer o escribir, no se hace ninguna petición. Sin configurar no limita (uso local).
 export const REQUEST_BUDGET_HARD = Object.freeze({ total: 100, perSource: 40 });
 let requestBudget = null;
-export function setRequestBudget({ total, perSource, used = 0, bySource = {} } = {}) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export function readRequestLedger(ledgerPath) {
+  let text = '';
+  try { text = readFileSync(ledgerPath, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw new Error('Libro de peticiones ilegible'); }
+  const bySource = {}; const lastBySource = {}; let used = 0;
+  for (const line of text.split('\n')) {
+    if (!line) continue;
+    const [ts, source] = line.split('\t');
+    if (!/^\d{10,}$/.test(ts ?? '') || !source) throw new Error('Libro de peticiones corrupto');
+    used++; bySource[source] = (bySource[source] ?? 0) + 1; lastBySource[source] = Math.max(lastBySource[source] ?? 0, Number(ts));
+  }
+  return { used, bySource, lastBySource };
+}
+export function setRequestBudget({ total, perSource, ledgerPath, minIntervalMs = 0 } = {}) {
   if (!Number.isInteger(total) || total < 1 || total > REQUEST_BUDGET_HARD.total || !Number.isInteger(perSource) || perSource < 1 || perSource > REQUEST_BUDGET_HARD.perSource) throw new Error('Presupuesto de peticiones fuera de rango');
-  if (!Number.isInteger(used) || used < 0 || !bySource || typeof bySource !== 'object' || Object.values(bySource).some((n) => !Number.isInteger(n) || n < 0)) throw new Error('Consumo previo de peticiones inválido');
-  requestBudget = { total, perSource, used, bySource: { ...bySource }, exhausted: null };
+  if (typeof ledgerPath !== 'string' || !ledgerPath) throw new Error('Libro de peticiones requerido');
+  if (!Number.isInteger(minIntervalMs) || minIntervalMs < 0 || minIntervalMs > 60_000) throw new Error('Intervalo mínimo fuera de rango');
+  appendFileSync(ledgerPath, '', { mode: 0o600 }); readRequestLedger(ledgerPath);
+  requestBudget = { total, perSource, ledgerPath, minIntervalMs, exhausted: null };
 }
 export function clearRequestBudget() { requestBudget = null; }
-export function requestBudgetUsage() { return requestBudget ? { total: requestBudget.total, perSource: requestBudget.perSource, used: requestBudget.used, bySource: { ...requestBudget.bySource }, exhausted: requestBudget.exhausted } : null; }
-function spendRequest(key) {
+export function requestBudgetUsage() {
+  if (!requestBudget) return null;
+  const { used, bySource } = readRequestLedger(requestBudget.ledgerPath);
+  return { total: requestBudget.total, perSource: requestBudget.perSource, used, bySource, exhausted: requestBudget.exhausted };
+}
+async function spendRequest(key) {
   if (!requestBudget) return;
-  const k = key ?? 'unknown';
-  if (requestBudget.used >= requestBudget.total) { requestBudget.exhausted ??= 'total'; throw new Error('Presupuesto de peticiones agotado'); }
-  if ((requestBudget.bySource[k] ?? 0) >= requestBudget.perSource) { requestBudget.exhausted ??= `fuente:${k}`; throw new Error('Presupuesto de peticiones agotado'); }
-  requestBudget.used++; requestBudget.bySource[k] = (requestBudget.bySource[k] ?? 0) + 1;
+  const k = String(key ?? 'unknown').replace(/[\t\n]/g, ' ');
+  const { used, bySource, lastBySource } = readRequestLedger(requestBudget.ledgerPath);
+  if (used >= requestBudget.total) { requestBudget.exhausted ??= 'total'; throw new Error('Presupuesto de peticiones agotado'); }
+  if ((bySource[k] ?? 0) >= requestBudget.perSource) { requestBudget.exhausted ??= `fuente:${k}`; throw new Error('Presupuesto de peticiones agotado'); }
+  // Ritmo: nunca dos peticiones a la misma fuente con menos del intervalo aprobado (también entre procesos hijos).
+  const wait = (lastBySource[k] ?? 0) + requestBudget.minIntervalMs - Date.now();
+  if (wait > 0) await sleep(wait);
+  appendFileSync(requestBudget.ledgerPath, `${Date.now()}\t${k}\n`, { mode: 0o600 });
 }
 
 async function fetchValidatedSource(input, validate, options={}) {
@@ -58,7 +84,7 @@ async function fetchValidatedSource(input, validate, options={}) {
   if (!Number.isInteger(maxBytes) || maxBytes<1 || maxBytes>2_000_000 || !Number.isInteger(timeoutMs) || timeoutMs<1 || timeoutMs>15000 || !Number.isInteger(maxRedirects) || maxRedirects<0 || maxRedirects>2) throw new Error('Límites inválidos');
   let url=validate(input);
   for (let redirects=0; redirects<=maxRedirects; redirects++) {
-    spendRequest(options.budgetKey);
+    await spendRequest(options.budgetKey);
     const address=await resolveOfficialIpv4(url.hostname,options.resolver,timeoutMs);
     const response=await new Promise((resolve,reject)=>{
       let done=false, size=0; const chunks=[];

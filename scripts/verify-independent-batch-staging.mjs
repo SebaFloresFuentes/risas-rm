@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
 import { c2SyntheticMode } from './lib/c2-synthetic.mjs';
 import { readScope } from './lib/verify-source-run-guard.mjs';
-import { REQUEST_BUDGET_HARD } from './lib/independent-source-fetch.mjs';
+import { REQUEST_BUDGET_HARD, readRequestLedger } from './lib/independent-source-fetch.mjs';
 import { UUID, batchMetrics, batchOptions, buildPairs, reconcilePending, runBatch, selectBatch } from './lib/independent-batch.mjs';
 
 const project = 'stckxqupsgcaifpwpshv', url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -40,6 +40,7 @@ const options = batchOptions(process.env);
 const reqNum = (name, fallback) => (process.env[name] === undefined || process.env[name] === '' ? fallback : Number(process.env[name]));
 const requestCaps = { total: reqNum('RADARRISAS_BATCH_MAX_REQUESTS', REQUEST_BUDGET_HARD.total), perSource: reqNum('RADARRISAS_BATCH_MAX_REQUESTS_PER_SOURCE', REQUEST_BUDGET_HARD.perSource) };
 if (!Number.isInteger(requestCaps.total) || requestCaps.total < 1 || requestCaps.total > REQUEST_BUDGET_HARD.total || !Number.isInteger(requestCaps.perSource) || requestCaps.perSource < 1 || requestCaps.perSource > REQUEST_BUDGET_HARD.perSource) throw new Error('Presupuesto de peticiones fuera de rango');
+const requestLedger = fileURLToPath(new URL(`independent-batch/${runId}/requests.ledger`, new URL('../data/', import.meta.url)));
 let requestUsage = { used: 0, bySource: {}, exhausted: null };
 
 const data = new URL('../data/', import.meta.url);
@@ -97,16 +98,20 @@ try {
   const verify = ({ observationId, verificationRunId }) => {
     const child = spawnSync(process.execPath, [new URL('./verify-independent-source-staging.mjs', import.meta.url).pathname, observationId], {
       encoding: 'utf8', timeout: 60000, maxBuffer: 256000,
-      env: { ...process.env, RADARRISAS_VERIFIER_WRITE_ENABLED: writeEnabled ? 'true' : 'false', RADARRISAS_VERIFIER_ATTEST_TICKET_LINK: 'false', RADARRISAS_VERIFIER_ATTEST_YEAR: 'false', RADARRISAS_VERIFICATION_RUN_ID: verificationRunId, RADARRISAS_REQ_CAPS: JSON.stringify(requestCaps), RADARRISAS_REQ_USED: JSON.stringify(requestUsage) },
+      env: { ...process.env, RADARRISAS_VERIFIER_WRITE_ENABLED: writeEnabled ? 'true' : 'false', RADARRISAS_VERIFIER_ATTEST_TICKET_LINK: 'false', RADARRISAS_VERIFIER_ATTEST_YEAR: 'false', RADARRISAS_VERIFICATION_RUN_ID: verificationRunId, RADARRISAS_REQ_CAPS: JSON.stringify({ ...requestCaps, minIntervalMs: options.sourceIntervalMs }), RADARRISAS_REQ_LEDGER: requestLedger },
     });
+    // El consumo se lee SIEMPRE del libro (aunque el hijo termine por tiempo o error): nunca se recupera presupuesto.
+    const ledger = readRequestLedger(requestLedger);
+    requestUsage = { used: ledger.used, bySource: ledger.bySource, exhausted: requestUsage.exhausted };
     if (child.status !== 0) throw new Error('Error de verificación');
     const parsed = JSON.parse(child.stdout);
-    if (parsed.requests && Number.isInteger(parsed.requests.used)) requestUsage = { used: parsed.requests.used, bySource: parsed.requests.bySource ?? {}, exhausted: requestUsage.exhausted ?? parsed.requests.exhausted ?? null };
+    if (parsed.requests?.exhausted) requestUsage.exhausted = requestUsage.exhausted ?? parsed.requests.exhausted;
     return parsed;
   };
   const outcomes = await runBatch({ selected: selection.selected, state, writeEnabled, verifierVersion, verify, save, options,
     claim: (pair) => rpc('radarrisas_claim_verification_v1', { p_pipeline_run_id: runId, p_candidate_id: pair.candidateId, p_observation_id: pair.observationId }),
     writeEvidence: (evidence) => atomic(new URL(`${evidence.observationId}.json`, outDir), evidence) });
+  { const ledger = readRequestLedger(requestLedger); requestUsage = { used: ledger.used, bySource: ledger.bySource, exhausted: requestUsage.exhausted }; }
   const summary = { ...batchMetrics({ runId, considered: selection.considered, selection, outcomes, writeEnabled, verifierVersion, startedAt, finishedAt: new Date().toISOString() }),
     reconciled: reconciled.length, options, requests: { caps: requestCaps, ...requestUsage }, scope: verifyOnly ? { verifyOnly: true, allowedSources } : { verifyOnly: false } };
   await atomic(new URL('summary.json', outDir), summary);

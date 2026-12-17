@@ -33,8 +33,8 @@ const versionHash=createHash('sha256');
 for (const file of ['./verify-independent-source-staging.mjs','./lib/independent-source-verifier.mjs','./lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs','./lib/c2-synthetic.mjs','./lib/club-san-miguel.mjs','./lib/palermo.mjs','./lib/event-normalization.mjs','./lib/evidence-assessment.mjs','../data/rm-communes.json','../package-lock.json']) versionHash.update(await readFile(new URL(file,import.meta.url)));
 // Presupuesto efectivo de peticiones del lote (lo fija el padre; cada redirección cuenta). Sin él no se limita (uso manual).
 if (process.env.RADARRISAS_REQ_CAPS) {
-  const caps=JSON.parse(process.env.RADARRISAS_REQ_CAPS), prior=JSON.parse(process.env.RADARRISAS_REQ_USED ?? '{}');
-  setRequestBudget({ total:caps.total, perSource:caps.perSource, used:prior.used ?? 0, bySource:prior.bySource ?? {} });
+  const caps=JSON.parse(process.env.RADARRISAS_REQ_CAPS);
+  setRequestBudget({ total:caps.total, perSource:caps.perSource, minIntervalMs:caps.minIntervalMs ?? 0, ledgerPath:process.env.RADARRISAS_REQ_LEDGER });
 }
 const response=await verifySourceObservation(observation);
 const verificationRunId=process.env.RADARRISAS_VERIFICATION_RUN_ID ?? randomUUID();
