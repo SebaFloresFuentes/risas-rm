@@ -306,7 +306,7 @@ export async function loadComedyPassApi(observation, options={}) {
       if (children.length>0 && children.length<=10 && children.every(c=>/^[1-9]\d{0,11}$/.test(c) && c!==id) && new Set(children).size===children.length) products.push(...await read(children));
     }
     return {products};
-  } catch { return {error:'store_api_unavailable'}; }
+  } catch (error) { return error?.blocking===true ? {error:'store_api_duplicate_product',blocking:true} : {error:'store_api_unavailable'}; }
 }
 
 export async function verifySourceObservation(observation, options={}) {

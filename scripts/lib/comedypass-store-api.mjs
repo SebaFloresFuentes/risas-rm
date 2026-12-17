@@ -26,11 +26,17 @@ export function comedyPassApiUrl(ids) {
 export function parseComedyPassApi(body, requestedIds) {
   let data;
   try { data = JSON.parse(body); } catch { throw new Error('Respuesta de la API no es JSON'); }
-  if (!Array.isArray(data) || data.length > requestedIds.length) throw new Error('Respuesta de la API inválida');
+  if (!Array.isArray(data)) throw new Error('Respuesta de la API inválida');
   const wanted = new Set(requestedIds.map(String)), seen = new Set();
+  // A repeated requested product is an explicit ambiguity (which copy is true?),
+  // not a transient failure: it must block positive verification (blocking=true).
+  const counts = new Map();
+  for (const p of data) { const id = String(p?.id ?? ''); if (wanted.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1); }
+  if ([...counts.values()].some(n => n > 1)) throw Object.assign(new Error('Producto repetido en la respuesta de la API'), { blocking: true });
+  if (data.length > requestedIds.length) throw new Error('Respuesta de la API inválida');
   for (const p of data) {
     const id = String(p?.id ?? '');
-    if (!p || typeof p !== 'object' || !ID.test(id) || !wanted.has(id) || seen.has(id) || typeof p.slug !== 'string' || typeof p.permalink !== 'string' || typeof p.name !== 'string' || typeof p.type !== 'string') throw new Error('Producto de la API inválido');
+    if (!p || typeof p !== 'object' || !ID.test(id) || !wanted.has(id) || typeof p.slug !== 'string' || typeof p.permalink !== 'string' || typeof p.name !== 'string' || typeof p.type !== 'string') throw new Error('Producto de la API inválido');
     seen.add(id);
   }
   return data;
@@ -47,6 +53,9 @@ const monthDay = value => [...text(value).toLowerCase().matchAll(/\b(\d{1,2})\s+
 // evidence either way).
 export function evaluateComedyPassApi(observation, productHtml, api) {
   const out = (status, conflicts = [], extra = {}) => ({ status, conflicts, method: 'store_api', independence: 'same_provider', ...extra });
+  // blocking = explicit ambiguity in the response (repeated product): never a
+  // recoverable technical gap, so the city listing cannot rescue it.
+  if (api?.blocking === true) return out('ambiguous', [api.error ?? 'store_api_ambiguous_response']);
   if (!api || api.error) return out('unavailable', [api?.error ?? 'store_api_unavailable']);
   const id = String(observation.source_record_id ?? '');
   if (!ID.test(id)) return out('unavailable', ['source_identifier_not_confirmed']);
@@ -61,7 +70,9 @@ export function evaluateComedyPassApi(observation, productHtml, api) {
   const slug = canonical ? canonical.replace(/\/+$/, '').split('/').pop() : null;
   if (!canonical || !slug || product.slug !== slug || normalizeEventUrl(product.permalink) !== canonical) return out('contradiction', ['source_identity_conflict']);
   if (!title || normalizeText(text(product.name)) !== normalizeText(title)) return out('contradiction', ['store_api_title_conflict']);
-  if (product.is_password_protected === true) return out('unavailable', ['product_not_public']);
+  // Password-protected = explicitly not public: a blocking state (not a technical
+  // gap, and NOT evidence of sold_out).
+  if (product.is_password_protected === true) return out('ambiguous', ['product_not_public']);
   const open = p => p.type === 'simple' && p.is_in_stock === true && p.is_purchasable === true && p.is_on_backorder !== true;
   if (product.type === 'simple') return open(product) ? out('open', [], { productId: id, variants: 0 }) : out('closed', ['product_not_on_sale']);
   if (product.type !== 'grouped') return out('ambiguous', ['unsupported_product_type']);
@@ -73,6 +84,7 @@ export function evaluateComedyPassApi(observation, productHtml, api) {
   const children = childIds.map(cid => products.filter(p => String(p.id) === cid));
   if (children.some(c => c.length !== 1 || c[0].type !== 'simple')) return out('ambiguous', ['variants_incomplete']);
   const options = children.map(c => c[0]);
+  if (options.some(c => c.is_password_protected === true)) return out('ambiguous', ['product_not_public']);
   // The function (day/month AND time) is the parent's own title; an option may
   // not name another date or another time.
   const [parentDay] = monthDay(title), [parentTime] = timesOf(title);

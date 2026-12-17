@@ -75,8 +75,60 @@ test('API: agotado, reserva o no público no confirman la vigencia aunque esté 
     const r = run({ l, a: api(item(over)) });
     assert.deepEqual([r.result, r.conflicts], ['unavailable', ['product_not_on_sale']]);
   }
-  assert.deepEqual(run({ a: api(item({ is_password_protected: true })) }).conflicts.slice(1), ['product_not_public']);
   assert.deepEqual(run({ l: listing(), a: api(item({ type: 'variable' })) }).conflicts, ['unsupported_product_type']);
+});
+test('Producto protegido por contraseña: bloqueo explícito, no es hueco técnico, no es sold_out y la cartelera no lo rescata', async () => {
+  const l = listing();
+  // simple, con y sin cartelera
+  for (const listingHtml of [l, null]) {
+    const r = run({ l: listingHtml, a: api(item({ is_password_protected: true })) });
+    assert.deepEqual([r.result, r.conflicts], ['unavailable', ['product_not_public']]);
+  }
+  assert.equal(evaluateComedyPassApi(obs(), product(), api(item({ is_password_protected: true }))).status, 'ambiguous');
+  // protegido Y agotado: sigue siendo bloqueo por no público (el stock no lo reinterpreta)
+  assert.deepEqual(run({ l, a: api(item({ is_password_protected: true, is_in_stock: false })) }).conflicts, ['product_not_public']);
+  // opción de un agrupado protegida
+  const r = run({ l, a: grouped([child(11, { is_password_protected: true }), child(12)]) });
+  assert.deepEqual([r.result, r.conflicts], ['unavailable', ['product_not_public']]);
+  // nunca se interpreta como agotado
+  for (const a of [api(item({ is_password_protected: true })), grouped([child(11, { is_password_protected: true })])]) assert.ok(!run({ l, a }).conflicts.includes('product_not_on_sale'));
+  // flujo completo: API primero, cartelera NO consultada (no hay ruta de rescate)
+  const parent = item({ is_password_protected: true });
+  const seen = [];
+  const f = fake(t => t === url ? { type: 'text/html', body: product() } : t === COMEDYPASS_CITY_LISTING ? { type: 'text/html', body: listing() } : { body: JSON.stringify([parent]) }, seen);
+  const out = await verifySourceObservation(obs(), { fetchOfficial: f, now });
+  assert.deepEqual([out.result, out.conflicts], ['unavailable', ['product_not_public']]);
+  assert.ok(!seen.some(s => s.target === COMEDYPASS_CITY_LISTING));
+  assert.notEqual(out.result, 'verified');
+});
+test('Producto repetido en la respuesta de la API: bloqueo explícito distinto del fallo técnico; la cartelera no lo rescata', async () => {
+  const dup = [item(), item()];
+  assert.throws(() => parseComedyPassApi(JSON.stringify(dup), [ID]), e => e.blocking === true);
+  // un ID no pedido o un JSON roto siguen siendo fallos técnicos recuperables (sin blocking)
+  for (const body of [JSON.stringify([item({ id: 5 })]), 'no json', '{}']) assert.throws(() => parseComedyPassApi(body, [ID]), e => e.blocking !== true);
+  assert.equal(evaluateComedyPassApi(obs(), product(), { error: 'store_api_duplicate_product', blocking: true }).status, 'ambiguous');
+  assert.equal(evaluateComedyPassApi(obs(), product(), { error: 'store_api_unavailable' }).status, 'unavailable');
+  const route = (parentBody, childrenBody) => t => t === url ? { type: 'text/html', body: product() } : t === COMEDYPASS_CITY_LISTING ? { type: 'text/html', body: listing() } : t.includes(`include=${ID}&`) ? { body: parentBody } : { body: childrenBody };
+  const grp = item({ type: 'grouped', is_purchasable: false, grouped_products: [11, 12] });
+  const cases = [
+    ['padre repetido', JSON.stringify([item(), item()]), '[]', 1],
+    ['opción repetida (respuesta de opciones)', JSON.stringify([grp]), JSON.stringify([child(11), child(11)]), 2],
+    ['opción repetida y otra distinta', JSON.stringify([grp]), JSON.stringify([child(11), child(12), child(12)]), 2],
+  ];
+  for (const [name, p, c, calls] of cases) {
+    const seen = [];
+    const loaded = await loadComedyPassApi(obs(), { fetchOfficial: fake(route(p, c), seen) });
+    assert.deepEqual(loaded, { error: 'store_api_duplicate_product', blocking: true }, name);
+    assert.equal(seen.length, calls, name);
+    const seen2 = [];
+    const out = await verifySourceObservation(obs(), { fetchOfficial: fake(route(p, c), seen2), now });
+    assert.deepEqual([out.result, out.conflicts], ['unavailable', ['store_api_duplicate_product']], name);
+    assert.ok(!seen2.some(s => s.target === COMEDYPASS_CITY_LISTING), name + ': sin ruta de rescate por cartelera');
+    assert.ok(seen2.length <= 3);
+  }
+  // Un fallo técnico equivalente sí lo resuelve la cartelera (se conserva el comportamiento)
+  const out = await verifySourceObservation(obs(), { fetchOfficial: fake(t => t === url ? { type: 'text/html', body: product() } : t === COMEDYPASS_CITY_LISTING ? { type: 'text/html', body: listing() } : new Error('HTTP 503'), []), now });
+  assert.equal(out.result, 'verified');
 });
 test('API agrupada: la función (fecha y hora) la fija el padre; opciones ambiguas o de otra función no se aceptan ni con la cartelera', () => {
   const l = listing();
