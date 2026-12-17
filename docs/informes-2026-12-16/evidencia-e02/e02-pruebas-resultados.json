@@ -1,0 +1,236 @@
+{
+ "total": 46,
+ "failed": 0,
+ "results": [
+  {
+   "label": "preparación: 7 vínculos D5, 6 pendientes y 1 decidida (C6) antes de instalar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "migración aplicada (6 sincronizadas; C6 estaba decidida)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "1. revocación sin evidencias: permitida (revoked) y la identidad se retira",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "1. tras retirarla, la ingesta v2 queda retenida (revoked_link) — protección D5 intacta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "1. y una observación nueva de esa identidad queda unmatched",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "2. revocación con observaciones asociadas: BLOQUEADA, SQLSTATE 55006, motivo evidence_dependent, 0 verificaciones",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "2. el bloqueo no cambia ni una fila (candidatas, vínculos, registro, evidencias, verificaciones)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "2. el mensaje es explícito, trazable y con orientación (detail JSON con link, candidata, motivo; hint)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "3. revocación con evidencias y verificaciones: BLOQUEADA (evidence_dependent) e informa verifications=1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "3. no se borra ni se altera ninguna verificación, evidencia ni historial",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "4. candidata sincronizada y luego decidida: revocación BLOQUEADA (candidate_decided); no se toca la decidida",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "4. candidata decidida ANTES de instalar (sin sincronización): revocación permitida, columnas siguen nulas, candidata y eventos intactos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "5a. asociación primero: la asociación se confirma y la revocación concurrente se BLOQUEA (evidence_dependent), esperando a la primera",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "5a. resultado consistente: identidad vigente, vínculo activo, evidencia asociada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "5b. revocación primero: se confirma y la asociación concurrente se RECHAZA (ASOCIACION_BLOQUEADA), sin evidencia huérfana",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "5b. resultado consistente: 0 evidencias en C7, identidad retirada, vínculo revocado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "5c. guardián de asociación: bloquea same_source_record sobre candidata sin identidad y NO afecta a otras relaciones (possible_match)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «UPDATE directo como authenticated»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «UPDATE directo como automation»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «UPDATE directo como verifier»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «UPDATE directo como propietario (superusuario)»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «DELETE como propietario»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «RPC de revocación por no administrador»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «RPC de revocación anónima»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «función de retiro llamada por authenticated»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «función de retiro llamada por service_role»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «función de retiro llamada por el propietario»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. camino alternativo «reversión (rollback) directa por authenticated»: rechazado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. ningún camino alternativo cambió ninguna fila",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. el propietario recibe el mismo motivo explícito (disparador, no solo permisos)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "6. ninguna vía de modificación de vínculos queda sin cubrir: único UPDATE posible es revoked_at (inmutabilidad) y pasa por el disparador BEFORE; sin DELETE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "7. repetir una revocación ya hecha devuelve already_revoked y no cambia nada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "7. repetir una revocación bloqueada devuelve exactamente el mismo bloqueo, sin efectos acumulados",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "7. vínculo inexistente: not_found sin efectos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "8. un bloqueo dentro de una transacción aborta toda la transacción: no queda nada a medias",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9a. un vínculo nuevo creado DESPUÉS de instalar se sincroniza (disparador de inserción intacto)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "8. «revocación válida + revocación bloqueada» en la misma transacción: se revierte también la válida (C8 conserva identidad y vínculo activo)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "8. tras el fallo la misma revocación válida funciona por separado (sin estado residual)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9b. la migración 20261213013840 (REVOKE del setter de configuración) se aplica sin conflicto con la protección",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9b. y el setter sigue sin EXECUTE para authenticated/anon",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9c. funciones nuevas/modificadas: sin EXECUTE para anon, authenticated, service_role, automation, verifier; SECURITY DEFINER y search_path vacío",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9d. postcheck E1 actualizado: 0 revocadas con identidad conservada, 0 vínculos revocados con sincronización activa, guardias BEFORE presentes (1|1)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9d. preflight E1 actualizado: la huella de esquema ignora exactamente los objetos nuevos (la función y el disparador de asociación)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "9e. reversión: elimina los 3 disparadores (inserción, revocación, asociación), conserva las 3 candidatas con evidencias y la decidida y no borra evidencias",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "10. en toda la batería: 0 eventos, 0 decisiones automáticas y 0 aprobadas nuevas (solo rechazos editoriales de la prueba)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "10. motor MANUAL, deshabilitado, sin fuentes autorizadas",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

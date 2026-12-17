@@ -1,0 +1,71 @@
+{
+ "total": 13,
+ "failed": 0,
+ "results": [
+  {
+   "label": "preparación: 2 vínculos D5 sin columnas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "migración aplicada (2 sincronizadas)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "E1.0 línea base: identidad source_record con evidencia asociada y verificada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "E0.2 revocar con evidencias y verificaciones: BLOQUEADO con motivo explícito (evidence_dependent)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "E0.2 tras el bloqueo: vínculo activo, columnas y registro intactos (ninguna identidad revocada opera como vigente)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "el vínculo sigue vigente y coherente: classify source_record y v2 existing_candidate (no es una identidad revocada)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "vía alternativa (rechazar la candidata): una observación nueva de esa identidad ya no se asocia",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "publicación: bloqueada por el motor deshabilitado (`disabled`) aunque la identidad revocada siga vigente (la identidad no es el obstáculo)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "sin eventos ni aprobadas nuevas (solo hubo un rechazo editorial por la vía alternativa)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "revocado sin evidencias: identidad retirada (columnas nulas) y registro cerrado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "revocado sin evidencias: la ingesta v2 queda retenida (revoked_link)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "revocado sin evidencias: una observación nueva queda unmatched (no se asocia)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "label": "consulta de vigilancia (identidades revocadas pero conservadas) = 0 tras E0.2",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
