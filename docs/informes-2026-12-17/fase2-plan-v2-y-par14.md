@@ -13,6 +13,9 @@ Revisado el código de `origin/codex/fase2-p0` (`e319d9b`): los topes del lote (
 - Pruebas: 481/481 (1 nueva: cada redirección cuenta, tope total, tope por fuente, consumo previo, máximos duros, sin conexión al agotarse), lint, `tsc` 0 y `workflow-separation` 28/28.
 - Límite de este control: es consumo contado por el proceso del verificador; no cubre las lecturas de `discover` ni garantiza el comportamiento real de GitHub hasta verlo ejecutar [I]. Con Comedy Pass: máximo duro **40 GET efectivos** y **100 en el lote**, con redirecciones; real observado por par: 3 (simple) y 4 (agrupado).
 
+### 2b. Revisión previa al push: defectos encontrados en `cacb461` y corregidos en `8c11469` y posteriores
+La revisión exigida antes del push halló dos fallos del primer diseño (contador en memoria, consumo devuelto por el hijo en su salida): (1) un hijo terminado por tiempo o error **perdía su consumo** (el padre no lo recibía) y el presupuesto se «recuperaba»; (2) las peticiones dentro de un mismo par (ficha, redirección, API) iban seguidas, sin el intervalo aprobado. **Diseño final:** libro de cuentas en disco (`independent-batch/<run>/requests.ledger`, 0600), una línea por petición añadida de forma síncrona **antes** de conectar; padre e hijos lo leen en cada petición; el consumo sobrevive a hijos caídos y a reanudaciones del mismo lote y nunca se recupera; ilegible o corrupto ⇒ no hay petición (cierre seguro); intervalo mínimo entre peticiones a la misma fuente = `sourceIntervalMs` (3 s por defecto) **también dentro de un par y entre hijos**; tiempo máximo por par acotado por el tiempo límite del hijo (60 s). Pruebas: 482/482 (libro compartido, redirecciones, ritmo, agotamiento sin conexiones, tope por fuente, libro corrupto, y que el verificador no produce `verified` con el presupuesto agotado).
+
 ## 3. Plan v2 (cambios)
 | Punto | v2 |
 |---|---|

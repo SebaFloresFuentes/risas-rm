@@ -73,7 +73,7 @@ test('transporte HTTPS rechaza exceso, MIME incorrecto y espera agotada con DNS 
 });
 
 test('presupuesto efectivo de peticiones: libro compartido, redirecciones, ritmo, agotamiento y sin recuperación',async()=>{
-  const { mkdtempSync, appendFileSync, readFileSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, appendFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { setRequestBudget, clearRequestBudget, requestBudgetUsage, readRequestLedger, REQUEST_BUDGET_HARD } = await import('../lib/independent-source-fetch.mjs');
