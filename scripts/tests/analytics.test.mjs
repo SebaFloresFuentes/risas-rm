@@ -94,3 +94,9 @@ test("page_view y view_show se deduplican por ruta y por ficha", () => {
   assert.match(consent, /if \(id === lastShowView\) return;/);
   assert.match(consent, /send_page_view: false/);
 });
+
+test("el ID de prueba nunca apunta a Google; un ID real sí", async () => {
+  const { gtagScriptSrc, GA_TEST_MEASUREMENT_ID } = await import("../../lib/analytics.mjs");
+  assert.equal(gtagScriptSrc(GA_TEST_MEASUREMENT_ID), "/__ga-test-sin-red.js");
+  assert.equal(gtagScriptSrc("G-ABC123XYZ"), "https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ");
+});

@@ -4,7 +4,7 @@ import Script from "next/script";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
-import { isTrackedPath, pageViewParams } from "@/lib/analytics.mjs";
+import { gtagScriptSrc, isTrackedPath, pageViewParams } from "@/lib/analytics.mjs";
 import {
   GA_MEASUREMENT_ID,
   readConsent,
@@ -66,7 +66,7 @@ export default function Analytics() {
       {granted && (
         <Script
           id="ga4"
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          src={gtagScriptSrc(GA_MEASUREMENT_ID)}
           strategy="afterInteractive"
         />
       )}
