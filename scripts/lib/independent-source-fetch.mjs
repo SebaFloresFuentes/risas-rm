@@ -3,13 +3,18 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 
 const HOSTS = Object.freeze({ Ticketplus:'ticketplus.cl', PuntoTicket:'puntoticket.com', 'Comedy Pass':'comedypass.online', 'Club San Miguel':'elclubsanmiguel.com', Ticketealo:'ticketealo.cl', 'Palermo Teatro Bar':'palermoteatrobar.cl' });
+export const COMEDYPASS_STORE_API_PATH='/wp-json/wc/store/v1/products';
 export function allowedSourceUrl(source, input) {
   let url;
   try { url = new URL(input); } catch { throw new Error('URL inválida'); }
   const host = url.hostname.toLowerCase().replace(/^www\./,'');
   const clubApi = source==='Club San Miguel' && host==='linktree-premium-production.up.railway.app' && url.pathname==='/api/shows' && !url.search;
   const palermoPage = source==='Palermo Teatro Bar' && host==='palermoteatrobar.cl' && url.pathname==='/' && /^\?page=([1-9]|[1-9][0-9]|100)$/.test(url.search);
-  if (!HOSTS[source] || url.protocol!=='https:' || url.username || url.password || url.port || (host!==HOSTS[source] && !clubApi) || url.hash || (url.search && !palermoPage)) throw new Error('Destino no autorizado');
+  // Comedy Pass Store API: one exact public path, query limited to numeric
+  // product IDs (max 20) and a matching per_page; nothing else under /wp-json.
+  const comedyApi = source==='Comedy Pass' && host==='comedypass.online' && url.pathname===COMEDYPASS_STORE_API_PATH && /^\?include=\d{1,12}(,\d{1,12}){0,19}&per_page=([1-9]|1\d|20)$/.test(url.search);
+  if (source==='Comedy Pass' && /^\/(wp-json|wp-admin|wp-login|xmlrpc)/i.test(url.pathname) && !comedyApi) throw new Error('Destino no permitido');
+  if (!HOSTS[source] || url.protocol!=='https:' || url.username || url.password || url.port || (host!==HOSTS[source] && !clubApi) || url.hash || (url.search && !palermoPage && !comedyApi)) throw new Error('Destino no autorizado');
   return url;
 }
 

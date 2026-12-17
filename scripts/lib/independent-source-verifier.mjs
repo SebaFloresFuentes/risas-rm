@@ -3,6 +3,7 @@ import { parsePalermoPage, normalizePalermoEvent } from './palermo.mjs';
 import { normalizeEventUrl, normalizeText, normalizeTime, chileDateTime } from './event-normalization.mjs';
 import * as cheerio from 'cheerio';
 import { allowedSourceUrl, fetchOfficialSource, fetchStagingSyntheticSource } from './independent-source-fetch.mjs';
+import { comedyPassApiUrl, parseComedyPassApi, evaluateComedyPassApi, COMEDYPASS_API_MAX_BYTES } from './comedypass-store-api.mjs';
 import { C2_FIXTURE, c2SyntheticMode, isExactC2PersistedObservation } from './c2-synthetic.mjs';
 import { resolveVenue } from './evidence-assessment.mjs';
 import { hypothesizeDate } from './date-hypothesis.mjs';
@@ -56,7 +57,7 @@ export function inspectComedyPassPartialDate(observation, html) {
 // price or availability. Any gap stays `unavailable` with a specific reason.
 export const COMEDYPASS_CITY_LISTING='https://comedypass.online/santiago/';
 const COMEDY_CONTEXT=/stand.?up|comedia|comedy|humor|humorista|comediante/i;
-export function verifyComedyPassListedPerformance(observation, productHtml, listingHtml, now=new Date()) {
+export function verifyComedyPassListedPerformance(observation, productHtml, listingHtml, now=new Date(), api=undefined) {
   const partial=inspectComedyPassPartialDate(observation, productHtml);
   if (partial.result!=='unavailable' || JSON.stringify(partial.conflicts)!=='["upcoming_performance_not_independently_established"]') return partial;
   const $=cheerio.load(productHtml);
@@ -93,13 +94,31 @@ export function verifyComedyPassListedPerformance(observation, productHtml, list
   if (catalogue.conflicts.length) return fail(['geography_conflict'],'mismatch');
   const commune=catalogue.inherited?.commune ?? explicit[0] ?? null;
   if (!commune) return fail(['geography_unconfirmed']);
-  // Active city listing: exactly this product, same title.
-  const $l=cheerio.load(listingHtml);
-  if (normalizeText($l('h1').first().text())!=='santiago') return fail(['active_listing_unavailable']);
-  const entries=$l('a.woocommerce-loop-product__link').toArray().map(a=>({href:normalizeEventUrl($l(a).attr('href')),title:$l(a).text().trim()}));
-  if (!entries.length) return fail(['active_listing_unavailable']);
-  const listed=entries.filter(x=>x.href===canonical);
-  if (listed.length!==1 || normalizeText(listed[0].title)!==normalizeText(title)) return fail(['not_in_active_city_listing']);
+  // Vigencia: the active city listing (as before) OR, when a Store API read is
+  // supplied, the same-provider API. The API can resolve a technical gap but
+  // never overrides an explicit identity/content/sale contradiction, and an
+  // absence from a paginated listing is not a contradiction.
+  let listingState='unavailable';
+  if (typeof listingHtml==='string') {
+    const $l=cheerio.load(listingHtml);
+    const entries=$l('a.woocommerce-loop-product__link').toArray().map(a=>({href:normalizeEventUrl($l(a).attr('href')),title:$l(a).text().trim()}));
+    if (normalizeText($l('h1').first().text())==='santiago' && entries.length) {
+      const listed=entries.filter(x=>x.href===canonical);
+      listingState=(listed.length===1 && normalizeText(listed[0].title)===normalizeText(title)) ? 'listed' : 'not_listed';
+    }
+  }
+  const listingConflict=listingState==='not_listed'?'not_in_active_city_listing':'active_listing_unavailable';
+  let vigency='city_listing';
+  if (api===undefined) {
+    if (listingState!=='listed') return fail([listingConflict]);
+  } else {
+    const apiState=evaluateComedyPassApi(observation, productHtml, api);
+    if (apiState.status==='contradiction') return fail(apiState.conflicts,'mismatch');
+    if (apiState.status==='closed' || apiState.status==='ambiguous') return fail(apiState.conflicts);
+    if (listingState==='listed') vigency='city_listing';
+    else if (apiState.status==='open') vigency='store_api';
+    else return fail([listingConflict,...apiState.conflicts]);
+  }
   // Historical page guard: a product published before the previous occurrence
   // of this day/month cannot be this performance.
   let published=null;
@@ -114,8 +133,8 @@ export function verifyComedyPassListedPerformance(observation, productHtml, list
   // descargada ahora (producto principal, simple y único).
   if(observation.source_record_id && wooCommercePrimaryProductId(productHtml)!==observation.source_record_id)return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
   return {result:'verified',attributes:{title,event_date:next.date,event_time:time,venue,category:'comedia',commune,region:'rm',source_record_id:observation.source_record_id ?? productId,
-    evidence_excerpt:`active_upcoming_calendar: ficha en ${COMEDYPASS_CITY_LISTING}; día/mes ${day}/${month} sin año; año por próxima ocurrencia${published?`; publicada ${published.slice(0,10)}`:''}${catalogue.inherited?'; geografía: catálogo de recintos':'; geografía: comuna explícita en la dirección'}`},
-    ticketUrl:canonical,conflicts:[]};
+    evidence_excerpt:`${vigency==='store_api'?`active_upcoming_store_api: producto ${observation.source_record_id} publicado y con venta abierta en la API pública del mismo proveedor (same_provider; no es segunda fuente ni prueba de ubicación o disponibilidad)`:`active_upcoming_calendar: ficha en ${COMEDYPASS_CITY_LISTING}`}; día/mes ${day}/${month} sin año; año por próxima ocurrencia${published?`; publicada ${published.slice(0,10)}`:''}${catalogue.inherited?'; geografía: catálogo de recintos':'; geografía: comuna explícita en la dirección'}`},
+    ticketUrl:canonical,conflicts:[],vigencyMethod:vigency,independence:vigency==='store_api'?'same_provider':undefined};
 }
 
 // The verifier reads independently; no observed candidate text is used as
@@ -268,6 +287,28 @@ async function verifyC2Synthetic(observation, options) {
   } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
 }
 
+
+// At most COMEDYPASS_API_MAX_REQUESTS reads: the product and, for a grouped
+// product, its own ticket options. Any failure is a technical gap (`error`).
+export async function loadComedyPassApi(observation, options={}) {
+  const id=String(observation.source_record_id ?? '');
+  if (!/^[1-9]\d{0,11}$/.test(id)) return {error:'source_identifier_not_confirmed'};
+  const read=async ids=>{
+    const response=await (options.fetchOfficial ?? fetchOfficialSource)('Comedy Pass',comedyPassApiUrl(ids),{...options,maxBytes:COMEDYPASS_API_MAX_BYTES,maxRedirects:0});
+    if (response.type!=='application/json') throw new Error('Tipo de respuesta no permitido');
+    return parseComedyPassApi(response.body,ids);
+  };
+  try {
+    const products=await read([id]);
+    const parent=products.find(p=>String(p.id)===id);
+    if (parent?.type==='grouped') {
+      const children=(Array.isArray(parent.grouped_products)?parent.grouped_products:[]).map(String);
+      if (children.length>0 && children.length<=10 && children.every(c=>/^[1-9]\d{0,11}$/.test(c) && c!==id) && new Set(children).size===children.length) products.push(...await read(children));
+    }
+    return {products};
+  } catch { return {error:'store_api_unavailable'}; }
+}
+
 export async function verifySourceObservation(observation, options={}) {
   if (observation?.source_url===C2_FIXTURE.sourceUrl) return verifyC2Synthetic(observation,options);
   allowedSourceUrl(observation.source,observation.source_url);
@@ -291,7 +332,7 @@ export async function verifySourceObservation(observation, options={}) {
       }
       return {result:'unavailable',attributes:{},conflicts:['performance_not_found_or_pagination_limit'],fetchedUrl:observation.source_url};
     }
-    const response=await fetchOfficialSource(observation.source,observation.source_url,options);
+    const response=await (options.fetchOfficial ?? fetchOfficialSource)(observation.source,observation.source_url,options);
     if(observation.source==='Ticketealo') {
       const cache=options.listingCache;
       let calendar=cache?.get(TICKETEALO_CALENDAR);
@@ -300,11 +341,19 @@ export async function verifySourceObservation(observation, options={}) {
     }
     const structured=compareStructuredDetail(observation,response.body);
     if(observation.source==='Comedy Pass' && structured.result==='unavailable' && observation.date_status==='inferred') {
-      // The city listing is fetched independently (once per batch when a cache is given).
-      const cache=options.listingCache;
-      let listing=cache?.get(COMEDYPASS_CITY_LISTING);
-      if(!listing){ listing=await fetchOfficialSource('Comedy Pass',COMEDYPASS_CITY_LISTING,options); cache?.set(COMEDYPASS_CITY_LISTING,listing); }
-      return {...verifyComedyPassListedPerformance(observation,response.body,listing.body,options.now ?? new Date()),fetchedUrl:response.fetchedUrl};
+      // Vigency: Store API first (same provider, closed endpoint list), the city
+      // listing only when the API does not establish it. Never fatal by itself.
+      const api=await loadComedyPassApi(observation,options);
+      let listingBody=null;
+      if (evaluateComedyPassApi(observation,response.body,api).status==='unavailable') {
+        const cache=options.listingCache;
+        try {
+          let listing=cache?.get(COMEDYPASS_CITY_LISTING);
+          if(!listing){ listing=await (options.fetchOfficial ?? fetchOfficialSource)('Comedy Pass',COMEDYPASS_CITY_LISTING,options); cache?.set(COMEDYPASS_CITY_LISTING,listing); }
+          listingBody=listing.body;
+        } catch { listingBody=null; }
+      }
+      return {...verifyComedyPassListedPerformance(observation,response.body,listingBody,options.now ?? new Date(),api),fetchedUrl:response.fetchedUrl};
     }
     return {...structured,fetchedUrl:response.fetchedUrl};
   } catch { return {result:'unavailable',attributes:{},conflicts:['source_unavailable_or_invalid'],fetchedUrl:observation.source_url}; }
