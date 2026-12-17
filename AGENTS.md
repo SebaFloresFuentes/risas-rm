@@ -66,6 +66,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Current manual-review exceptions: Paloma Salas (source URL date conflicts
   with page evidence) and Luis Slimming at Patio Bulnes (URL time conflicts
   with page evidence) must remain unapproved until independently verified.
+  - Resolved 2026-12-15 (owner decision, documentary only): Luis Slimming at
+    Patio Bulnes (22-12-2026, 21:00). The official Ticketplus page shows
+    21:00, matching RadarRisas; only the URL slug was stale. Original wording,
+    history and evidence are kept in `docs/excepciones-editoriales.md`.
+  - Resolved 2026-12-15 (owner decision, documentary only): Paloma Salas at
+    Ruta 78 (16-12-2026, 20:00). The official Ticketplus page matches
+    RadarRisas (Puente Alto, CLP 14.300); only the URL slug was stale. History
+    and evidence are kept in `docs/excepciones-editoriales.md`.
 - Pending hardening: update GitHub Action dependencies affected by the
   Node.js-20 runtime deprecation warning, assess leaked-password protection,
   and consolidate the two inherited overlapping candidate-update policies only
