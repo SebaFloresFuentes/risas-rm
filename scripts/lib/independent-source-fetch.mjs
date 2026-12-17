@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, closeSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import https from 'node:https';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -67,16 +67,37 @@ export function requestBudgetUsage() {
   const { used, bySource } = readRequestLedger(requestBudget.ledgerPath);
   return { total: requestBudget.total, perSource: requestBudget.perSource, used, bySource, exhausted: requestBudget.exhausted };
 }
+// Sección crítica «leer, comprobar y anotar» SIN esperas dentro: exclusión mutua entre procesos con un archivo de
+// cerrojo creado de forma exclusiva (`wx`). Si el cerrojo no se obtiene en ~2 s (o queda uno huérfano) no se hace la
+// petición (cierre seguro); nunca se roba un cerrojo ajeno. El lote ya es secuencial (un hijo a la vez bajo el
+// cerrojo del lote); esto garantiza además que dos consumidores no gasten el mismo saldo.
+async function withLedgerLock(ledgerPath, fn) {
+  const lockPath = `${ledgerPath}.lock`; let fd = null;
+  for (let attempt = 0; attempt < 40 && fd === null; attempt++) {
+    try { fd = openSync(lockPath, 'wx', 0o600); }
+    catch (error) { if (error.code !== 'EEXIST') throw new Error('Cerrojo del libro de peticiones no disponible'); await sleep(50); }
+  }
+  if (fd === null) throw new Error('Cerrojo del libro de peticiones ocupado');
+  try { return fn(); } finally { closeSync(fd); try { unlinkSync(lockPath); } catch { /* ya retirado */ } }
+}
 async function spendRequest(key) {
   if (!requestBudget) return;
   const k = String(key ?? 'unknown').replace(/[\t\n]/g, ' ');
-  const { used, bySource, lastBySource } = readRequestLedger(requestBudget.ledgerPath);
-  if (used >= requestBudget.total) { requestBudget.exhausted ??= 'total'; throw new Error('Presupuesto de peticiones agotado'); }
-  if ((bySource[k] ?? 0) >= requestBudget.perSource) { requestBudget.exhausted ??= `fuente:${k}`; throw new Error('Presupuesto de peticiones agotado'); }
-  // Ritmo: nunca dos peticiones a la misma fuente con menos del intervalo aprobado (también entre procesos hijos).
-  const wait = (lastBySource[k] ?? 0) + requestBudget.minIntervalMs - Date.now();
-  if (wait > 0) await sleep(wait);
-  appendFileSync(requestBudget.ledgerPath, `${Date.now()}\t${k}\n`, { mode: 0o600 });
+  for (;;) {
+    const wait = await withLedgerLock(requestBudget.ledgerPath, () => {
+      const { used, bySource, lastBySource } = readRequestLedger(requestBudget.ledgerPath);
+      if (used >= requestBudget.total) { requestBudget.exhausted ??= 'total'; throw new Error('Presupuesto de peticiones agotado'); }
+      if ((bySource[k] ?? 0) >= requestBudget.perSource) { requestBudget.exhausted ??= `fuente:${k}`; throw new Error('Presupuesto de peticiones agotado'); }
+      // Ritmo: nunca dos peticiones a la misma fuente con menos del intervalo aprobado (también entre procesos hijos).
+      const pending = (lastBySource[k] ?? 0) + requestBudget.minIntervalMs - Date.now();
+      if (pending > 0) return pending;
+      try { appendFileSync(requestBudget.ledgerPath, `${Date.now()}\t${k}\n`, { mode: 0o600 }); }
+      catch { throw new Error('No se pudo registrar el consumo de peticiones'); }
+      return 0;
+    });
+    if (wait <= 0) return; // anotado: recién ahora se puede conectar
+    await sleep(wait);     // la espera ocurre FUERA del cerrojo y se vuelve a comprobar todo
+  }
 }
 
 async function fetchValidatedSource(input, validate, options={}) {

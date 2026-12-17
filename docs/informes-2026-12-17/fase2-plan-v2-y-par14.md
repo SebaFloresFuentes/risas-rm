@@ -16,6 +16,11 @@ Revisado el código de `origin/codex/fase2-p0` (`e319d9b`): los topes del lote (
 ### 2b. Revisión previa al push: defectos encontrados en `cacb461` y corregidos en `8c11469` y posteriores
 La revisión exigida antes del push halló dos fallos del primer diseño (contador en memoria, consumo devuelto por el hijo en su salida): (1) un hijo terminado por tiempo o error **perdía su consumo** (el padre no lo recibía) y el presupuesto se «recuperaba»; (2) las peticiones dentro de un mismo par (ficha, redirección, API) iban seguidas, sin el intervalo aprobado. **Diseño final:** libro de cuentas en disco (`independent-batch/<run>/requests.ledger`, 0600), una línea por petición añadida de forma síncrona **antes** de conectar; padre e hijos lo leen en cada petición; el consumo sobrevive a hijos caídos y a reanudaciones del mismo lote y nunca se recupera; ilegible o corrupto ⇒ no hay petición (cierre seguro); intervalo mínimo entre peticiones a la misma fuente = `sourceIntervalMs` (3 s por defecto) **también dentro de un par y entre hijos**; tiempo máximo por par acotado por el tiempo límite del hijo (60 s). Pruebas: 482/482 (libro compartido, redirecciones, ritmo, agotamiento sin conexiones, tope por fuente, libro corrupto, y que el verificador no produce `verified` con el presupuesto agotado).
 
+### 2c. Concurrencia y fallo de registro (verificado antes del push)
+- Ejecución ya secuencial (un hijo a la vez con `spawnSync`, cerrojo de proceso del lote, grupo de concurrencia del workflow) **y** exclusión mutua propia: la sección «leer, comprobar, anotar» se hace bajo un cerrojo exclusivo (`<libro>.lock`, `wx`), sin esperas dentro; la espera de ritmo ocurre fuera y se vuelve a comprobar todo. Cerrojo ocupado ~2 s u huérfano ⇒ no hay petición (no se roba).
+- Prueba concurrente en el mismo proceso (12 lecturas, saldo 5 ⇒ exactamente 5 conexiones) y entre procesos (6 procesos × 10 intentos, saldo 30 ⇒ exactamente 30 anotaciones, 0 de más).
+- Si el registro falla (libro de solo lectura, ausente, corrupto o cerrojo ocupado) **no se abre ninguna conexión**: el registro precede siempre a la conexión.
+
 ## 3. Plan v2 (cambios)
 | Punto | v2 |
 |---|---|

@@ -134,3 +134,39 @@ test('presupuesto agotado: el verificador no produce verified y no abre conexion
     assert.equal(connections,0);
   } finally { https.request=previous; clearRequestBudget(); rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('libro de peticiones: sin carrera entre consumidores concurrentes y sin conexión si el registro falla',async()=>{
+  const { mkdtempSync, writeFileSync, rmSync, chmodSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
+  const { setRequestBudget, clearRequestBudget, requestBudgetUsage } = await import('../lib/independent-source-fetch.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rr-ledger-')); const ledger = join(dir, 'l');
+  const previous=https.request; let connections=0;
+  https.request=(url,_o,callback)=>{connections++;const r=new EventEmitter();r.end=()=>queueMicrotask(()=>{const x=new EventEmitter();x.statusCode=200;x.headers={'content-type':'text/html'};x.resume=()=>{};callback(x);x.emit('data',Buffer.from('ok'));x.emit('end');});r.destroy=()=>{};return r;};
+  const resolver=async()=>[{family:4,address:'93.184.216.34'}];
+  try {
+    // 12 lecturas concurrentes con saldo 5: exactamente 5 conexiones, las demás agotadas
+    setRequestBudget({ total:5, perSource:5, ledgerPath:ledger, minIntervalMs:0 });
+    const out = await Promise.allSettled(Array.from({length:12},(_,n)=>fetchOfficialSource('Comedy Pass',`https://comedypass.online/tienda/c${n}/`,{resolver})));
+    assert.equal(out.filter(x=>x.status==='fulfilled').length,5);
+    assert.equal(out.filter(x=>x.status==='rejected'&&/agotado/.test(x.reason.message)).length,7);
+    assert.equal(connections,5); assert.equal(requestBudgetUsage().used,5);
+    assert.equal(existsSync(`${ledger}.lock`),false,'el cerrojo se libera siempre');
+    // cerrojo ajeno y vivo: no se conecta
+    clearRequestBudget(); const l2=join(dir,'l2'); setRequestBudget({ total:5, perSource:5, ledgerPath:l2 });
+    writeFileSync(`${l2}.lock`,'');
+    const before=connections;
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/k/',{resolver}),/Cerrojo/);
+    assert.equal(connections,before); rmSync(`${l2}.lock`);
+    // el registro falla (libro de solo lectura): no hay conexión
+    chmodSync(l2,0o400);
+    if (process.getuid?.() !== 0) {
+      await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/w/',{resolver}),/No se pudo registrar/);
+      assert.equal(connections,before);
+    }
+    // libro desaparecido o ilegible a mitad de camino: no hay conexión
+    clearRequestBudget(); setRequestBudget({ total:5, perSource:5, ledgerPath:join(dir,'l3') }); rmSync(join(dir,'l3'));
+    rmSync(dir,{recursive:true,force:true});
+    await assert.rejects(fetchOfficialSource('Comedy Pass','https://comedypass.online/tienda/v/',{resolver}));
+    assert.equal(connections,before);
+  } finally { https.request=previous; clearRequestBudget(); rmSync(dir,{recursive:true,force:true}); }
+});
