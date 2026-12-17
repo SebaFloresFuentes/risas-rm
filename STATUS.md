@@ -5675,3 +5675,8 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 
 ## 17-12-2026 — Fase 2a ejecutada en local (6 pares pendientes de la Fase 0) [C]
 - **[C]** 16 de 20 GET autorizados (≤ 3 por par, ≥ 3 s, solo `comedypass.online`, sin limitaciones). Validados #18, #20 (`geography_unconfirmed`), #23 (`partial_date_or_time_ambiguous`), #26 (`source_identifier_not_confirmed`). No validados: #14 (tope de 3 por par antes de la lectura de opciones) y #15 (ficha 404). Hallazgo: un agrupado cuesta 4 GET con la redirección 301 (no 3) ⇒ Comedy Pass ≤ 40 GET por lote de 10 pares. Informe: `docs/informes-2026-12-17/fase2a-resultados.md`. Sin despacho, push ni escrituras; motor `MANUAL|false|{}`.
+
+## 17-12-2026 — Par 14 validado y presupuesto efectivo de peticiones (local, sin push) [C]
+- **[C]** Par 14 (agrupado) `verified` por `store_api` con 4 GET (301 y 200 incluidos); #15 no reproducible (ficha 404), documentado. Cobertura 29 de 30.
+- **[C]** Hallazgo: los topes de 40/100 GET no eran efectivos (solo había topes de pares y tiempo). Implementado en local un contador de peticiones efectivas (cada redirección cuenta; máximos duros 100 total/40 por fuente; resultado cerrado al agotarse): 481/481, lint, `tsc`, 28/28. **No empujado**: el despacho exige antes un push autorizado.
+- Autorizado por el propietario: `source_id_transition=true` solo para el despacho manual de la Fase 2. Despacho, push y aprobación de `staging-verifier` pendientes. Plan v2: `docs/informes-2026-12-17/fase2-plan-v2-y-par14.md`. Motor `MANUAL|false|{}`.
