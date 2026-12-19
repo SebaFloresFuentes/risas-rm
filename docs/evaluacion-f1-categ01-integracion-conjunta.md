@@ -22,3 +22,5 @@ Método: `git merge-tree` contra `local/integracion-conjunta` (sin tocar el árb
 
 ## Recomendación (para tu decisión antes del 23-12)
 Ninguna es requisito P0 de v1.0 y ambas cambian huellas del verificador y exigen un ciclo de staging adicional. Para proteger el 28-12: **F1 puede entrar después del cierre de P0 si hay ventana de staging (≈1,25 días); CATEG-01, por su riesgo medio y su conflicto, es candidata a v1.1** salvo que se priorice la reducción de exclusiones manuales. Ninguna debe integrarse antes de que la cadena de migraciones P0 esté validada en staging.
+
+**Decisión del propietario (2026-12-19):** CATEG-01 pasa a **v1.1** (sin ampliar su alcance). F1 queda como **candidata a v1.0 condicionada** a completar con éxito el P0 en staging y a disponer de tiempo para revalidar antes del 23-12. F1 no se integra todavía.
