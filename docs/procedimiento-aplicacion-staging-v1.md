@@ -1,0 +1,44 @@
+# Procedimiento definitivo de aplicación en staging (v1.0) — PREPARADO, NO EJECUTADO
+
+Proyecto: `stckxqupsgcaifpwpshv` (siempre `--project-ref` explícito; **nunca `supabase db push`**). Lo ejecuta el propietario; cada fase exige su autorización expresa. Estado de partida verificado en solo lectura el 2026-12-19 [C]: motor `MANUAL|false|{}` rev54; 36 huellas D5-sync/E0.2 idénticas a una instalación nueva; **`pg_cron` NO está instalado en staging** (disponible 1.6.4; no existe el esquema `cron`); `archive_expired_events()` y la RPC v1/v2 de archivado existen (propietario `postgres`; EXECUTE solo `service_role` / `radarrisas_automation`); `supabase_migrations.schema_migrations` con 53 filas, clave primaria `version` y columnas `version, statements, name, created_by, idempotency_key, rollback`.
+
+## Hallazgo que condiciona el orden
+`202612190001` exige el esquema `cron` y **falla cerrada** si no existe. Por tanto, para aplicar el archivado en staging hay que **habilitar la extensión `pg_cron`** (gratuita, ya disponible; es un cambio de plataforma que requiere tu autorización) o diferir el archivado. Además, en staging no existe hoy un trabajo programado: la migración **creará** el trabajo `radarrisas-archive-expired-events` (en producción reprograma el existente) y su primera ejecución archivará los eventos de staging cuya función ya terminó (+120 min) → cambia `archived_at/updated_at` de eventos pasados y, por tanto, la huella editorial `events` (esperado y documentado en el paso 5; se compara el conjunto de eventos afectados con una consulta previa).
+Alternativa si no se quiere habilitar `pg_cron` en staging: omitir los pasos 5 y 6; el archivado queda validado solo localmente y con la copia de producción (que sí tiene `pg_cron`), y se aplica por primera vez en producción tras ensayo.
+
+## Orden de registro de `202612200002` — decisión y justificación
+**Registrar `202612200002` DESPUÉS de aplicar `202612190001` y `202612200001`** (o al final de la fase, si el archivado se difiere). Motivos: (1) mantiene el historial en orden ascendente de versión: si se registrara primero, `190001` y `200001` quedarían «anteriores a la última aplicada» y herramientas como la CLI (`migration list`/`db push`) las tratarían como fuera de orden y exigirían `--include-all`; (2) una falla del archivado (p. ej. sin `pg_cron`) no deja un historial inconsistente; (3) el registro no ejecuta SQL de negocio, solo verifica 36 huellas, por lo que puede hacerse en cualquier momento sin riesgo de datos; (4) `20261213013840` (14 dígitos) y `202612080101` ya están y ordenan por debajo de `190001`: sin conflicto. La clave primaria `version` impide duplicados.
+
+## Compatibilidad con herramientas y prevención de aplicaciones duplicadas
+- **No** usar `apply_migration` del MCP ni el editor del panel: asignan su propia marca de tiempo como versión (así apareció `20261213013840`) y registrarían una versión distinta de la del repositorio.
+- Aplicar cada archivo con `psql` (conexión del propietario, Llavero, sin imprimir credenciales) en una sola transacción (`psql -v ON_ERROR_STOP=1 -1`… los archivos ya traen `begin/commit`), verificando antes el SHA-256 del archivo contra el de la rama integrada, y registrar la versión **solo si la transacción terminó bien** (`insert into supabase_migrations.schema_migrations(version,name,created_by) values (…)`).
+- Cada migración se protege a sí misma: `200001`, `190001` y `200002` abortan si ya están instaladas; `register-history.sql` aborta si la versión ya existe o si las huellas difieren. No se reintenta una migración fallida sin diagnóstico.
+
+## Fases (cada paso: precondición → acción → comprobación → reversión)
+**Fase 0 — Preparación (sin escrituras).**
+0.1 Rama integrada confirmada (hash del commit de integración; árbol limpio) y SHA-256 de `202612190001`, `202612200001`, `202612200002` y de los dos `.sql` de conciliación.
+0.2 **Respaldo restaurable previo** (lo ejecuta el propietario con el Llavero de staging): `pg_dump -Fc` de `public/private/auth/supabase_migrations`, 0700/0600, SHA-256; **restauración de prueba en la imagen local de Supabase sin red** y comparación de huellas con staging. Limitación declarada: no cubre roles globales, configuración de extensiones, vault ni servicios gestionados; no es una recuperación integral de plataforma.
+0.3 **Huellas protegidas** (antes): eventos (43, `98c9c5b1…`), decididas (`364833ad…`), decisiones (29, `9969e006…`), vínculos de identidad (90, `b4a47fc9…`), `event_candidate_identity_syncs` (90), configuración `config_fp` (`7568293f…`), historial de configuración (54), observaciones (2146), verificaciones (230), `schema_migrations` (53 filas, lista de versiones) y las 36 huellas D5-sync/E0.2. Guardarlas en la carpeta protegida del respaldo.
+0.4 Revisión del historial: `select version,name from supabase_migrations.schema_migrations order by version`; esperado: cadena versionada hasta `202612070004` + `202612080101` + `20261213013840`; ninguna de `190001/200001/200002`.
+0.5 Revisión de `pg_cron`, propietarios, permisos y trabajos: `pg_extension`/`pg_available_extensions`, existencia del esquema `cron`, `cron.job` (si existiera), propietarios y ACL de `archive_expired_events()`, `radarrisas_archive_expired_events_v1()`, `radarrisas_archive_finished_performances_v2()`; el rol que ejecuta debe ser `postgres`. Cualquier diferencia respecto de lo anotado arriba → detenerse.
+0.6 `fingerprint.sql` en staging == `expected-fingerprints.txt` (36 líneas). Cualquier diferencia → detenerse (sin correcciones automáticas).
+0.7 Sin workflows `[staging]` en curso o en cola; motor `MANUAL|false|{}`.
+**Fase 1 — Cerrojo `202612200001` (primero: es la protección P0 y no depende de `pg_cron`).**
+1.1 Precondición: config exactamente `MANUAL|false|{}` (la migración lo exige). Acción: aplicar. Comprobación: `npm run check:engine-lock` = 0 (con credenciales técnicas de staging), huellas protegidas idénticas, 6 disparadores `ENABLE ALWAYS`. Reversión: `supabase/rollback/202612200001_engine_lock_v1_rollback.sql` (no toca configuración ni historial) y borrar la fila registrada si se registró.
+1.2 Registrar `202612200001`.
+**Fase 2 — Archivado `202612190001` (solo si se autoriza `pg_cron`).**
+2.1 Autorización aparte para `create extension pg_cron` en staging (cambio de plataforma gratuito). Comprobar esquema `cron`, `cron.job` vacío.
+2.2 Consulta previa: eventos que el archivado marcaría (`archived_at is null` y fin ≤ ahora) → lista y huella esperada. Aplicar la migración; comprobar trabajo único `radarrisas-archive-expired-events` con `*/15 * * * *` y comando `SELECT private.radarrisas_archive_finished_v1();`, función sin EXECUTE para roles de API, y que **aplicar no archivó nada** (la huella editorial no cambia hasta el primer ciclo).
+2.3 Tras el primer ciclo (≤15 min): solo cambian `archived_at/updated_at` de los eventos listados; ningún borrado; regla de 120 min respetada (un evento con hora no se archiva antes de inicio+120 min). Reversión: `supabase/rollback/202612190001_archive_finished_cron_rollback.sql` (restablece el trabajo/funciones; los `archived_at` ya escritos NO se desarchivan automáticamente: restauración desde el respaldo o desarchivado editorial manual).
+2.4 Registrar `202612190001`.
+**Fase 3 — Conciliación de `202612200002` (después de 1 y 2).**
+3.1 Repetir 0.6; ejecutar `register-history.sql`; comprobar 1 fila nueva, `syncs` = 90 y huellas protegidas idénticas. Reversión: `delete from supabase_migrations.schema_migrations where version='202612200002'` (solo historial; ningún objeto cambia).
+**Fase 4 — Código y pruebas funcionales.**
+4.1 Fusión del código (autorización aparte) y despliegue de staging. **`npm run check:engine-lock` obligatorio** inmediatamente después (requisito de promoción, runbook §8).
+4.2 Panel `/admin/control` con un administrador real de staging: aviso «bloqueada en v1.0», sin formulario de activación; intento por RPC → `PT423`.
+4.3 **Aprobación manual**: aprobar una candidata sintética de staging con el flujo normal (`publish_event_candidate_reviewed_v1`); un evento nuevo, historial intacto. **Parada de emergencia**: ejecutarla y comprobar `MANUAL|false|{}` (+1 revisión de historial).
+4.4 Un ciclo de discovery autorizado por separado (los workflows incluyen ya la comprobación previa); sin nuevos despachos hasta ese momento.
+**Fase 5 — Cierre.** Huellas finales: identidad/vínculos/syncs idénticos; decisiones 29; verificaciones 230 (+ las del ciclo si lo hubo); motor `MANUAL|false|{}`; actualizar `STATUS.md` en el mismo commit.
+
+## Plan de reversión global
+Orden inverso: código (revert) → registro de `200002` → archivado (rollback + `drop extension pg_cron` solo si no hay otros trabajos) → cerrojo (rollback) → restauración desde el respaldo solo si hubo daño de datos (copia en base nueva, nunca sobre staging sin autorización). La parada de emergencia y `RADARRISAS_WRITE_ENABLED=false` quedan disponibles en todo momento.

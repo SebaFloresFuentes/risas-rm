@@ -13,11 +13,12 @@
 | `202612190001` archivado, `202612200001` cerrojo | **No** aplicadas en staging | Se aplican como migraciones normales (no hay conflicto de objetos) |
 
 ## Pasos (los ejecuta el propietario; requieren autorización expresa; nada de esto se ejecutó)
-1. Respaldo previo y huellas (editoriales, vínculos, `event_candidate_identity_syncs`, configuración MANUAL|false|{} rev54), según `docs/respaldo-puntual-etapa-e.md`.
-2. Solo lectura: ejecutar `fingerprint.sql` en staging y comparar con `expected-fingerprints.txt` (36 líneas idénticas). Cualquier diferencia → **detenerse**; no continuar ni corregir automáticamente.
-3. Ejecutar `register-history.sql` (una transacción): recalcula la huella, exige 36 líneas y la huella esperada, exige 0 vínculos elegibles sin sincronizar y registra `202612200002`. Si algo difiere, aborta sin escribir.
+El orden y el detalle definitivos están en `docs/procedimiento-aplicacion-staging-v1.md`. Resumen de lo que corresponde a esta conciliación:
+1. Respaldo previo y huellas protegidas (incluidas las 36 de este directorio).
+2. Aplicar primero `202612200001` y, si se autoriza `pg_cron`, `202612190001`.
+3. **Registrar `202612200002` después de las anteriores** (historial en orden ascendente; sin `--include-all`; un fallo del archivado no deja el historial inconsistente): repetir `fingerprint.sql` (36 líneas == `expected-fingerprints.txt`; si difiere, detenerse) y ejecutar `register-history.sql` (una transacción; aborta si algo difiere o si la versión ya existe).
 4. Comprobar: una fila nueva en `schema_migrations`; `event_candidate_identity_syncs` sin cambios (90); huellas editoriales idénticas.
-5. Aplicar después, con migraciones normales y `--project-ref stckxqupsgcaifpwpshv` (nunca `db push`), `202612190001` y `202612200001`, y ejecutar `npm run check:engine-lock`.
+5. Reversión del registro: `delete from supabase_migrations.schema_migrations where version='202612200002'` (solo historial).
 
 ## Qué NO hacer
-No ejecutar `202612200002` en staging (se detiene y no aporta nada); no repetir el relleno; no tocar el historial remoto fuera de este procedimiento; no registrar `20261213013840`/`202612080101` como parte de la cadena.
+No ejecutar `202612200002` en staging (se detiene y no aporta nada); no repetir el relleno; no usar `apply_migration` del MCP ni el panel (asignan su propia marca de tiempo como versión); no `supabase db push`; no registrar `20261213013840`/`202612080101` como parte de la cadena.
