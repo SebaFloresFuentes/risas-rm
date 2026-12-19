@@ -101,6 +101,12 @@ jobs:
     # write_enabled ni C.2 sintética; la franja la valida coordinate.
     if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && needs.coordinate.outputs.proceed == 'true' && (inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled && !inputs.c2_synthetic_run))
     environment: staging
+    # Propuesta C: alcance de verificación por cobertura de fuente. Son salidas
+    # del trabajo (no del artefacto): `shadow-verify` las contrasta con los archivos.
+    outputs:
+      coverage_state: ${{ steps.scope.outputs.coverage_state }}
+      ingest_ok: ${{ steps.scope.outputs.ingest_ok }}
+      scope_digest: ${{ steps.scope.outputs.scope_digest }}
     env:
       RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
       # Bloqueo de registro y asociación de observaciones reales. Solo se
@@ -119,6 +125,7 @@ jobs:
 
     steps:
       - name: Validar destino y credenciales de staging
+        id: validate_target
         env:
           STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
@@ -142,16 +149,19 @@ jobs:
         run: npm ci
 
       - name: Ejecutar pruebas de extractores
+        id: tests
         env:
           RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
         run: npm test
 
       - name: Descubrir fuentes de manera independiente
+        id: discover_sources
         env:
           TICKETMASTER_API_KEY: ''
         run: node scripts/run-discovery-sources.mjs
 
       - name: Unificar cartelera
+        id: build_feed
         env:
           RADARRISAS_REQUIRE_SOURCE_MANIFEST: 'true'
         run: node scripts/build-review-feed.mjs
@@ -170,6 +180,7 @@ jobs:
           fi
 
       - name: Auditar y normalizar candidatos
+        id: normalize
         if: steps.supabase.outputs.available == 'true'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
@@ -177,6 +188,7 @@ jobs:
         run: npm run automation:normalize
 
       - name: Preparar sincronización dry-run
+        id: plan_sync
         if: steps.supabase.outputs.available == 'true'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
@@ -184,6 +196,7 @@ jobs:
         run: npm run automation:plan-sync
 
       - name: Ingestar candidatos mediante RPC protegida
+        id: ingest_plan
         if: steps.supabase.outputs.available == 'true' && !inputs.c2_synthetic_run
         env:
           # Until an independently verified synthetic-only path exists, the
@@ -197,6 +210,7 @@ jobs:
         run: npm run automation:apply-sync
 
       - name: Ingestar fixture sintética C.2
+        id: ingest_c2
         if: steps.supabase.outputs.available == 'true' && inputs.c2_synthetic_run
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
@@ -230,11 +244,13 @@ jobs:
         run: npm run automation:apply-sync
 
       - name: Construir observaciones con procedencia de la ejecución
+        id: build_evidence
         env:
           RADARRISAS_REQUIRE_PIPELINE_RUN: 'true'
         run: node scripts/build-source-evidence.mjs
 
       - name: Planificar registro de observaciones sin escrituras
+        id: plan_evidence
         env:
           RADARRISAS_WRITE_ENABLED: 'false'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
@@ -243,6 +259,7 @@ jobs:
       # The write branches are wired but intentionally unreachable until a
       # separately reviewed change authorizes remote C.2 testing.
       - name: Registrar observaciones persistentes (bloqueado)
+        id: record_evidence
         if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
@@ -253,6 +270,7 @@ jobs:
         run: node scripts/record-source-evidence-staging.mjs
 
       - name: Asociar observaciones persistidas (bloqueado)
+        id: associate_evidence
         if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
@@ -264,6 +282,7 @@ jobs:
           RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
 
       - name: Registrar observación sintética C.2
+        id: record_c2
         if: inputs.c2_synthetic_run
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
@@ -274,6 +293,7 @@ jobs:
         run: node scripts/record-source-evidence-staging.mjs
 
       - name: Asociar observación sintética C.2
+        id: associate_c2
         if: inputs.c2_synthetic_run
         env:
           RADARRISAS_WRITE_ENABLED: 'true'
@@ -285,6 +305,7 @@ jobs:
           RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
 
       - name: Mostrar resumen
+        id: show_summary
         run: |
           node -e '
           const d = require("./data/unified-review-feed.json");
@@ -293,7 +314,18 @@ jobs:
 
       - name: Generar informe estructurado
         if: always()
+        id: structured_report
         run: node scripts/automation-report.mjs discovery
+
+      # Propuesta C: calcula el alcance de verificación. Solo escribe un archivo y
+      # salidas; NO cambia el estado del trabajo (el paso de cobertura de abajo
+      # sigue fallando) ni se tolera el fallo de ningún paso.
+      - name: Calcular alcance de verificación por cobertura
+        if: always()
+        id: scope
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: node scripts/compute-coverage-scope.mjs
 
       - name: Guardar resultados
         if: always()
@@ -317,6 +349,7 @@ jobs:
             data/persisted-evidence-current.json
             data/evidence-association-current.json
             data/automation-report.json
+            data/coverage-scope.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -522,13 +555,49 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Propuesta C: resultado global honesto. La ejecución sigue en rojo mientras
+  # `discover` no sea exitoso (p. ej. cobertura incompleta), aunque las fuentes
+  # completas se hayan verificado. No usa secretos ni entornos.
+  resultado-global:
+    name: Resultado global (cobertura y verificación)
+    needs: [discover, shadow-verify]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && needs.discover.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resumir y fijar el resultado
+        env:
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          VERIFY_RESULT: ${{ needs.shadow-verify.result }}
+          COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
+          INGEST_OK: ${{ needs.discover.outputs.ingest_ok }}
+        run: |
+          {
+            echo "### Resultado global"
+            echo "- discover: ${DISCOVER_RESULT} · cobertura: ${COVERAGE_STATE:-sin dato} · ingesta y controles correctos: ${INGEST_OK:-sin dato}"
+            echo "- verificación independiente: ${VERIFY_RESULT}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          if [ "$DISCOVER_RESULT" != "success" ]; then
+            echo "::error::Resultado global fallido: discover terminó en '${DISCOVER_RESULT}' (cobertura '${COVERAGE_STATE:-sin dato}'). Una verificación parcial no lo convierte en éxito."
+            status=1
+          fi
+          if [ "$VERIFY_RESULT" = "failure" ] || [ "$VERIFY_RESULT" = "cancelled" ]; then
+            echo "::error::La verificación independiente terminó en '${VERIFY_RESULT}'."
+            status=1
+          fi
+          exit "$status"
+
   shadow-verify:
     name: Modo sombra - verificación independiente por lotes (sin publicación)
     needs: discover
     # Solo con el bloqueo levantado por el mismo criterio que discover. El
     # lote registra verificaciones en staging; no llama a ningún RPC de
     # publicación y la configuración del motor sigue MANUAL y apagada.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    # Propuesta C: corre con `discover` exitoso o, únicamente, con `discover`
+    # fallido SOLO por cobertura parcial (ingesta y controles correctos, al menos
+    # una fuente completa y otra incompleta). Cualquier otro fallo la omite.
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && (needs.discover.result == 'success' || (needs.discover.result == 'failure' && needs.discover.outputs.ingest_ok == 'true' && needs.discover.outputs.coverage_state == 'partial')) && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -553,8 +622,17 @@ jobs:
         with:
           name: risas-rm-discovery-${{ github.run_number }}
           path: data
+      # Propuesta C: sin alcance válido (ausente, alterado o de otra corrida) no se hace ninguna petición.
+      - name: Validar alcance de cobertura de esta corrida
+        env:
+          RADARRISAS_COVERAGE_DIGEST: ${{ needs.discover.outputs.scope_digest }}
+          RADARRISAS_COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
+        run: node scripts/validate-coverage-scope.mjs
       - name: Verificar por lotes las observaciones asociadas
         env:
+          RADARRISAS_COVERAGE_SCOPE_REQUIRED: 'true'
+          RADARRISAS_COVERAGE_DIGEST: ${{ needs.discover.outputs.scope_digest }}
+          RADARRISAS_COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}

@@ -41,7 +41,10 @@ test('con la recuperación no corren coordinate ni discover (sin descubrimiento 
   // discover depende de coordinate (éxito implícito): omitido coordinate, discover y shadow-verify se omiten.
   assert.match(job('discover'), /needs\.coordinate\.outputs\.proceed == 'true'/);
   assert.match(job('shadow-verify'), /needs: discover/);
-  assert.doesNotMatch(job('shadow-verify').slice(0, 900), /always\(\)|!cancelled\(\)|failure\(\)/);
+  // Propuesta C: always() solo con discover exitoso o fallido ÚNICAMENTE por cobertura parcial con ingesta correcta (salidas explícitas).
+  assert.match(jobIf('shadow-verify'), /^always\(\) && /);
+  assert.match(jobIf('shadow-verify'), /\(needs\.discover\.result == 'success' \|\| \(needs\.discover\.result == 'failure' && needs\.discover\.outputs\.ingest_ok == 'true' && needs\.discover\.outputs\.coverage_state == 'partial'\)\)/);
+  assert.doesNotMatch(job('shadow-verify'), /!cancelled\(\)|failure\(\)\s*&&/);
 });
 
 test('verify-guard y verify-only solo corren en la recuperación del propietario, primer intento', () => {

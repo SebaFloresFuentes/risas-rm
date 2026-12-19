@@ -72,7 +72,7 @@ export function buildPairs({ runId, observations, persisted, association }) {
 }
 
 /** Selección segura y determinista; devuelve también los motivos de exclusión. */
-export function selectBatch({ pairs, checkpoint, verifierVersion, now = new Date(), options = DEFAULTS, allowSynthetic = false, allowedSources = null }) {
+export function selectBatch({ pairs, checkpoint, verifierVersion, now = new Date(), options = DEFAULTS, allowSynthetic = false, allowedSources = null, coverageSources = null }) {
   const skipped = {};
   const skip = (reason) => { skipped[reason] = (skipped[reason] ?? 0) + 1; };
   const eligible = [];
@@ -80,6 +80,8 @@ export function selectBatch({ pairs, checkpoint, verifierVersion, now = new Date
     if (p.synthetic && !allowSynthetic) { skip('synthetic'); continue; }
     // Recuperación de una corrida con fuentes incompletas: solo las fuentes del alcance.
     if (allowedSources && !allowedSources.includes(p.source)) { skip('source_not_in_scope'); continue; }
+    // Cobertura por fuente (propuesta C): una fuente incompleta en ESTA corrida no se verifica; jamás se sustituye por observaciones antiguas.
+    if (coverageSources && !coverageSources.includes(p.source)) { skip('source_incomplete_coverage'); continue; }
     if (!VERIFIABLE_SOURCES.includes(p.source)) { skip('source_not_verifiable'); continue; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.eventDate ?? '') || !/^\d{2}:\d{2}$/.test(p.eventTime ?? '')) { skip('date_or_time_unknown'); continue; }
     const start = santiagoInstant(p.eventDate, p.eventTime);

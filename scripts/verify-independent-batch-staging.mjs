@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { acquireProcessFileLock } from './lib/process-file-lock.mjs';
 import { c2SyntheticMode } from './lib/c2-synthetic.mjs';
 import { readScope } from './lib/verify-source-run-guard.mjs';
+import { INPUT_FILES, SCOPE_FILE, validateCoverageScope } from './lib/coverage-scope.mjs';
 import { REQUEST_BUDGET_HARD, readRequestLedger } from './lib/independent-source-fetch.mjs';
 import { UUID, batchMetrics, batchOptions, buildPairs, reconcilePending, runBatch, selectBatch } from './lib/independent-batch.mjs';
 
@@ -47,11 +48,22 @@ const data = new URL('../data/', import.meta.url);
 const readJson = async (name) => JSON.parse(await readFile(new URL(name, data), 'utf8'));
 // Recuperación: el alcance lo calculó la guardia y solo vale para la corrida autorizada.
 const allowedSources = verifyOnly ? readScope(await readJson('verify-scope.json'), runId) : null;
+// Cobertura por fuente (propuesta C): en el flujo de staging el alcance es obligatorio y se valida contra la salida del trabajo `discover`
+// y los archivos descargados; ausente, alterado o de otra corrida => se detiene antes de cualquier petición. Es independiente de la recuperación B.
+let coverageScope = null;
+if (process.env.RADARRISAS_COVERAGE_SCOPE_REQUIRED === 'true') {
+  if (verifyOnly) throw new Error('El alcance por cobertura y la recuperación B son excluyentes');
+  const text = async (name) => { try { return await readFile(new URL(name, data), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return undefined; throw error; } };
+  const files = {};
+  for (const name of Object.values(INPUT_FILES)) files[name] = await text(name);
+  coverageScope = validateCoverageScope({ scopeText: await text(SCOPE_FILE), files, expected: { digest: process.env.RADARRISAS_COVERAGE_DIGEST, state: process.env.RADARRISAS_COVERAGE_STATE,
+    pipelineRunId: runId, github: { repository: process.env.GITHUB_REPOSITORY, runId: process.env.GITHUB_RUN_ID, runNumber: process.env.GITHUB_RUN_NUMBER, sha: process.env.GITHUB_SHA } } });
+}
 const pairs = buildPairs({ runId, observations: await readJson('event-evidence-observations.json'),
   persisted: await readJson('persisted-evidence-current.json'), association: await readJson('evidence-association-current.json') });
 
 const versionHash = createHash('sha256');
-for (const file of ['./verify-independent-batch-staging.mjs', './lib/independent-batch.mjs', './verify-independent-source-staging.mjs', './lib/independent-source-verifier.mjs', './lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs', './lib/club-san-miguel.mjs', './lib/palermo.mjs', './lib/event-normalization.mjs', './lib/evidence-assessment.mjs', '../data/rm-communes.json', '../package-lock.json']) {
+for (const file of ['./verify-independent-batch-staging.mjs', './lib/independent-batch.mjs', './lib/coverage-scope.mjs', './verify-independent-source-staging.mjs', './lib/independent-source-verifier.mjs', './lib/independent-source-fetch.mjs','./lib/comedypass-store-api.mjs', './lib/club-san-miguel.mjs', './lib/palermo.mjs', './lib/event-normalization.mjs', './lib/evidence-assessment.mjs', '../data/rm-communes.json', '../package-lock.json']) {
   versionHash.update(await readFile(new URL(file, import.meta.url)));
 }
 const verifierVersion = `sha256-${versionHash.digest('hex')}`;
@@ -94,7 +106,7 @@ try {
   const reconciled = writeEnabled ? await reconcilePending({ state, save,
     lookup: ({ observationId, verificationRunId }) => rpc('radarrisas_reconcile_verification_v1', { p_observation_id: observationId, p_run_id: verificationRunId }) }) : [];
 
-  const selection = selectBatch({ pairs, checkpoint: state, verifierVersion, options, allowedSources });
+  const selection = selectBatch({ pairs, checkpoint: state, verifierVersion, options, allowedSources, coverageSources: coverageScope?.allowedSources ?? null });
   const verify = ({ observationId, verificationRunId }) => {
     const child = spawnSync(process.execPath, [new URL('./verify-independent-source-staging.mjs', import.meta.url).pathname, observationId], {
       encoding: 'utf8', timeout: 60000, maxBuffer: 256000,
@@ -113,7 +125,8 @@ try {
     writeEvidence: (evidence) => atomic(new URL(`${evidence.observationId}.json`, outDir), evidence) });
   { const ledger = readRequestLedger(requestLedger); requestUsage = { used: ledger.used, bySource: ledger.bySource, exhausted: requestUsage.exhausted }; }
   const summary = { ...batchMetrics({ runId, considered: selection.considered, selection, outcomes, writeEnabled, verifierVersion, startedAt, finishedAt: new Date().toISOString() }),
-    reconciled: reconciled.length, options, requests: { caps: requestCaps, ...requestUsage }, scope: verifyOnly ? { verifyOnly: true, allowedSources } : { verifyOnly: false } };
+    reconciled: reconciled.length, options, requests: { caps: requestCaps, ...requestUsage }, scope: verifyOnly ? { verifyOnly: true, allowedSources } : { verifyOnly: false },
+    coverageScope: coverageScope ? { state: coverageScope.state, partial: coverageScope.partial, verifiedSources: coverageScope.allowedSources, excludedSources: coverageScope.excludedSources, digest: coverageScope.digest } : null };
   await atomic(new URL('summary.json', outDir), summary);
   console.log(JSON.stringify({ runId, writeEnabled, coverage: summary.coverage, skipped: summary.skipped, statuses: summary.statuses }));
   if (outcomes.some((o) => ['outcome_unknown', 'claim_outcome_unknown', 'verification_error'].includes(o.status))) process.exitCode = 1;

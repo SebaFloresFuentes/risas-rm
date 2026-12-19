@@ -391,7 +391,9 @@ test('observaciones y shadow-verify solo continúan si la ingesta termina bien; 
   assert.match(stepOf(staging, 'Guardar resultados'), /data\/supabase-sync-result\.json/);
   const shadow = staging.slice(staging.indexOf('  shadow-verify:'));
   assert.match(shadow.slice(0, 200), /needs: discover/);
-  assert.doesNotMatch(shadow.slice(0, 900), /always\(\)|!cancelled\(\)|failure\(\)/, 'shadow-verify no corre si discover falló');
+  // Propuesta C: shadow-verify corre tras un fallo de discover SOLO si la ingesta fue correcta y la cobertura parcial (salidas explícitas).
+  assert.match(shadow.slice(0, 1400), /needs\.discover\.result == 'failure' && needs\.discover\.outputs\.ingest_ok == 'true' && needs\.discover\.outputs\.coverage_state == 'partial'/, 'shadow-verify solo corre tras un fallo de discover por cobertura parcial');
+  assert.doesNotMatch(shadow.slice(0, 1400), /!cancelled\(\)|failure\(\)\s*&&/);
 });
 
 test('el script escribe el resultado antes de fijar el código de salida y nunca usa process.exit', () => {
@@ -484,8 +486,8 @@ test('los códigos de salida 1, 2 y 3 impiden los pasos posteriores de observaci
   assert.doesNotMatch(section('Ingestar candidatas reales pendientes (modo sombra)'), /continue-on-error/);
   const after = staging.slice(end, staging.indexOf('  verify-associated:'));
   const alwaysSteps = [...after.matchAll(/- name: ([^\n]+)\n(?:\s+#[^\n]*\n)*\s+if: always\(\)/g)].map((m) => m[1]);
-  assert.deepEqual(alwaysSteps.sort(), ['Generar informe estructurado', 'Guardar resultados', 'Notificar a Healthchecks (staging)', 'Publicar resumen de la ejecución', 'Señalar cobertura incompleta'].sort());
-  assert.doesNotMatch(staging.slice(staging.indexOf('  shadow-verify:'), staging.indexOf('  shadow-verify:') + 900), /always\(\)|!cancelled\(\)|failure\(\)/);
+  assert.deepEqual(alwaysSteps.sort(), ['Calcular alcance de verificación por cobertura', 'Generar informe estructurado', 'Guardar resultados', 'Notificar a Healthchecks (staging)', 'Publicar resumen de la ejecución', 'Señalar cobertura incompleta'].sort());
+  assert.doesNotMatch(staging.slice(staging.indexOf('  shadow-verify:'), staging.indexOf('  shadow-verify:') + 1400), /!cancelled\(\)|failure\(\)\s*&&/);
 });
 
 test('RADARRISAS_SHADOW_MODE solo lo fija el paso de ingesta en modo sombra', () => {
