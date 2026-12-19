@@ -130,7 +130,7 @@ test('modo sombra: lote de verificación sin publicación, solo del propietario 
   const job = workflow.slice(start);
   assert.equal(workflow.indexOf('\n  ', start + 3) === -1 || !/\n  [a-z-]+:\n/.test(job.slice(3)), true, 'shadow-verify es el último job');
   assert.match(job, /needs: discover/);
-  assert.match(job, /if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/codex\/fase2-p0' && \(needs\.discover\.result == 'success' \|\| \(needs\.discover\.result == 'failure' && needs\.discover\.outputs\.ingest_ok == 'true' && needs\.discover\.outputs\.coverage_state == 'partial'\)\) && inputs\.shadow_mode && inputs\.write_enabled && !inputs\.c2_synthetic_run && inputs\.trigger != 'external_schedule' && github\.actor_id == '49701603' && github\.triggering_actor == github\.actor$/m);
+  assert.match(job, /if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/codex\/fase2-p0' && \(needs\.discover\.result == 'success' \|\| \(needs\.discover\.result == 'failure' && needs\.discover\.outputs\.ingest_ok == 'true' && needs\.discover\.outputs\.coverage_state == 'partial'\)\) && inputs\.shadow_mode && inputs\.write_enabled && !inputs\.c2_synthetic_run && inputs\.trigger != 'external_schedule' && github\.actor_id == '49701603' && github\.triggering_actor == github\.actor( && !inputs\.solo_cerrojo)?$/m);
   assert.match(job, /environment: staging-verifier/);
   assert.match(job, /verify-independent-batch-staging\.mjs/);
   assert.match(job, /risas-rm-shadow-verifier-\$\{\{ github\.run_number \}\}-\$\{\{ github\.run_attempt \}\}/);

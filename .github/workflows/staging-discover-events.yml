@@ -54,6 +54,11 @@ on:
         required: false
         type: string
         default: ""
+      solo_cerrojo:
+        description: "Solo comprobar el cerrojo del motor (lectura): autentica al usuario técnico de staging y llama a la RPC de estado; sin descubrimiento, ingesta, verificación ni pings (requiere autorización previa). Incompatible con cualquier otra entrada."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,7 +74,7 @@ jobs:
   coordinate:
     name: Coordinar ciclo
     # Sin entorno ni secretos: valida identidad del bot, franja y duplicados.
-    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.verify_only_run_id == ''
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.verify_only_run_id == '' && !inputs.solo_cerrojo
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -94,12 +99,88 @@ jobs:
           INPUT_WRITE_ENABLED: ${{ inputs.write_enabled || inputs.c2_synthetic_run }}
         run: node scheduler/coordinate-run.mjs
 
+  solo-cerrojo-validar:
+    name: Solo cerrojo - validar entradas (sin entorno ni secretos)
+    # Rechaza cualquier combinación antes de autenticar o tocar la red.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.solo_cerrojo
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    env:
+      IN_WRITE_ENABLED: ${{ inputs.write_enabled }}
+      IN_C2_SYNTHETIC_RUN: ${{ inputs.c2_synthetic_run }}
+      IN_SHADOW_MODE: ${{ inputs.shadow_mode }}
+      IN_SOURCE_ID_TRANSITION: ${{ inputs.source_id_transition }}
+      IN_TRIGGER: ${{ inputs.trigger }}
+      IN_SLOT: ${{ inputs.slot }}
+      IN_VERIFY_ONLY_RUN_ID: ${{ inputs.verify_only_run_id }}
+      IN_VERIFY_ONLY_CONFIRMATION: ${{ inputs.verify_only_confirmation }}
+    steps:
+      - name: Rechazar combinaciones incompatibles
+        run: |
+          bad=""
+          [ "$IN_WRITE_ENABLED" = "false" ] || bad="$bad write_enabled"
+          [ "$IN_C2_SYNTHETIC_RUN" = "false" ] || bad="$bad c2_synthetic_run"
+          [ "$IN_SHADOW_MODE" = "false" ] || bad="$bad shadow_mode"
+          [ "$IN_SOURCE_ID_TRANSITION" = "false" ] || bad="$bad source_id_transition"
+          [ "$IN_TRIGGER" = "manual" ] || bad="$bad trigger"
+          [ -z "$IN_SLOT" ] || bad="$bad slot"
+          [ -z "$IN_VERIFY_ONLY_RUN_ID" ] || bad="$bad verify_only_run_id"
+          [ -z "$IN_VERIFY_ONLY_CONFIRMATION" ] || bad="$bad verify_only_confirmation"
+          if [ -n "$bad" ]; then
+            echo "::error::solo_cerrojo no admite otras entradas:$bad"
+            exit 1
+          fi
+          echo "Entradas válidas: solo_cerrojo sin otras entradas."
+
+  solo-cerrojo:
+    name: Solo cerrojo - comprobar el cerrojo del motor (solo lectura)
+    # Único trabajo de esta modalidad: sin coordinación, descubrimiento,
+    # ingesta, verificación, renovación de credenciales ni Healthchecks. Solo
+    # una autenticación del usuario técnico de staging y la RPC de estado.
+    needs: solo-cerrojo-validar
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.solo_cerrojo
+    environment: staging
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Validar destino y credenciales de staging
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          STAGING_SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          [ "$STAGING_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || { echo 'Destino staging inválido'; exit 1; }
+          [ -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_EMAIL" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_PASSWORD" ] || { echo 'Faltan credenciales de staging'; exit 1; }
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Comprobar cerrojo del motor (solo lectura; código distinto de cero ante desviación o duda)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/check-engine-locked.mjs
+
   discover:
     name: Buscar funciones de comedia
     needs: coordinate
     # Programador externo (bot 366163256): solo ensayo, primer intento, sin
     # write_enabled ni C.2 sintética; la franja la valida coordinate.
-    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && needs.coordinate.outputs.proceed == 'true' && (inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled && !inputs.c2_synthetic_run))
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && needs.coordinate.outputs.proceed == 'true' && (inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled && !inputs.c2_synthetic_run)) && !inputs.solo_cerrojo
     environment: staging
     # Propuesta C: alcance de verificación por cobertura de fuente. Son salidas
     # del trabajo (no del artefacto): `shadow-verify` las contrasta con los archivos.
@@ -422,7 +503,7 @@ jobs:
     needs: discover
     # Real observations stay unverifiable remotely. A re-run or a new runner
     # reconciles through persistent database claims and never resends a pair.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run && !inputs.solo_cerrojo
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -472,7 +553,7 @@ jobs:
     # y la corrida original contra la constante autorizada en el código. Con
     # verify_only_run_id vacío no corre nada; coordinate y discover se omiten
     # cuando se usa la recuperación, así que no hay descubrimiento ni ingesta.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -512,7 +593,7 @@ jobs:
     # 15 min), restringido a las fuentes con cobertura completa de la corrida
     # autorizada. Requiere la aprobación del entorno staging-verifier; no
     # llama a ningún RPC de publicación ni a la identidad de automatización.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -569,7 +650,7 @@ jobs:
   resultado-global:
     name: Resultado global (cobertura y verificación)
     needs: [discover, shadow-verify]
-    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && needs.discover.result != 'skipped'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && needs.discover.result != 'skipped' && !inputs.solo_cerrojo
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -605,7 +686,7 @@ jobs:
     # Propuesta C: corre con `discover` exitoso o, únicamente, con `discover`
     # fallido SOLO por cobertura parcial (ingesta y controles correctos, al menos
     # una fuente completa y otra incompleta). Cualquier otro fallo la omite.
-    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && (needs.discover.result == 'success' || (needs.discover.result == 'failure' && needs.discover.outputs.ingest_ok == 'true' && needs.discover.outputs.coverage_state == 'partial')) && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && (needs.discover.result == 'success' || (needs.discover.result == 'failure' && needs.discover.outputs.ingest_ok == 'true' && needs.discover.outputs.coverage_state == 'partial')) && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
     environment: staging-verifier
     runs-on: ubuntu-latest
     timeout-minutes: 40

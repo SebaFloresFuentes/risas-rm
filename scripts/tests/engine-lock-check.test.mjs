@@ -54,7 +54,8 @@ test('un fallo nunca imprime un resultado de éxito', () => {
 });
 test('los cuatro workflows comprueban el cerrojo tras instalar dependencias y antes de cualquier operación del ciclo', () => {
   for (const wf of ['discover-events', 'verify-commercial', 'staging-discover-events', 'staging-verify-commercial']) {
-    const text = readFileSync(new URL(`../../.github/workflows/${wf}.yml`, import.meta.url), 'utf8');
+    // La modalidad «solo_cerrojo» (sin descubrimiento) tiene su propia prueba en workflow-solo-cerrojo.test.mjs.
+    const text = readFileSync(new URL(`../../.github/workflows/${wf}.yml`, import.meta.url), 'utf8').replace(/\n  solo-cerrojo-validar:[\s\S]*?(?=\n  discover:\n)/, '');
     const install = text.indexOf('run: npm ci'), check = text.indexOf('node scripts/check-engine-locked.mjs');
     assert.ok(check > install && install > 0, wf);
     assert.equal((text.match(/check-engine-locked\.mjs/g) ?? []).length, 1, wf);
