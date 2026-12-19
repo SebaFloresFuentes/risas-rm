@@ -148,6 +148,14 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Comprobar cerrojo del motor (solo lectura; detiene el ciclo ante desviación)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/check-engine-locked.mjs
+
       - name: Ejecutar pruebas de extractores
         id: tests
         env:

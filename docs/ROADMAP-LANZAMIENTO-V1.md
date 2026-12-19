@@ -17,6 +17,8 @@ Sitio público estable con eventos de comedia de la RM descubiertos automáticam
 | Healthchecks: URLs de ping | **Decisión del propietario (16-12): se mantienen las URLs actuales; sin nuevas rotaciones** (Commercial ya rotada; Discovery, Staging y Scheduler no se rotan); riesgo residual aceptado. Monitoreo y notificaciones existentes intactos. Pendiente solo cerrar la verificación de Commercial | [C] informe 14, STATUS |
 | Modo sombra en staging (R1–R4) y D5/E1 | **R4 VALIDADA CON SALVEDADES (17-12, decisión del propietario), solo staging**: ingesta con cobertura incompleta (Ticketplus), verificación pendiente completada por B sin repetir la ingesta (25 verificaciones dentro de límites y fuentes); motor MANUAL\|false\|{}; sin publicaciones ni cambios editoriales; 17 grupos duplicados aceptados solo para R4; elegibilidad informativa. No certifica publicación automática ni criterios de v1.1. Salvedades abiertas: Comedy Pass (9/10 no disponibles) y Ticketplus (ficha sin JSON-LD) | [C] STATUS 17-12 |
 | recentRun (PR #9) | Integrado en `main` (`c91a68c`); Worker **no desplegado** | [C] |
+| Ciclo 3 de C (cobertura por tolerancia) | **VALIDADO (19-12) para operación normal, criterio A**; B (cobertura parcial real) pendiente; no cuenta como día limpio v1.1 | [C] `docs/informes-2026-12-19/10-cierre-ciclo3-c.md` |
+| **P0** Cerrojo del motor en MANUAL\|false\|{} (v1.0) | Autorizada la implementación local aislada; sin commit hasta revisión | [C] `09-propuesta-cerrojo-motor-v1.md` |
 | Programador externo (Cloudflare Worker, Cron Triggers) | Preparado; **Fase 3 no autorizada** hasta cerrar R4 | [I] |
 | **CATEG-01** categoría de comedia | Hecho en local: commit `94c3101` en rama local aislada; 422/422 pruebas; build correcto con variables ficticias; **no integrado** | [C] informes 16–17 |
 | F1 cobertura (identificación de comediantes/espectáculos) | Rama aparte; **sin integrar** | [I] |
@@ -109,3 +111,18 @@ Actualizar en el mismo commit que `STATUS.md` cuando cambie el estado real. No a
 
 ## 11. Cierre de R4 (17-12-2026) y mecanismo temporal B
 R4 **validada con salvedades**, solo staging, para identidad, integridad, seguridad y recuperación de la verificación. No certifica publicación automática ni criterios de §7.2. Estimaciones originales de asociación y de mejora de `source_record` **no se registran como cumplidas**. Mecanismo B (`verify_only_run_id`) es temporal, atado a la corrida 49937563816: su retirada se propone como cambio independiente, conservando la evidencia histórica. C, D y Cloudflare Worker: orden en STATUS (17-12).
+
+## 12. Ciclo sombra 2 (18-12-2026) y tolerancia por fuente (C)
+Ciclo 2 de Comedy Pass **validado con salvedades** (solo staging): resultado técnico satisfactorio (25/25; 22 verified, 2 unavailable, 1 mismatch legítimo; 51 GET, CP 32; 0 infracciones de intervalo; 0 publicaciones; motor MANUAL|false|{}); resultado operativo **no limpio** (intento 1 fallido por cobertura incompleta de Comedy Pass). **No cuenta como ciclo limpio ni como día consecutivo para el criterio 1 de §7.2.** Mismatch de Iván Arenas aceptado como detección correcta; candidata pendiente hasta confirmar el horario. Criterio «0 mismatch» sin cumplir literalmente; se propone clasificarlos (legítimo, falso positivo, verificación incorrecta, contradicción ignorada) sin relajar controles. Hash de versión verificado sin inconsistencias. **P0 v1.0:** C (cobertura incompleta por fuente) lista localmente, pendiente de aprobación; objetivo 28-12 sin cambios. Detalle: `docs/informes-2026-12-18/fase2-ciclo2-cierre-y-hash.md`.
+
+### 12.1 Estado de C (19-12-2026)
+C (tolerancia a cobertura incompleta por fuente) **committeada solo en local** (`fb74f9b`, `local/c-source-coverage`); pendiente de integración, push y validación en staging con autorización. Ruta a 28-12: C → validación en staging (corrida satisfactoria vs. parcial aislada, sin provocar errores) → archivado automático y comediantes en paralelo → CATEG-01 4a (tras C) → promoción. Criterio de contradicciones aprobado para ciclos futuros. Detalle: `docs/informes-2026-12-18/c-commit-integracion-y-proximas-tareas.md`.
+
+### 12.2 Líneas A y B (2026-12-19)
+- A: integración local de C lista y verificada; falta autorización de push por hash exacto (`ec7762a`) y ventana de validación en staging.
+- B: archivado por hora probado localmente; bloqueante de promoción = decisión sobre el cron productivo (v1) antes de aplicar 0003/0004. 28-12 se mantiene como objetivo.
+
+### 12.3 Push de C y cron (2026-12-19)
+- C está en `origin/codex/fase2-p0` (`ec7762a`). Siguiente: validación real en staging (propuesta 14:00 Chile, tras tu confirmación) → luego F1, D5 y CATEG-01.
+- Archivado: migración `202612190001` (cron */15 + regla 120 min compartida) lista en local con reversión; falta tu aprobación para commitearla y planificar la ventana de producción. 28-12 se mantiene.
+

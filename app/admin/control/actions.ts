@@ -15,9 +15,17 @@ async function adminClient() {
   return admin.error || !admin.data ? null : supabase;
 }
 
+// v1.0: la configuración solo se puede cambiar si el servidor informa expresamente que el cerrojo fue
+// abierto por una migración autorizada. Cualquier duda (error, RPC ausente) se trata como cerrado.
+async function engineUnlocked(supabase: NonNullable<Awaited<ReturnType<typeof adminClient>>>) {
+  const { data, error } = await supabase.rpc("radarrisas_engine_lock_status_v1").abortSignal(AbortSignal.timeout(8000));
+  return !error && data?.released === true;
+}
+
 export async function updateConfig(_: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
   if (!supabase) return { ok: false, message: "No tienes permisos administrativos." };
+  if (!(await engineUnlocked(supabase))) return { ok: false, message: "La activación automática está bloqueada en v1.0. No se realizó ningún cambio." };
   const revision = Number(form.get("revision"));
   const mode = form.get("mode");
   const policy = form.get("policy");

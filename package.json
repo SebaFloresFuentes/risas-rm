@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "check:engine-lock": "node scripts/check-engine-locked.mjs",
     "start": "next start",
     "lint": "eslint",
     "test": "node --import ./scripts/tests/no-network.mjs --test scripts/tests/*.test.mjs",
