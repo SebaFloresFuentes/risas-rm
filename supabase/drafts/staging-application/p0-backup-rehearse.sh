@@ -30,12 +30,14 @@ rm -f /tmp/p0-restored-$$.txt
 if [ "$CHAIN" = "--ensayar-cadena" ]; then
   S="$HERE"; M="$WT/supabase/migrations"
   q "create extension if not exists pg_cron with schema pg_catalog; grant usage on schema cron to postgres; grant all privileges on all tables in schema cron to postgres;" supabase_admin >/dev/null
-  N=$(q "select count(*) from public.events e where e.archived_at is null and (case when e.event_time is null then ((e.event_date + 1)::timestamp at time zone 'America/Santiago') else ((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes' end) <= now()")
-  { sed '$d' "$M/202612190001_archive_finished_cron.sql"; cat "$S/p0-archive-pause.sql"; echo "commit;"; } > /tmp/p0-apply-$$.sql
-  job=$(f /tmp/p0-apply-$$.sql | grep '^archive_job|'); rm -f /tmp/p0-apply-$$.sql
-  [ "$(job_state "$job")" = paused ] && echo "OK 190001 aplicada con el job pausado" || { echo "FALLO: job no pausado"; exit 1; }
-  docker exec -i "$C" psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres -v "expected=$N" < "$S/p0-archive-first-run.sql" >/dev/null && echo "OK primer ciclo manual archivó exactamente $N" || { echo "FALLO primer ciclo"; exit 1; }
-  [ "$(job_state "$(f "$S/p0-archive-activate.sql")")" = active ] && echo "OK job activado" || { echo "FALLO activación"; exit 1; }
+  build_a2a "$M/202612190001_archive_finished_cron.sql" "$S" > /tmp/p0-a2a-$$.sql
+  f /tmp/p0-a2a-$$.sql > /tmp/p0-a2a-$$.out; rm -f /tmp/p0-a2a-$$.sql
+  [ "$(job_state "$(cat /tmp/p0-a2a-$$.out)")" = paused ] && echo "OK A2a: migración aplicada y registrada con el job pausado (misma transacción)" || { echo "FALLO A2a"; exit 1; }; rm -f /tmp/p0-a2a-$$.out
+  PRE=$(f "$S/p0-preflight.sql"); [ "$(archive_state "$PRE")" = S2 ] && echo "OK estado S2" || { echo "FALLO: estado distinto de S2"; exit 1; }
+  N=$(printf '%s\n' "$PRE" | grep '^archive_eligible_now|' | cut -d'|' -f2); MD=$(printf '%s\n' "$PRE" | grep '^archive_eligible_md5|' | cut -d'|' -f2)
+  docker exec -i "$C" psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres -v "expected_n=$N" -v "expected_md5=$MD" < "$S/p0-a2b-run.sql" >/dev/null && echo "OK A2b: primer ciclo manual archivó exactamente $N (marca registrada)" || { echo "FALLO A2b"; exit 1; }
+  POST=$(f "$S/p0-preflight.sql"); [ "$(archive_state "$POST")" = S3 ] && echo "OK estado S3" || { echo "FALLO: estado distinto de S3"; exit 1; }
+  docker exec -i "$C" psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres -v "expected_n=$(printf '%s\n' "$POST" | grep '^archive_eligible_now|' | cut -d'|' -f2)" -v "expected_md5=$(printf '%s\n' "$POST" | grep '^archive_eligible_md5|' | cut -d'|' -f2)" < "$S/p0-a3-activate.sql" > /tmp/p0-a3-$$.out && [ "$(job_state "$(cat /tmp/p0-a3-$$.out)")" = active ] && echo "OK A3: job activado" || { echo "FALLO A3"; exit 1; }; rm -f /tmp/p0-a3-$$.out
   f "$M/202612200001_engine_lock_v1.sql" >/dev/null && echo "OK cerrojo aplicado"
   f "$S/p0-catalogue-check.sql" | grep -qx 'catalogue_ok|true' && echo "OK catálogo real válido" || { echo "FALLO catálogo"; exit 1; }
   docker exec -i "$C" psql -v ON_ERROR_STOP=1 -qAt -U postgres -d postgres < "$WT/supabase/drafts/d5-identity-sync/reconcile/register-history.sql" >/dev/null && echo "OK registro de 202612200002 tras 36 huellas" || { echo "FALLO registro 200002"; exit 1; }

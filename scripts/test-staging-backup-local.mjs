@@ -43,6 +43,10 @@ try {
   const bad2 = join(D, 'copia-motor'); spawnSync('bash', ['-c', `cp -R "${D}" "${bad2}"; chmod 700 "${bad2}"; sed -i '' 's/rev1$/rev55/' "${bad2}/preflight-before.txt" "${bad2}/preflight-after.txt"; cd "${bad2}" && shasum -a 256 staging.dump auth-user-ids.csv roles.txt preflight-before.txt preflight-after.txt toc.txt MANIFEST.txt p0-preflight.sql > SHA256SUMS`]);
   const v3 = bash([join(SA, 'p0-backup-verify.sh'), bad2], { P0_NO_DOCKER: '1', P0_ENGINE_REV: '1' });
   check('verify: motor distinto de rev54 → falla', v3.status !== 0 && /motor distinto/.test(v3.stdout), v3.stdout);
+  const bad3 = join(D, 'copia-csv'); spawnSync('bash', ['-c', `cp -R "${D}" "${bad3}"; chmod 700 "${bad3}"; echo 'x@y.z,hash' >> "${bad3}/auth-user-ids.csv"; cd "${bad3}" && shasum -a 256 staging.dump auth-user-ids.csv roles.txt preflight-before.txt preflight-after.txt toc.txt MANIFEST.txt p0-preflight.sql > SHA256SUMS`]);
+  const v4 = bash([join(SA, 'p0-backup-verify.sh'), bad3], { P0_NO_DOCKER: '1', P0_ENGINE_REV: '1' });
+  check('verify: un CSV con columnas extra (p. ej. correo/hash) se rechaza', v4.status !== 0 && /distinto de UUID/.test(v4.stdout), v4.stdout);
+  check('verify: confirma funciones heredadas en el volcado y ausencia de datos de auth', /función heredada archive_expired_events en el volcado/.test(v.stdout) && /NO contiene datos del esquema auth/.test(v.stdout), v.stdout);
   const r = bash([join(SA, 'p0-backup-rehearse.sh'), D, '--ensayar-cadena'], { P0_NO_DOCKER: '1', P0_ENGINE_REV: '1' });
   check('rehearse: restauración local con huellas idénticas + cadena P0 completa', r.status === 0 && /ENSAYO DE RESTAURACIÓN OK/.test(r.stdout) && /OK catálogo real válido/.test(r.stdout) && /OK registro de 202612200002/.test(r.stdout), r.stdout + r.stderr);
   const noauth = bash([join(SA, 'p0-backup.sh'), 'abc1234']); check('p0-backup.sh sin autorización no hace nada', noauth.status === 1 && /Sin autorización/.test(noauth.stdout));

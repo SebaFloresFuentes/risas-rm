@@ -16,6 +16,11 @@ for t in public.events public.event_candidates public.automatic_publishing_confi
   grep -Eq "TABLE DATA (${t%%.*}) ${t##*.} " "$D/.toc-check.txt" && echo "OK datos de $t en el volcado" || fail "sin datos de $t en el volcado"
 done
 grep -Eq 'FUNCTION public radarrisas_set_automatic_publishing_config' "$D/.toc-check.txt" && echo "OK funciones del motor presentes" || fail "faltan funciones del motor"
+for fn in archive_expired_events radarrisas_archive_expired_events_v1 radarrisas_archive_finished_performances_v2; do
+  grep -Eq "FUNCTION public $fn" "$D/.toc-check.txt" && echo "OK función heredada $fn en el volcado (A2a/revert-a2 la modifican)" || fail "falta la función $fn en el volcado"
+done
+! grep -Eq 'TABLE DATA auth ' "$D/.toc-check.txt" && echo "OK el volcado NO contiene datos del esquema auth (sin hashes de contraseña)" || fail "el volcado contiene datos de auth"
+grep -Eqv '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' "$D/auth-user-ids.csv" && fail "auth-user-ids.csv contiene algo distinto de UUID (¿columnas extra?)" || echo "OK auth-user-ids.csv contiene solo UUID"
 n=$(wc -l < "$D/auth-user-ids.csv" | tr -d ' '); [ "$n" -ge 1 ] && echo "OK ids de auth.users: $n" || fail "sin ids de auth.users"
 ! grep -qiE 'password|secret|token|apikey' "$D/roles.txt" "$D/MANIFEST.txt" || fail "roles/manifiesto contienen palabras sensibles"
 rm -f "$D/.toc-check.txt"

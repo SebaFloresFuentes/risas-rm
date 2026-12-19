@@ -4,25 +4,39 @@ Fecha de preparación: 2026-12-19. Proyecto objetivo: **staging `stckxqupsgcaifp
 
 Nada de esto se ha ejecutado en remoto. Las comprobaciones remotas hechas hoy fueron `SELECT` de solo lectura.
 
-## 0. Orden aceptado y coherencia del historial
+## 0. Orden, autorizaciones y máquina de estados
 
-| # | Fase | Herramienta | Autoriza |
+| # | Fase | Orquestador | Autoriza |
 |---|------|-------------|----------|
-| 1 | Respaldo restaurable de staging + captura de huellas | script del propietario (`pg_dump` + `p0-staging.sh preflight`) | propietario |
-| 2 | Habilitar `pg_cron` 1.6.4 | `p0-staging.sh pgcron` | **A1** |
-| 3 | `202612190001` con primer ciclo controlado y job en pausa | `p0-staging.sh archive` | **A2** |
-| 3b | Activar el job (tras revisar el primer ciclo) | `p0-staging.sh archive-activate` | **A3** |
+| 1 | Respaldo restaurable + huellas (solo lectura) | `p0-backup.sh` → `p0-backup-verify.sh` → `p0-backup-rehearse.sh` | propietario |
+| 2 | **A1** habilitar `pg_cron` 1.6.4 | `p0-staging.sh a1` | **A1** |
+| 3a | **A2a** aplicar `202612190001`, job INACTIVO y registro, en una transacción | `p0-staging.sh a2a` | **A2a** |
+| 3b | **A2b** primer ciclo manual único (con elegibilidad revisada) | `p0-staging.sh a2b` | **A2b** |
+| 3c | **A3** activar el mismo job y observar su primera ejecución programada | `p0-staging.sh a3` + `a3-observe` | **A3** |
 | 4 | `202612200001` (cerrojo) + `npm run check:engine-lock` | `p0-staging.sh lock` | **A4** |
 | 5 | Verificar 36 huellas y registrar `202612200002` sin repetir backfill | `p0-staging.sh register` | **A5** |
-| 6 | Comprobación de catálogo real (permisos, disparadores, pg_cron, cerrojo) | `p0-catalogue-check.sql` (solo lectura) | — |
-| 7 | Integración de código y despliegue (autorización previa del propietario) | fuera de este procedimiento | **A6** |
-| 8 | Comprobación posterior al despliegue (runbook §8, `docs/comprobacion-posterior-despliegue.md`) | manual | — |
-| 9 | Pruebas de panel, aprobación manual y parada de emergencia | manual | — |
-| 10 | Ciclo integrado | autorización separada | **A7** |
+| 6 | Comprobación de catálogo real (solo lectura) | `p0-catalogue-check.sql` | — |
+| 7–10 | Despliegue (A6), comprobación posterior, pruebas de panel/aprobación manual/parada, ciclo integrado (A7) | fuera de este procedimiento | A6, A7 |
+| — | Reversión de A2a/A2b/A3 | `p0-staging.sh revert-a2` | autorización propia |
 
-**Ninguna dependencia técnica obliga a aplicar el cerrojo primero [C]:** el cerrojo solo exige configuración `MANUAL|false|{}`; el archivado solo exige `202612070003`, las funciones heredadas y el esquema `cron`; D5-sync/E0.2 ya está en staging. Historial: `202612080101` y `20261213013840` quedan por debajo de `202612190001`; el orden de registro 190001 → 200001 → 200002 es **ascendente**, así que `supabase migration list` no verá versiones fuera de orden. `202612200002` no se aplica: se registra tras comprobar que las 36 huellas reales coinciden con las de una instalación limpia (`supabase/drafts/d5-identity-sync/reconcile/PROCEDIMIENTO.md`).
+Cada fase exige su propia autorización (`P0_AUTORIZADO=si-autorizado-por-el-propietario`) y se rechaza si el estado no es el esperado. **Ninguna dependencia técnica obliga a aplicar el cerrojo primero [C]**; el historial registrado queda ascendente (190001 < 200001 < 200002).
 
-Reglas permanentes: nunca `supabase db push`; nunca `apply_migration` del MCP o del panel (asignan su propia versión); sin credenciales en pantalla, `.env` ni historial (la contraseña sale del Llavero `radarrisas-staging-db-password`, igual que `e1-apply.sh`); conexión `verify-full` con la CA fijada por huella; una transacción por fase; **ninguna fase se reintenta automáticamente**.
+### Estados del archivado (derivados del catálogo real, no de memoria del script)
+| Estado | Significado | Fases admitidas |
+|---|---|---|
+| S0 | sin pg_cron (staging hoy) | `a1` |
+| S1 | pg_cron sin jobs ni migración (tras A1) | `a2a` |
+| S2 | A2a hecha: migración **registrada**, job único **inactivo**, sin marca | `a2b`, `revert-a2` |
+| S3 | A2b validada (marca `P0-A2B|…` en la función), job inactivo | `a3`, `revert-a2` |
+| S4 | A3 hecha: job activo con marca | `a3-observe`, `lock`, `register`, `revert-a2` |
+| PREMATURE | job activo SIN marca de A2b | solo `revert-a2` (o pausar el job y diagnosticar) |
+| INCONSISTENT | cualquier otra combinación (p. ej. migración aplicada pero no registrada, 2 jobs) | ninguna; diagnóstico |
+
+**Registro y recuperación.** El registro de `202612190001` ocurre **dentro de la misma transacción** que la migración, la pausa del job y las validaciones (huellas sin cambio, job único/inactivo/comando esperado): aplicada ⇔ registrada. Si algo falla, nada se confirma (sin job, sin objetos, sin registro). No existe un estado «aplicada pero no registrada» creado por el procedimiento; si apareciera (aplicación manual), el estado es INCONSISTENT y ninguna fase avanza. Una repetición accidental de A2a se rechaza dos veces: por la compuerta (estado ≠ S1) y por el propio SQL (`55000` si la versión está registrada o la función existe), porque re-ejecutar la migración reprogramaría el job y lo **dejaría activo**.
+**Interrupción entre A2a y A2b:** el estado persiste en la base (S2); basta volver a ejecutar `preflight`/`eligible` y continuar con `a2b` (o `revert-a2`). **Interrupción dentro de A2b:** la transacción es atómica (o archiva + marca, o nada; sigue S2).
+**A2b validada** = marca en el comentario de `private.radarrisas_archive_finished_v1` (`P0-A2B|n=…|ids_md5=…|utc=…`), escrita en la misma transacción que el archivado, tras comprobar: n y md5 de elegibles iguales a los revisados por el propietario; archivados == n; huellas de contenido (eventos sin `archived_at`/`updated_at`, candidatas, vínculos, sincronizaciones, decisiones, configuración, historial, `events_archive`) idénticas; estado de archivado de los no elegibles intacto. **A3 no puede activar el job sin esa marca** (lo exigen la compuerta y el SQL).
+
+Reglas permanentes: nunca `supabase db push`; nunca `apply_migration` del MCP o del panel; sin credenciales en pantalla, `.env` ni historial (Llavero `radarrisas-staging-db-password`); conexión `verify-full` con CA fijada; una transacción por fase; **ninguna fase se reintenta automáticamente**.
 
 ## 1. pg_cron: confirmaciones previas a pedir autorización
 
@@ -49,83 +63,75 @@ Consulta de solo lectura ejecutada en staging el 2026-12-19 19:00 UTC con la reg
   - **Estado de archivado** `fp_events_archive_state` = id + `archived_at` + `updated_at`: cambia solo por archivado (hoy 27 archivados, `821c1bcd918764a2f85f8bf34d4fd448`). Con N = 0 debe quedar idéntica.
   - Referencias de control, sin cambio permitido: candidatas 382 (`efb101cf…`), vínculos 90 (`807acb20…`), sincronizaciones 90 (`d30ad0e8…`), decisiones 29 (`91b1348e…`), configuración (`918bb400…`), historial de configuración 54 (`d38a4db2…`), `events_archive` 0 filas. Tras la fase 3 la única tabla con cambio permitido es `supabase_migrations.schema_migrations` (+1 por fase registrada).
 - No se relajan controles de integridad: no hay excepciones para estos cambios; el archivado usa la función de la migración, que escribe solo esas dos columnas.
-- **Observación sin duplicar jobs:** el job se crea **una sola vez** por nombre (`cron.schedule` por nombre) y la migración verifica que existe exactamente uno. El script lo **pausa** inmediatamente tras crearlo (`cron.alter_job`), ejecuta el primer ciclo manualmente en una transacción con comprobación del número esperado, compara huellas y solo después —fase `archive-activate`— reactiva **el mismo job**. Observación posterior: `select status, start_time from cron.job_run_details order by start_time desc limit 3;`.
+- **Observación sin duplicar jobs:** el job se crea **una sola vez** por nombre y nace inactivo (misma transacción que la migración); A2b lo ejecuta manualmente una vez; A3 activa **el mismo job**. Observación posterior: `a3-observe` o `select status, start_time from cron.job_run_details order by start_time desc limit 3;`.
 
-## 3. Archivos del procedimiento (rama `local/integracion-conjunta`, `supabase/drafts/staging-application/`)
-
-`p0-staging.sh` (orquestador con guardias), `p0-preflight.sql`, `p0-eligible-events.sql`, `p0-pgcron-enable.sql`, `p0-pgcron-disable.sql`, `p0-archive-pause.sql`, `p0-archive-first-run.sql`, `p0-archive-activate.sql`, `p0-register-version.sql`, `p0-catalogue-check.sql`. Ensayo local: `scripts/test-staging-procedure-local.mjs` — **19/19 [C]** sobre una copia restaurada de producción (más instancia sin pg_cron para habilitación/reversión; incluye detección de un disparador del cerrojo desactivado y de un job extra).
-
-Guardias del orquestador: sin `P0_AUTORIZADO=si-autorizado-por-el-propietario` no hace nada; el HEAD del worktree debe ser el commit indicado y estar limpio; rama `local/integracion-conjunta`; sin flujos `[staging]` en curso (escritura); línea base fail-closed antes de cada fase (`MANUAL|false|{}` rev54, 36 huellas `3d60a666…`, rol `postgres` no superusuario, versiones esperadas); huellas editoriales idénticas tras cada fase; evidencia en un directorio `0700` con SHA-256 de los SQL.
+## 3. Archivos (rama `local/integracion-conjunta`, `supabase/drafts/staging-application/`)
+`p0-staging.sh` (orquestador), `p0-lib.sh` (estados, compuertas, construcción de A2a), `p0-preflight.sql` (huellas, sonda de estado), `p0-snap-query.sql`, `p0-eligible-events.sql`, `p0-pgcron-enable.sql`/`-disable.sql`, `p0-a2a-pre.sql`/`-post.sql`, `p0-a2b-run.sql`, `p0-a3-activate.sql`, `p0-a2-revert.sql`, `p0-catalogue-check.sql`, `p0-register-version.sql`, `p0-backup*.sh`.
+Ensayos locales (contenedores sin red): `scripts/test-staging-procedure-local.mjs` (SQL y estados), `scripts/test-staging-orchestrator-local.mjs` (orquestador con `docker`/`security`/`gh` simulados), `scripts/test-staging-backup-local.mjs` (respaldo y restauración).
 
 ## 4. Fases (precondición → comando → resultado esperado → parada → reversión)
+Sustituya `<HASH>` por el hash completo de `local/integracion-conjunta`. Todos los comandos se ejecutan desde `~/Desktop/risas-rm-integracion-conjunta`.
 
-Sustituya `<HASH>` por el commit revisado (hash completo de `local/integracion-conjunta` al momento de ejecutar).
+**Fase 1 — Respaldo y huellas** (ver `docs/preparacion-a1-staging.md`). Esperado: `engine|MANUAL|false|{}|rev54`, 43 eventos, estado S0, `d5sync_fingerprint|36|3d60a666…`. Parada: respaldo no restaurable o staging cambió durante el volcado. Reversión: ninguna (solo lectura).
 
-### Fase 1 — Respaldo restaurable y huellas (sin autorización especial; solo lectura)
-- Respaldo lógico de staging en un directorio externo `0700` (`pg_dump -Fc` con la misma conexión `verify-full` y contraseña del Llavero; registrar SHA-256) **y restaurarlo en un contenedor local para comprobar que es restaurable** (como `fase2-ciclo3`). `pg_dump` no cubre roles globales ni servicios gestionados: anotarlo.
-- `bash p0-staging.sh preflight <HASH>` → `preflight-before.txt` con huellas y estado.
-- Esperado: `engine|MANUAL|false|{}|rev54`, 43 eventos, `pg_cron_installed|no`, `cron_jobs|n/a`, `d5sync_fingerprint|36|3d60a666…`, `migration_present|202612190001|false` (y 200001, 200002).
-- Parada: cualquier desviación, respaldo no restaurable o flujo `[staging]` en curso.
-- Reversión: ninguna (solo lectura).
-
-### Fase 2 — Habilitar pg_cron (**A1**)
+**A1 — pg_cron**
 ```bash
-P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh pgcron <HASH>
+P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh a1 <HASH>
 ```
-- Esperado: `cron_schema|true`, `cron_jobs|0`, huellas editoriales idénticas.
-- Parada: error de permisos, extensión o esquema ya existentes (aborta antes de escribir).
-- Reversión: `p0-pgcron-disable.sql` (solo mientras `cron.job` esté vacío).
+Esperado: estado **S1**, `cron_jobs|0`, huellas idénticas. Parada: error de permisos o pg_cron ya presente (aborta antes de escribir). Reversión: `p0-pgcron-disable.sql` (solo con `cron.job` vacío).
 
-### Fase 3 — `202612190001` con primer ciclo controlado (**A2**)
+**A2a — migración 202612190001 + job inactivo + registro (una transacción)**
 ```bash
-P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh archive <HASH>
+P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh a2a <HASH>
 ```
-- Hace: lista elegibles; aplica la migración **y pausa el job dentro de la misma transacción** (el script reemplaza el `commit;` final único de la migración por la pausa + `commit;`: el job se confirma ya inactivo y no puede ejecutarse antes de la pausa; si algo falla, no queda job); valida con `job_state` (solo `paused` es aceptable; ausente, duplicado o inválido ⇒ detiene); comprueba que la migración no archivó nada; ejecuta el primer ciclo manual exigiendo exactamente N (hoy 0); compara huellas; **solo entonces** registra la versión `202612190001`. La autorización A2 cubre aplicación + pausa + primer ciclo manual; la **activación del job (A3) es una operación independiente** que requiere su propia autorización.
-- Esperado: `cron_jobs|1`, `archive_eligible_now|0` tras el ciclo, huellas editoriales y de control sin cambio; estado de archivado sin cambio si N = 0.
-- Parada: N distinto del esperado, huella editorial cambiada, job no pausado, error de la migración (transacción abortada; **no reintentar**).
-- Reversión: `supabase/rollback/202612190001_archive_finished_cron_rollback.sql` (desprograma el job y elimina la función; no desarchiva eventos). Después, si no quedan otros jobs, `p0-pgcron-disable.sql`.
+Hace, dentro de un único `begin/commit`: guardias (versión no registrada, función ausente, 0 jobs) → huellas previas → cuerpo de la migración → pausa del job → huellas posteriores idénticas → job único/inactivo/`*/15`/comando esperado → inserción de la versión. Esperado: estado **S2**, job `active=false`, 0 ejecuciones, huellas de contenido y de archivado idénticas. Parada: cualquier falla (todo revertido). Reversión: `revert-a2`.
 
-### Fase 3b — Activar el job (**A3**, tras revisar la evidencia de la fase 3)
+**Revisión de elegibilidad** (solo lectura, repetir justo antes de A2b y de A3):
 ```bash
-P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh archive-activate <HASH>
+bash supabase/drafts/staging-application/p0-staging.sh eligible <HASH>
 ```
-- Esperado: `active=true`, 1 job; a los ≤ 15 min una ejecución `succeeded` en `cron.job_run_details` sin cambio editorial.
-- Reversión: `p0-archive-pause.sql`.
+Entrega los ids, la hora de archivable (inicio + 120 min o fin del día civil, `America/Santiago`) y `P0_ELEGIBLES_N=<n> P0_ELEGIBLES_MD5=<md5>`. Hoy: n = 0.
 
-### Fase 4 — `202612200001` cerrojo (**A4**)
+**A2b — primer ciclo manual único**
+```bash
+P0_AUTORIZADO=si-autorizado-por-el-propietario P0_ELEGIBLES_N=<n> P0_ELEGIBLES_MD5=<md5> bash supabase/drafts/staging-application/p0-staging.sh a2b <HASH>
+```
+Se detiene sin escribir si la elegibilidad actual difiere de la revisada. Una transacción: ejecuta `private.radarrisas_archive_finished_v1()` una vez, exige archivados == n, huellas de contenido idénticas y no elegibles intactos, escribe la marca y lista los ids archivados en la evidencia (`a2b.txt`). Esperado: estado **S3**, job inactivo, `archive_eligible_now|0`. Parada: cualquier desviación (todo revertido, sigue S2). Reversión: `revert-a2` (no desarchiva; la evidencia lista los ids para decidir).
+
+**A3 — activar el MISMO job y observar**
+```bash
+P0_AUTORIZADO=si-autorizado-por-el-propietario P0_ELEGIBLES_N=<n> P0_ELEGIBLES_MD5=<md5> bash supabase/drafts/staging-application/p0-staging.sh a3 <HASH>
+bash supabase/drafts/staging-application/p0-staging.sh a3-observe <HASH>      # repetir hasta ≤ 15 min; sale con código 2 mientras no haya ejecución correcta
+```
+Rechazada sin marca de A2b o si la elegibilidad cambió desde la revisión. Esperado: estado **S4**, 1 job activo; `a3-observe`: ≥ 1 ejecución `succeeded` en `cron.job_run_details` y contenido editorial idéntico al de A3. Reversión: `revert-a2`.
+
+**A4 — cerrojo (202612200001)**: exige S4 y al menos una ejecución correcta observada del job.
 ```bash
 P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh lock <HASH>
-npm run check:engine-lock     # con las credenciales técnicas de staging; exit 0 = bloqueado
+npm run check:engine-lock     # exit 0 = bloqueado
 ```
-- Esperado: `lock_table_present|true`, huellas editoriales idénticas y **`catalogue_ok|true` antes de registrar** la versión `202612200001` (si el catálogo no es válido, no se registra); `check:engine-lock` exit 0.
-- Parada: exit 2/3 del check, cualquier cambio de huellas.
-- Reversión: `supabase/rollback/202612200001_engine_lock_v1_rollback.sql` solo con autorización de reversión del propietario.
+Registra la versión solo si `catalogue_ok|true`. Reversión: `supabase/rollback/202612200001_engine_lock_v1_rollback.sql` con autorización.
 
-### Fase 5 — Registrar `202612200002` (**A5**)
-```bash
-P0_AUTORIZADO=si-autorizado-por-el-propietario bash supabase/drafts/staging-application/p0-staging.sh register <HASH>
-```
-- Verifica las 36 huellas, 0 vínculos elegibles, y registra la versión sin repetir el backfill. Esperado: 56 filas en `schema_migrations`, `migration_present|202612200002|true`.
-- Reversión: `delete` de esa fila solo por decisión del propietario (la migración no se aplicó; el rollback de datos no es necesario).
+**A5 — registrar 202612200002**: `P0_AUTORIZADO=… bash …/p0-staging.sh register <HASH>` (36 huellas, 56 filas en `schema_migrations`, sin backfill).
 
-### Fase 6 — Comprobación obligatoria del catálogo real (solo lectura)
-```bash
-# en staging, con la conexión de la fase 1 (o execute_sql de solo lectura)
-psql … -f supabase/drafts/staging-application/p0-catalogue-check.sql   # esperado: última línea «catalogue_ok|true»
-```
-Verifica: config `MANUAL|false|{}`; registro del cerrojo cerrado; 6 disparadores `ENABLE ALWAYS`; función de estado `SECURITY DEFINER` con `search_path` vacío y sin EXECUTE para `anon`/`public`; roles de aplicación sin escritura sobre config/historial/cerrojo; 4 disparadores y 7 funciones de D5-sync con permisos mínimos; RLS de la tabla de sincronizaciones; función de archivado sin EXECUTE de aplicación; pg_cron instalada y **exactamente 1 job** con el cronograma y comando esperados y sin otros; funciones heredadas sin EXECUTE de `anon`/`authenticated`. Parada ante cualquier `false`.
+**Comprobación de catálogo real** (solo lectura): `p0-catalogue-check.sql`, esperado `catalogue_ok|true` (incluye «job activo solo con A2b validada y registro»). Fases 7–10: A6/A7 y pruebas de panel, aprobación manual y parada de emergencia.
 
-### Fases 7–10
-7. Integración de código y despliegue: con la autorización previa **A6** (fuera de este documento). 8. Comprobación posterior al despliegue (runbook §8). 9. Panel `/admin/control` ("bloqueada en v1.0"), aprobación manual de una candidata y parada de emergencia. 10. Ciclo integrado: **A7**, separada.
+**Reversión de A2 (`revert-a2`)** — estados S2/S3/S4/PREMATURE, una transacción: desprograma el job, restaura las tres funciones heredadas (pasos 2–4 idénticos byte a byte al rollback de producción, comprobado por prueba), elimina la función interna y borra la fila de `schema_migrations`; vuelve a **S1** y A2a puede repetirse. **No desarchiva eventos**: los archivados por A2b permanecen archivados (ids en la evidencia). En staging no existía un job previo, por eso se desprograma en lugar de reprogramar el heredado de producción.
 
 ## 5. Criterios de parada generales
 Cualquier huella editorial, de candidatas, vínculos, sincronizaciones, decisiones, configuración o historial distinta de la base; motor distinto de `MANUAL|false|{}`; error en una transacción (no se reintenta: se informa); elegibles ≠ esperado; más de 1 job de archivado; flujo `[staging]` en curso; CA no reconocida.
 
 ## 6. Reversión por fase (resumen)
-F2: `p0-pgcron-disable.sql`. F3: rollback 190001 (no desarchiva; por eso el primer ciclo es manual y comprobado) + F2. F3b: pausar el job. F4: rollback 200001. F5: borrar el registro. Recuperación total: el respaldo de la fase 1 restaurado según `docs/respaldo-mvp.md`, con autorización.
+A1: `p0-pgcron-disable.sql`. A2a/A2b/A3: `revert-a2` (→ S1) + A1 si se desea. A4: rollback 200001. A5: borrar la fila del registro. Recuperación total: el respaldo de la fase 1 según `docs/respaldo-mvp.md`, con autorización.
 
 ## 7. Costo
 USD 0 adicionales: pg_cron es una extensión incluida; un job de milisegundos cada 15 min; sin servicios, add-ons ni planes nuevos. **[I]** Confirmar en el panel de staging la disponibilidad del módulo Cron antes de A1.
 
 ## 8. Producción (no se ejecuta)
 Los controles obligatorios de v1.0 son procedimiento, no código del control declarativo: antes de cualquier promoción, ejecutar `p0-catalogue-check.sql` y las comprobaciones del runbook en el entorno real (catálogo, permisos, disparadores, pg_cron, cerrojo). `supabase/production-migrations.json` **no debe declarar** estas migraciones como aplicadas hasta que exista evidencia de aplicación real; `check-production-promotion.mjs` real permanece BLOQUEADA (esperado). La ampliación propuesta del control queda para v1.1.
+
+## Garantías verificadas en el ensayo local [C]
+- **Marca P0-A2B:** es solo un comentario de catálogo sobre la función interna; cuerpo, propietario y permisos son idénticos antes y después. Solo el propietario (`postgres`) puede escribirla o borrarla: `anon`, `authenticated`, `service_role` y `radarrisas_automation` no pueden ni comentar ni ejecutar la función.
+- **Concurrencia:** A2b y A3 toman `LOCK TABLE public.events IN SHARE ROW EXCLUSIVE MODE` con `lock_timeout` de 5 s al inicio de la transacción; elegibilidad, huellas y archivado ocurren bajo ese bloqueo (las lecturas siguen). Si otra sesión está escribiendo, la fase falla (55P03) sin cambios. El job sigue inactivo durante A2b.
+- **Estados anómalos:** PREMATURE e INCONSISTENT detienen toda fase (salvo `revert-a2` desde PREMATURE, por decisión suya); el orquestador no repara nada automáticamente.
+- **revert-a2:** no desarchiva eventos ni toca contenido editorial, candidatas, decisiones ni evidencias (huellas idénticas antes y después).

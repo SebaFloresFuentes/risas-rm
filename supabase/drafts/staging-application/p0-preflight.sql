@@ -26,6 +26,19 @@ select 'db_size|' || pg_size_pretty(pg_database_size(current_database()));
 -- Elegibilidad del primer ciclo (regla de 202612190001, America/Santiago, +120 min; sin hora: fin del día civil)
 select 'archive_eligible_now|' || count(*) from public.events e where e.archived_at is null and (case when e.event_time is null then ((e.event_date + 1)::timestamp at time zone 'America/Santiago') else ((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes' end) <= now();
 select 'archive_next_eligible_utc|' || coalesce(min(case when e.event_time is null then ((e.event_date + 1)::timestamp at time zone 'America/Santiago') else ((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes' end)::text, 'ninguno') from public.events e where e.archived_at is null;
+-- Máquina de estados del archivado (A1/A2a/A2b/A3): sonda de solo lectura
+select 'archive_probe|cron=' || coalesce((select extversion from pg_extension where extname = 'pg_cron'), 'no')
+  || '|jobs=' || case when to_regclass('cron.job') is null then 'na' else (xpath('/row/c/text()', query_to_xml('select count(*) as c from cron.job', false, true, '')))[1]::text end
+  || '|named=' || case when to_regclass('cron.job') is null then 'na' else (xpath('/row/c/text()', query_to_xml($q$select count(*) as c from cron.job where jobname = 'radarrisas-archive-expired-events'$q$, false, true, '')))[1]::text end
+  || '|registered=' || exists (select 1 from supabase_migrations.schema_migrations where version = '202612190001')::text
+  || '|fn=' || (to_regprocedure('private.radarrisas_archive_finished_v1(timestamp with time zone)') is not null)::text
+  || '|marker=' || (coalesce(obj_description(to_regprocedure('private.radarrisas_archive_finished_v1(timestamp with time zone)'), 'pg_proc'), '') like 'P0-A2B|%')::text
+  || '|runs_ok=' || case when to_regclass('cron.job_run_details') is null then 'na' else (xpath('/row/c/text()', query_to_xml($q$select count(*) as c from cron.job_run_details where status = 'succeeded'$q$, false, true, '')))[1]::text end;
+select x::text from unnest(case when to_regclass('cron.job') is null then array[]::xml[] else xpath('/table/row/c/text()', query_to_xml($q$select 'archive_job|' || jobid || '|' || schedule || '|active=' || active || '|' || command as c from cron.job where jobname = 'radarrisas-archive-expired-events'$q$, false, false, '')) end) x;
+select 'archive_marker|' || coalesce(nullif(obj_description(to_regprocedure('private.radarrisas_archive_finished_v1(timestamp with time zone)'), 'pg_proc'), ''), 'none');
+select 'archive_eligible_md5|' || md5(coalesce(string_agg(e.id::text, ',' order by e.id), '')) from public.events e where e.archived_at is null and (case when e.event_time is null then ((e.event_date + 1)::timestamp at time zone 'America/Santiago') else ((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes' end) <= now();
+select 'fp_archive_legacy_defs|' || md5(coalesce(string_agg(pg_get_functiondef(p.oid) || pg_get_userbyid(p.proowner), '|' order by p.proname), '')) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('archive_expired_events', 'radarrisas_archive_expired_events_v1', 'radarrisas_archive_finished_performances_v2');
+select 'archive_legacy_acl|' || coalesce(string_agg(p.proname || '=' || coalesce(p.proacl::text, 'null'), ';' order by p.proname), '') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('archive_expired_events', 'radarrisas_archive_expired_events_v1', 'radarrisas_archive_finished_performances_v2');
 -- Objetos de las migraciones nuevas (antes de aplicar: ausentes salvo D5-sync)
 select 'lock_table_present|' || (to_regclass('private.radarrisas_engine_lock_v1') is not null)::text;
 select 'lock_status_fn_present|' || (to_regprocedure('public.radarrisas_engine_lock_status_v1()') is not null)::text;
