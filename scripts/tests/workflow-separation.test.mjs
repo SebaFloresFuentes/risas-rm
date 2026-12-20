@@ -23,7 +23,6 @@ const prodJob = (text) => text.slice(text.search(/\n {2}(discover|verify):\n/) +
 const jobIfs = (text) => [...text.matchAll(/^ {4}if:\s*(.+)$/gm)].map((m) => m[1].trim());
 // Despacho manual con escritura: solo el propietario (ID numérico de GitHub).
 const OWNER_ACTOR_ID = '49701603';
-const OWNER_WRITE = `github.actor_id == '${OWNER_ACTOR_ID}' && github.triggering_actor == github.actor`;
 // Dos jobs por workflow desde el programador externo (main, PR #7): `coordinate` (sin entorno ni secretos) y el job productivo, que depende de él.
 const COORDINATE_JOB_IF = "github.ref == 'refs/heads/main'";
 const PRODUCTION_JOB_IF = `"!cancelled() && github.ref == 'refs/heads/main' && (needs.coordinate.outputs.proceed == 'true' || (github.event_name == 'schedule' && needs.coordinate.result != 'success')) && (github.run_attempt == '1' || github.triggering_actor == github.actor) && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule')) && (github.event_name != 'workflow_dispatch' || inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled))"`;  // tal como está en main, con las comillas YAML

@@ -182,9 +182,15 @@ echo "SECURITY|llamada simulada (no se toca el Llavero)" >> "$SHIM_LOG"; echo "c
     // Clon local del repositorio en el commit exacto (HEAD, rama local/integracion-conjunta) + los 6 archivos nuevos sin confirmar
     const WT = `${T}/wt`;
     const sh = (cmd, o = {}) => spawnSync('bash', ['-c', cmd], { encoding: 'utf8', ...o });
-    const HEADFULL = sh(`git -C "${root}" rev-parse HEAD`).stdout.trim();
-    sh(`git clone -q --local "${root}" "${WT}" && git -C "${WT}" checkout -q local/integracion-conjunta && git -C "${WT}" reset -q --hard ${HEADFULL}`);
+    const REPOHEAD = sh(`git -C "${root}" rev-parse HEAD`).stdout.trim();
+    sh(`git clone -q --local "${root}" "${WT}" && git -C "${WT}" checkout -q local/integracion-conjunta && git -C "${WT}" reset -q --hard ${REPOHEAD}`);
     const NEW = ['supabase/drafts/staging-application/p0-archive-sim-lib.sh', 'supabase/drafts/staging-application/p0-archive-sim-plan.sql', 'supabase/drafts/staging-application/p0-archive-sim-run.sql', 'supabase/drafts/staging-application/p0-archive-sim.sh', 'scripts/test-archive-sim-local.mjs', 'docs/procedimiento-simulacion-archivado-staging.md'];
+    // Los 6 archivos de la simulación ya están versionados en el repositorio, pero el test modela el estado para el que se diseñó el
+    // envoltorio: archivos NUEVOS sin confirmar (la guarda de «cambios ajenos» solo los admite como «??»). Se retiran del HEAD del clon
+    // con un commit propio del clon (no toca el repositorio ni las guardas); sync() los vuelve a copiar como no rastreados.
+    sh(`git -C "${WT}" -c user.name=sim -c user.email=sim@localhost rm -q --cached -- ${NEW.map((f) => `"${f}"`).join(' ')} && git -C "${WT}" -c user.name=sim -c user.email=sim@localhost commit -q -m "sim: archivos de la simulación sin confirmar"`);
+    const HEADFULL = sh(`git -C "${WT}" rev-parse HEAD`).stdout.trim();
+    if (sh(`git -C "${WT}" ls-files -- ${NEW.map((f) => `"${f}"`).join(' ')}`).stdout.trim()) throw new Error('fixture: los archivos de la simulación siguen versionados en el clon');
     const sync = () => { for (const f of NEW) { fs.mkdirSync(path.dirname(`${WT}/${f}`), { recursive: true }); fs.copyFileSync(`${root}${f}`, `${WT}/${f}`); } };
     sync();
     const sha = (f) => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
