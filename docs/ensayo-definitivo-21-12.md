@@ -5,7 +5,7 @@ P4 y P5 existirán únicamente si el ensayo y el respaldo se ejecutan de verdad 
 Etiquetas: [C] comprobado en esta sesión; [I] inferido, a confirmar.
 
 ## 0. Congelar el commit (obligatorio)
-- Commit de trabajo: el HEAD de `local/integracion-con-main` que apruebes (hoy `5b4eb2c`, más el commit de estos documentos). **El mismo hash debe usarse el 21-12 y el 22-12**: `prod-phase.sh` exige HEAD igual al hash indicado, árbol limpio y la autorización lleva sus 7 primeros caracteres. No hagas commits entre el ensayo y la ventana.
+- Commit de trabajo: el HEAD de `local/integracion-con-main` que apruebes (el último commit local que apruebes; no es válido ninguno anterior a la corrección de pruebas `922eb5e`). **El mismo hash debe usarse el 21-12 y el 22-12**: `prod-phase.sh` exige HEAD igual al hash indicado, árbol limpio y la autorización lleva sus 7 primeros caracteres. No hagas commits entre el ensayo y la ventana.
 - `production-migrations.json` no cambia en todo el proceso (no declara nada como aplicado hasta Q1 y tu decisión).
 ```bash
 cd ~/RadarRisas-work/integracion-con-main
@@ -36,12 +36,26 @@ Sugerido: 21-12 a las 10:21 (≈ 35 min en total). No hace falta coordinar con e
 | 1 | Línea base de producción (solo lectura, `BEGIN READ ONLY`) | `bash $P/prod-phase.sh preflight $HASH` | 1 min | `estado\|P0\|migraciones=6\|...\|motor=absent`, `preflight\|ok` | estado ≠ P0, motor ≠ `absent`, error de TLS/CA |
 | 2 | **Respaldo fresco** (requiere tu autorización independiente) | `bash $P/prod-phase.sh backup $HASH` | 2–5 min | `respaldo\|ok\|$HOME/RadarRisas-backups/production/prod-copy-<UTC>` con `production.dump`, `roles.sql`, `cron-jobs.txt`, `preflight.txt`, `production.sha256`, `backup-evidence.json` | «Producción cambió durante el volcado»; roles con contraseñas (`includesRolePasswords:true`) |
 | 3 | Integridad del respaldo | `BK=<carpeta del paso 2>; (cd $BK && shasum -a 256 -c production.sha256); stat -f %Lp $BK` | 10 s | 4 × OK y modo `700` | cualquier diferencia |
-| 4 | **Ensayo definitivo aislado** (restaura el respaldo en contenedores `--network none` y recorre toda la cadena) | `EVIDENCE_OUT=$HOME/RadarRisas-backups/production/rehearsal-$(date -u +%Y%m%dT%H%MZ).json node scripts/test-prod-apply-local.mjs $BK` | 4–7 min | `RESULTADO: N correctas, 0 fallos` (hoy 120/0 con la copia del 19-12) y se escribe el JSON `rehearsal` | cualquier `FALLO\|`; no se escribe evidencia |
+| 4 | **Ensayo definitivo aislado** (restaura el respaldo en contenedores `--network none` y recorre toda la cadena) | `EVIDENCE_OUT=$HOME/RadarRisas-backups/production/rehearsal-$(date -u +%Y%m%dT%H%MZ).json node scripts/test-prod-apply-local.mjs $BK` | 4–7 min | `RESULTADO: N correctas, 0 fallos` (hoy 128/0 con la copia del 19-12) y se escribe el JSON `rehearsal` | cualquier `FALLO\|`; no se escribe evidencia |
 | 5 | Sin residuos | `docker ps -a --format '{{.Names}}' \| grep -E 'prodtest\|sim' ; git status --short` | 10 s | vacío y árbol limpio | contenedores sin red restantes (`docker rm -f <nombre>`: solo los `prodtest-*`) |
 | 6 | Evidencia P4/P5 (solo si 2–5 salieron limpios) | ver §3 | 5 min | `check-production-promotion.mjs`: P1–P6 OK, Q1/Q2 FALTA | alguna compuerta distinta de OK |
 
 Aislamiento: el script crea los contenedores con `--network none` y `prod-phase.sh` en modo local verifica `NetworkMode=none` antes de cada fase; ninguna conexión externa se usa entre los pasos 4 y 5. Si quieres una barrera adicional, desactiva la red del equipo mientras dura el paso 4 (la imagen ya está local).
-Qué cubre (mismo código que ya dio 120/0 el 20-12): restauración del respaldo con huellas idénticas; P0 base; consolidada; archivado y cambio del cron `5 * * * *` → `*/15` (regla 119/121 min); cerrojo en MANUAL|false|{}; D5-sync (identidad, concurrencia, URL heredada); **202612200003** (H0–H12, H10b–H10d: administrador conserva la RPC administrativa con PT409, anónima/no administradora/automatización/verificador/service_role sin la RPC directa, cerrojo, archivado y motor sin cambios); permisos y RLS (anon sin RPC `radarrisas_*`); integridad editorial (huellas); reversiones en orden inverso; rechazos por HEAD, rama, árbol, manifiesto, respaldo caducado, ventana, autorización y flujos en curso; delta-export/delta-verify; archive-evidence; recuperación por restauración del volcado previo.
+Qué cubre (mismo código que dio 128/0 el 20-12): restauración del respaldo con huellas idénticas; P0 base; consolidada; archivado y cambio del cron `5 * * * *` → `*/15` (regla 119/121 min); cerrojo en MANUAL|false|{}; D5-sync (identidad, concurrencia, URL heredada); **202612200003** (H0–H12, H10b–H10h: administrador conserva la RPC administrativa con PT409, anónima/no administradora/automatización/verificador/service_role sin la RPC directa, cerrojo, archivado y motor sin cambios); permisos y RLS (anon sin RPC `radarrisas_*`); integridad editorial (huellas); reversiones en orden inverso; rechazos por HEAD, rama, árbol, manifiesto, respaldo caducado, ventana, autorización y flujos en curso; delta-export/delta-verify; archive-evidence; recuperación por restauración del volcado previo.
+
+## 2b. Comprobaciones del entorno hechas el 20-12 [C] y garantías del procedimiento
+- Docker 27.4.0 disponible; imágenes locales `public.ecr.aws/supabase/postgres:17.12.0.000` y `postgres:17-alpine` presentes (el ensayo no descarga nada).
+- Llavero: existe el elemento `radarrisas-prod-db` (se comprobó solo su existencia, sin `-w`, sin imprimir la credencial). `prod-phase.sh` lo lee en memoria y nunca lo escribe en pantalla, archivos ni argumentos de proceso.
+- Respaldo con integridad verificable: `production.sha256` + `backup-evidence.json` (huellas por tabla) y comprobación estricta de igualdad con producción en el momento del volcado.
+- Restauración y pruebas sin red: contenedores `--network none`; las fases locales verifican `NetworkMode=none` antes de ejecutarse.
+- Evidencias solo con todo correcto: `EVIDENCE_OUT` se escribe únicamente con 0 fallos; un fallo deja el archivo sin crear (probado el 20-12: la ejecución con 1 fallo no escribió evidencia).
+- Aborto ante desviaciones: HEAD distinto, árbol sucio, manifiesto ≠ 23/23, huellas distintas, ejecuciones de GitHub en curso, minuto fuera de ventana, estado ≠ esperado.
+
+### Salidas esperadas (resumen)
+`preflight`: `estado|P0|migraciones=6|…|motor=absent` y `preflight|ok`. `backup`: `respaldo|ok|<carpeta>`. Integridad: 4 líneas `OK`, modo `700`. Ensayo: `RESULTADO: 128 correctas, 0 fallos`, exit 0, evidencia escrita. Residuos: ninguno.
+
+### Q1 no es un requisito previo
+Q1 (postcheck) **solo existe después** de aplicar las migraciones el 22-12; no se pide ni se genera el 21-12. El 21-12 solo producen P4 (ensayo) y P5 (respaldo). Detalle en `ciclo-evidencias-y-congelacion.md`.
 
 ## 3. Evidencias (solo reales)
 `prod-phase.sh` exige el árbol **limpio, incluidos archivos sin versionar**, y `supabase/production-evidence/` no está en `.gitignore`: por eso **no copies las evidencias al
