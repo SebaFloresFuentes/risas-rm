@@ -1,0 +1,71 @@
+columns_acl|b84a980369a9270b20816003801d41c7
+fn|archive_expired_events()|1f428590306274610b8093aa4653bbac|true|{"search_path=\"\""}|postgres=X/postgres,service_role=X/postgres
+fn|ingest_detected_candidate(jsonb)|e9918b187210077f88e30bbedcabc779|false|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres
+fn|private.radarrisas_apply_identity_sync_v1(uuid,text)|ed242fced260ba8304279787b65957e9|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_archive_finished_v1(timestamp with time zone)|7025bc0af617a853d64c9d6b86c644e1|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_backfill_identity_columns_v1(boolean)|06e09ed8261d853e4412f60b8f892ff9|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_candidate_field_v1(event_candidates,text)|87b7a791f9a5033bf8b7b39a596386ad|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_engine_lock_guard_v1()|586009e662addf017e653117248117b0|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_evaluation_context_v1(uuid,timestamp with time zone)|a47df5a03ee006b3b6867b850a3ac980|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_evidence_link_identity_guard_v1()|26f33d8ebb020c4e6ff683f80a795fe9|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_identity_links_immutable_v1()|029959732f3cc0de62867d9b11d9921e|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_identity_links_sync_trigger_v1()|19a19bec9b10d029aaf4271f48d1f931|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_identity_syncs_immutable_v1()|df9d9e516fd97b0a1c7adccb9b6ec441|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_informational_v1(jsonb,text,timestamp with time zone)|06311762373c19b94688a2765fdacfc9|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_legacy_url_v1(text)|89184b85d646eb315f0c68b4bc9385c8|false|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_rollback_identity_sync_v1(text)|7c58252cc41c0b7d5668a6338b121883|true|{"search_path=\"\""}|postgres=X/postgres
+fn|private.radarrisas_withdraw_identity_sync_v1(uuid,text)|28e5a4d229bc4a6bf87a32fee0c2a69d|true|{"search_path=\"\""}|postgres=X/postgres
+fn|publish_event_candidate(uuid)|e03bc658d0bbfd89058ac25be5457a36|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|publish_event_candidate_reviewed_v1(uuid,boolean)|024fd9ab0200c19f12252862cc87df26|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_admin_diagnose_v1(uuid,text)|a86d628233bb1091c2cda4d5a682cb43|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_admin_emergency_stop_v1()|2d8b32b64d4ad4f5f79c569c6a1eb2ea|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_admin_resolve_candidate_suggestion_v1(uuid,text,text)|48d473f7ce36b11568b89b92ab29f34e|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_admin_revoke_identity_link_v1(uuid,text)|325128a7e06380e1bbd568b428328c6e|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_admin_update_config_v1(bigint,text,boolean,text,jsonb)|d4ca2dffd9769105d82707f262dc684b|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_apply_commercial_observation_v1(jsonb)|f57dcd7715d314f3055ebd6c584eef75|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_archive_expired_events_v1()|bd2e66d9e740515bbb02c75846de2a46|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_archive_finished_performances_v2()|37fb264c2ae8db7f85fb136d47af678e|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_automatic_publication_gate_v1(uuid)|7cb2e8f24f6e390e2153541f64b627e4|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_claim_verification_v1(uuid,uuid,uuid)|006fb3a679e5c77cfaebde667e105628|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_classify_candidate_history_v1(jsonb)|ed57f16788f7f63caf5998c105d9f14c|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_classify_candidate_history_v2(jsonb)|014d631b324e8866fd49fbb92125a886|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_classify_candidate_history_v3(jsonb)|3bcf357d415b656a5fdabbc44cd409ad|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_create_candidate_from_identity_review_v1(uuid)|ce9a5cfd91225cc39203d5cca48eee0b|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_custom_access_token_hook(jsonb)|05c46a6696dc8ebe213a71c76195c80f|true|{"search_path=\"\""}|postgres=X/postgres,supabase_auth_admin=X/postgres
+fn|radarrisas_diagnose_informational_v1(uuid,text,timestamp with time zone)|1ca08c1111d3f75ee9dd126791194968|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_engine_lock_status_v1()|e9549c81516c15f43583e425bab0b251|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres,radarrisas_automation=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_get_verification_observation_v1(uuid)|79b6e2066c4bbbc302fa8238f7b40fa6|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_guard_legacy_candidate_url_v1()|551f25fb0ee77c84b8b2451ba2129598|true|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_ingest_candidate_v1(jsonb)|88b5bbc4c9a2fc5b26c82d96be754b85|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_ingest_incomplete_candidate_internal_v1(jsonb)|882b918bf233db23410571d61d4f456e|true|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_ingest_incomplete_candidate_v1(jsonb)|c86da1e01e385600dacd8f47a6cea9dd|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_ingest_source_candidate_v1(jsonb,boolean)|06ff7075474d09778846209781b3911b|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_ingest_source_candidate_v2(jsonb,boolean)|4bdeaa1a85945439eef361d00496431c|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_link_source_observation_v1(uuid,uuid)|44893e36c5d773aa9b888b58552f76fc|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_match_text_v1(text)|4af9f68a044504e90372af93ca9593bd|false|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_public_event_v1(text)|aefc784f9fbfb6d73b971fa4222f7bfa|true|{"search_path=\"\""}|anon=X/postgres,authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_publish_bound_verification_v1(uuid,uuid,uuid,uuid)|2649f1b4bc13c4bfb67a4598e4dda163|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_publish_candidate_internal_v1(uuid)|26ed282180e2641e1010b6a07bc62321|true|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_publish_verified_candidate_v1(uuid,uuid)|97af474356e270e08236ae6028c19562|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_queue_weak_identity_v1(jsonb,boolean)|64b9f58db7c78f386633cae21a12cb3b|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_reconcile_publication_v1(uuid,uuid,uuid,uuid)|eba8b06678a30a3219dfa169a9f77fd6|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_reconcile_verification_v1(uuid,uuid)|ea0b95bf51883d6c8817f451f3e5d638|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_record_event_evidence_v1(jsonb)|713ae987096a7ab1ff2567a716cd4274|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_record_source_verification_v1(jsonb)|e52acd6c6286829c8befbd237da538cf|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_record_verified_ticket_link_v1(uuid,text)|279db8a69c7b31ea28e20d72fd76ca09|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_record_verified_year_evidence_v1(uuid,text)|ac35033561bf7127b87e937a521fe7b2|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_recover_publication_binding_v1(uuid,uuid,uuid)|ed917b248a71afc539cffae182d6bb2a|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_recover_verification_binding_v1(uuid,uuid,uuid)|5b9b51a22ff5962102d9005b8b89cda3|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_verifier=X/postgres
+fn|radarrisas_reject_evidence_mutation_v1()|7187e9906b185465db5766a4e0bc8ed6|false|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_resolve_source_observation_v1(uuid,uuid)|16799be3637c569972c984f2acfdf6ad|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_resolve_weak_identity_v1(uuid)|0992dbd353fa6f2b4166169c62a120be|true|{"search_path=\"\""}|authenticated=X/postgres,postgres=X/postgres
+fn|radarrisas_set_automatic_publishing_config_v1(text,boolean,text,jsonb)|e9b7ac806c13550a54ac83c49f0cf264|true|{"search_path=\"\""}|postgres=X/postgres
+fn|radarrisas_suggest_candidate_enrichment_v1(jsonb)|15e42f79937ebfc09099413b85a4a452|true|{"search_path=\"\""}|postgres=X/postgres,radarrisas_automation=X/postgres
+fn|radarrisas_sync_event_sold_out_compatibility_v1()|b42406a0b69c5ea00d81b60a0384e5d8|false|{"search_path=\"\""}|postgres=X/postgres
+hosted|default_acl_postgres|8c1e6c55dad146de61b95b526b7b3523
+hosted|roles_attrs|anon:super=false:bypassrls=false:login=false:inherit=true authenticated:super=false:bypassrls=false:login=false:inherit=true radarrisas_automation:super=false:bypassrls=false:login=false:inherit=false radarrisas_verifier:super=false:bypassrls=false:login=false:inherit=false
+hosted|schema_privs|anon:auth:usage=true:create=false anon:cron:usage=false:create=false anon:private:usage=false:create=false anon:public:usage=true:create=false anon:supabase_migrations:usage=false:create=false authenticated:auth:usage=true:create=false authenticated:cron:usage=false:create=false authenticated:private:usage=false:create=false authenticated:public:usage=true:create=false authenticated:supabase_migrations:usage=false:create=false
+hosted|tables_acl|ea4aef5674a1bf87dde60404d3348c9d
+policies|19|21c03a18ab8d2f005fce85ae781024de
+tables_count|21
+triggers|14|d3accb24e33ef81eefb94d94581df3b0
