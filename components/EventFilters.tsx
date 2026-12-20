@@ -31,13 +31,13 @@ export default function EventFilters({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder="🔎 Buscar comediante o show..."
-        className="rounded-xl border border-white/10 bg-white/5 px-4 py-4 outline-none transition focus:border-purple-400"
+        className="rounded-xl border border-line bg-card px-4 py-4 outline-none transition focus:border-brand-soft"
       />
 
       <select
         value={comuna}
         onChange={(e) => onComunaChange(e.target.value)}
-        className="rounded-xl border border-white/10 bg-[#181720] px-4 py-4"
+        className="rounded-xl border border-line bg-card px-4 py-4"
       >
         <option value="">Todas las comunas</option>
 
@@ -51,7 +51,7 @@ export default function EventFilters({
       <select
         value={venue}
         onChange={(e) => onVenueChange(e.target.value)}
-        className="rounded-xl border border-white/10 bg-[#181720] px-4 py-4"
+        className="rounded-xl border border-line bg-card px-4 py-4"
       >
         <option value="">Todos los locales</option>
 
@@ -65,7 +65,7 @@ export default function EventFilters({
       <select
         value={sort}
         onChange={(e) => onSortChange(e.target.value)}
-        className="rounded-xl border border-white/10 bg-[#181720] px-4 py-4"
+        className="rounded-xl border border-line bg-card px-4 py-4"
       >
         <option value="date">Fecha más próxima</option>
         <option value="price">Menor precio</option>

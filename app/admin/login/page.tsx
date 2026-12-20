@@ -91,22 +91,22 @@ function AdminLogin({ errorParam }: { errorParam: string | null }) {
 
   return (
     <main className="flex min-h-[75vh] items-center justify-center px-6 py-16">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#181720] p-8 shadow-2xl">
+      <div className="w-full max-w-md rounded-3xl border border-line bg-card p-8 shadow-2xl">
         <div className="mb-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-purple-400">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-soft">
             RadarRisas
           </p>
-          <h1 className="mt-3 text-3xl font-black text-white">
+          <h1 className="mt-3 text-3xl font-black text-foreground">
             Administración
           </h1>
-          <p className="mt-3 text-sm text-zinc-400">
+          <p className="mt-3 text-sm text-muted">
             Ingresa con tu cuenta autorizada.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm text-zinc-300">
+            <label htmlFor="email" className="mb-2 block text-sm text-soft">
               Correo electrónico
             </label>
             <input
@@ -116,12 +116,12 @@ function AdminLogin({ errorParam }: { errorParam: string | null }) {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white outline-none focus:border-purple-400"
+              className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-foreground outline-none focus:border-brand-soft"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm text-zinc-300">
+            <label htmlFor="password" className="mb-2 block text-sm text-soft">
               Contraseña
             </label>
             <input
@@ -131,12 +131,12 @@ function AdminLogin({ errorParam }: { errorParam: string | null }) {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white outline-none focus:border-purple-400"
+              className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-foreground outline-none focus:border-brand-soft"
             />
           </div>
 
           {shownError && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-danger">
               {shownError}
             </p>
           )}
@@ -144,7 +144,7 @@ function AdminLogin({ errorParam }: { errorParam: string | null }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-purple-400 px-5 py-3 font-bold text-purple-950 transition hover:bg-purple-300 disabled:opacity-50"
+            className="w-full rounded-xl bg-brand-strong px-5 py-3 font-bold text-white transition hover:bg-brand-deep disabled:opacity-50"
           >
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </button>

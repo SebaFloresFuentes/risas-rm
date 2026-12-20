@@ -5,10 +5,10 @@ import { commercialFreshness } from "@/lib/automation-freshness.mjs";
 // C.3: frescura de la verificación comercial. Solo lectura, con la sesión
 // del administrador; se renderiza después de comprobar el acceso al panel.
 const STYLES = {
-  ok: "border-emerald-400/30 text-emerald-300",
-  stale: "border-amber-400/40 text-amber-300",
-  critical: "border-red-400/40 text-red-300",
-  unknown: "border-amber-400/40 text-amber-300",
+  ok: "border-emerald-400/30 text-success",
+  stale: "border-amber-400/40 text-warning",
+  critical: "border-red-400/40 text-danger",
+  unknown: "border-amber-400/40 text-warning",
 } as const;
 
 export default async function AutomationFreshness() {
@@ -31,7 +31,7 @@ export default async function AutomationFreshness() {
 
   if (attempt.error || verified.error || total.error || unknown.error) {
     return (
-      <section className={`mt-8 rounded-2xl border bg-[#181720] p-5 text-sm ${STYLES.unknown}`} role="status">
+      <section className={`mt-8 rounded-2xl border bg-card p-5 text-sm ${STYLES.unknown}`} role="status">
         No se pudo consultar la frescura de la verificación comercial. No se asume que la automatización esté funcionando.
       </section>
     );
@@ -46,20 +46,22 @@ export default async function AutomationFreshness() {
 
   return (
     <section
-      className={`mt-8 rounded-2xl border bg-[#181720] p-5 text-sm ${STYLES[status.level]}`}
+      className={`mt-8 rounded-2xl border bg-card p-5 text-sm ${STYLES[status.level]}`}
       role={status.level === "ok" ? "status" : "alert"}
     >
-      <h2 className="font-bold text-white">Automatización comercial</h2>
+      <h2 className="font-bold text-foreground">Automatización comercial</h2>
       <p className="mt-2">{status.message}</p>
-      <p className="mt-1 text-zinc-400">
+      <p className="mt-1 text-muted">
         Última confirmación de disponibilidad:{" "}
         {status.verifiedLabel ?? "sin registro"}
         {status.upcomingEvents !== null &&
           ` · Funciones próximas: ${status.upcomingEvents}, sin disponibilidad confirmada (unknown): ${status.upcomingUnknown ?? "?"}`}
       </p>
-      <p className="mt-1 text-xs text-zinc-500">
-        Los ciclos programados de GitHub pueden retrasarse varias horas. Los avisos automáticos por correo de
-        Healthchecks aún no están validados: si la tarjeta no está en verde, revisa GitHub Actions.
+      <p className="mt-1 text-xs text-muted">
+        Los ciclos programados de GitHub pueden retrasarse varias horas. Se confirmó la recepción de avisos por
+        correo de Healthchecks (UP y DOWN) solo para Producción-Discovery, Producción-Commercial y Staging-Discovery;
+        el monitor del Scheduler de Cloudflare sigue sin confirmar. Un correo recibido no prueba que toda la
+        automatización funcione: si la tarjeta no está en verde, revisa GitHub Actions.
       </p>
     </section>
   );

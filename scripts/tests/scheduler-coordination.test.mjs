@@ -255,3 +255,27 @@ test('C: las reejecuciones solicitadas por el bot nunca continúan ni escriben',
   // Una reejecución no cuenta como ciclo fiable para deduplicar.
   assert.equal(isTrustedRun(botRun(3, 'discovery@2026-12-07T11:17Z', { run_attempt: 2 })), false);
 });
+
+test('C2: con el programador principal, ventana de cobertura por ciclo y recuperación de omitidos', () => {
+  const at = (iso) => Date.parse(iso);
+  // Descubrimiento: el externo de las 11:17Z cubre el cron de 12:17Z aunque GitHub lo retrase horas.
+  const disc = { workflow: 'discover-events.yml', event: 'schedule', schedule: '17 12 * * *', ...OWNER, runAttempt: '1', runId: 900, externalPrimary: true };
+  const extDisc = botRun(800, 'discovery@2026-12-07T11:17Z', { status: 'completed', conclusion: 'success', created_at: '2026-12-07T11:17:05Z' });
+  assert.equal(decideRun({ ...disc, nowMs: at('2026-12-07T15:40:00Z'), runs: [extDisc] }).reason, 'covered_by_external', 'cron retrasado 3 h: cubierto');
+  assert.equal(decideRun({ ...disc, nowMs: at('2026-12-08T12:20:00Z'), runs: [extDisc] }).proceed, true, 'externo de ayer: no cubre el ciclo de hoy');
+  // Externo fallido: el cron recupera el ciclo omitido.
+  assert.equal(decideRun({ ...disc, nowMs: at('2026-12-07T12:20:00Z'), runs: [{ ...extDisc, conclusion: 'failure' }] }).proceed, true);
+  // Un título externo fabricado por otro actor no cubre nada.
+  const forged = { ...extDisc, actor: { id: 1234 }, triggering_actor: { id: 1234 } };
+  assert.equal(decideRun({ ...disc, nowMs: at('2026-12-07T12:20:00Z'), runs: [forged] }).proceed, true);
+  // Comercial completa: 90 min; próximas 36 h: 50 min.
+  const com = { workflow: 'verify-commercial.yml', event: 'schedule', ...OWNER, runAttempt: '1', runId: 901, externalPrimary: true };
+  const extFull = botRun(810, 'commercial@2026-12-07T12:41Z', { status: 'completed', conclusion: 'success', created_at: '2026-12-07T12:41:05Z' });
+  assert.equal(decideRun({ ...com, schedule: '41 */3 * * *', nowMs: at('2026-12-07T13:50:00Z'), runs: [extFull] }).reason, 'covered_by_external');
+  assert.equal(decideRun({ ...com, schedule: '41 */3 * * *', nowMs: at('2026-12-07T14:30:00Z'), runs: [extFull] }).proceed, true);
+  const extUp = botRun(811, 'commercial_upcoming@2026-12-07T13:13Z', { status: 'in_progress', conclusion: null, created_at: '2026-12-07T13:13:05Z' });
+  assert.equal(decideRun({ ...com, schedule: '13 * * * *', nowMs: at('2026-12-07T13:40:00Z'), runs: [extUp] }).reason, 'covered_by_external');
+  assert.equal(decideRun({ ...com, schedule: '13 * * * *', nowMs: at('2026-12-07T14:10:00Z'), runs: [extUp] }).proceed, true);
+  // Un ciclo de otro tipo no cubre: la completa no la cubre un externo de próximas 36 h.
+  assert.equal(decideRun({ ...com, schedule: '41 */3 * * *', nowMs: at('2026-12-07T13:41:00Z'), runs: [extUp] }).proceed, true);
+});

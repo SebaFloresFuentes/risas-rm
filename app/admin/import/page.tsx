@@ -128,10 +128,10 @@ async function ImportDashboard({
   const message = messages[result];
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-6 py-16 text-white">
+    <main className="mx-auto min-h-screen max-w-3xl px-6 py-16 text-foreground">
       <a
         href="/admin"
-        className="text-sm text-purple-300 hover:underline"
+        className="text-sm text-brand-soft hover:underline"
       >
         ← Volver al panel
       </a>
@@ -140,24 +140,24 @@ async function ImportDashboard({
         Importación de espectáculos
       </h1>
 
-      <p className="mt-4 text-zinc-400">
+      <p className="mt-4 text-muted">
         Comprueba duplicados e importa nuevos espectáculos
         como candidatos pendientes de revisión.
       </p>
 
-      <div className="mt-8 rounded-2xl border border-white/10 bg-[#181720] p-6">
+      <div className="mt-8 rounded-2xl border border-line bg-card p-6">
         <h2 className="text-xl font-bold">
           Los Disociados
         </h2>
 
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-muted">
           27 de noviembre de 2026 · 20:30 · Teatro Cachafaz
         </p>
 
         <form action={testIngestion} className="mt-6">
           <button
             type="submit"
-            className="rounded-xl bg-purple-400 px-5 py-3 font-bold text-purple-950 hover:bg-purple-300"
+            className="rounded-xl bg-brand-strong px-5 py-3 font-bold text-white hover:bg-brand-deep"
           >
             Probar detección de duplicado
           </button>
@@ -167,12 +167,12 @@ async function ImportDashboard({
       {message && (
         <div
           role="status"
-          className="mt-6 rounded-xl border border-white/10 bg-white/5 p-5"
+          className="mt-6 rounded-xl border border-line bg-tint p-5"
         >
           <p className="font-medium">{message}</p>
 
           {result === "error" && params.message && (
-            <p className="mt-2 break-words text-sm text-red-300">
+            <p className="mt-2 break-words text-sm text-danger">
               {params.message}
             </p>
           )}
@@ -186,7 +186,7 @@ async function ImportDashboard({
     {params.importResult && (
       <div
         role="status"
-        className="mt-6 rounded-xl border border-white/10 bg-white/5 p-4 text-sm"
+        className="mt-6 rounded-xl border border-line bg-tint p-4 text-sm"
       >
         {params.importResult === "empty"
           ? "No hay candidatos nuevos para importar."
@@ -211,8 +211,8 @@ export default function ImportPage({
     return (
       <Suspense
         fallback={
-          <main className="mx-auto min-h-screen max-w-3xl px-6 py-16 text-white">
-            <p className="text-zinc-400">
+          <main className="mx-auto min-h-screen max-w-3xl px-6 py-16 text-foreground">
+            <p className="text-muted">
               Cargando panel de importación...
             </p>
           </main>

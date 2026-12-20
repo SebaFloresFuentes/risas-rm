@@ -170,12 +170,12 @@ export default function CandidateImportForm() {
   ).length;
 
   return (
-    <section className="mt-10 rounded-2xl border border-white/10 bg-[#181720] p-6">
-      <h2 className="text-xl font-bold text-white">
+    <section className="mt-10 rounded-2xl border border-line bg-card p-6">
+      <h2 className="text-xl font-bold text-foreground">
         Importar candidatos desde JSON
       </h2>
 
-      <p className="mt-3 text-sm text-zinc-400">
+      <p className="mt-3 text-sm text-muted">
         Pega el contenido de
         {" "}
         <code>data/normalized-candidates.json</code>.
@@ -197,38 +197,38 @@ export default function CandidateImportForm() {
             setConfirmed(false);
           }}
           placeholder={'{"candidates":[]}'}
-          className="w-full rounded-xl border border-white/10 bg-black/40 p-4 font-mono text-sm text-white"
+          className="w-full rounded-xl border border-line bg-surface p-4 font-mono text-sm text-foreground"
         />
 
         {preview.error && (
           <p
             role="alert"
-            className="text-sm text-red-300"
+            className="text-sm text-danger"
           >
             {preview.error}
           </p>
         )}
 
         {!preview.error && payload.trim() && (
-          <div className="rounded-xl border border-white/10 p-4">
-            <h3 className="font-bold text-white">
+          <div className="rounded-xl border border-line p-4">
+            <h3 className="font-bold text-foreground">
               Vista previa
             </h3>
 
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
-              <span className="text-zinc-300">
+              <span className="text-soft">
                 Detectados: {total}
               </span>
-              <span className="text-green-400">
+              <span className="text-success">
                 Completos: {total - invalidCount}
               </span>
-              <span className="text-red-400">
+              <span className="text-danger">
                 Con problemas: {invalidCount}
               </span>
             </div>
 
             {total === 0 && (
-              <p className="mt-4 text-sm text-zinc-400">
+              <p className="mt-4 text-sm text-muted">
                 El archivo no contiene candidatos.
               </p>
             )}
@@ -242,10 +242,10 @@ export default function CandidateImportForm() {
                   return (
                     <div
                       key={index}
-                      className="rounded-xl border border-white/10 bg-black/20 p-4"
+                      className="rounded-xl border border-line bg-surface p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-bold text-white">
+                        <p className="font-bold text-foreground">
                           {text(candidate.comedian) ||
                             "Artista sin identificar"}
                         </p>
@@ -253,8 +253,8 @@ export default function CandidateImportForm() {
                         <span
                           className={
                             problems.length
-                              ? "text-xs text-red-300"
-                              : "text-xs text-green-400"
+                              ? "text-xs text-danger"
+                              : "text-xs text-success"
                           }
                         >
                           {problems.length
@@ -263,12 +263,12 @@ export default function CandidateImportForm() {
                         </span>
                       </div>
 
-                      <p className="mt-1 text-sm text-zinc-300">
+                      <p className="mt-1 text-sm text-soft">
                         {text(candidate.show) ||
                           "Show sin identificar"}
                       </p>
 
-                      <p className="mt-2 text-xs text-zinc-400">
+                      <p className="mt-2 text-xs text-muted">
                         {text(candidate.event_date)} ·{" "}
                         {text(candidate.event_time)} ·{" "}
                         {text(candidate.venue)} ·{" "}
@@ -280,14 +280,14 @@ export default function CandidateImportForm() {
                           href={text(candidate.source_url)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-3 inline-block text-sm text-purple-300 underline"
+                          className="mt-3 inline-block text-sm text-brand-soft underline"
                         >
                           Revisar fuente
                         </a>
                       )}
 
                       {problems.length > 0 && (
-                        <p className="mt-3 text-xs text-red-300">
+                        <p className="mt-3 text-xs text-danger">
                           {problems.join(" · ")}
                         </p>
                       )}
@@ -299,14 +299,14 @@ export default function CandidateImportForm() {
           </div>
         )}
 
-        <p className="text-xs text-amber-200">
+        <p className="text-xs text-warning">
           La vista previa valida el formato,
           pero no comprueba si el evento ya existe
           en Supabase. Esa comprobación se realiza
           durante la importación.
         </p>
 
-        <label className="flex items-start gap-3 text-sm text-zinc-300">
+        <label className="flex items-start gap-3 text-sm text-soft">
           <input
             type="checkbox"
             name="confirmed"
@@ -330,7 +330,7 @@ export default function CandidateImportForm() {
             !confirmed ||
             total === 0
           }
-          className="rounded-xl bg-purple-400 px-5 py-3 font-bold text-purple-950 hover:bg-purple-300 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-xl bg-brand-strong px-5 py-3 font-bold text-white hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-40"
         >
           Importar {total} candidato
           {total === 1 ? "" : "s"}

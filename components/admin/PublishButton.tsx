@@ -65,7 +65,7 @@ export default function PublishButton({
       <button
         type="button"
         onClick={() => setShowConfirmation((value) => !value)}
-        className="rounded-xl bg-purple-400 px-5 py-2 text-sm font-black text-purple-950 transition hover:bg-purple-300"
+        className="rounded-xl bg-brand-strong px-5 py-2 text-sm font-black text-white transition hover:bg-brand-deep"
       >
         {showConfirmation
           ? "Ocultar confirmación"
@@ -73,12 +73,12 @@ export default function PublishButton({
       </button>
 
       {showConfirmation && (
-        <div className="mt-5 rounded-2xl border border-purple-400/30 bg-purple-400/[0.05] p-5">
-          <h4 className="text-lg font-bold text-white">
+        <div className="mt-5 rounded-2xl border border-brand/30 bg-brand-strong/[0.05] p-5">
+          <h4 className="text-lg font-bold text-foreground">
             Confirmar publicación
           </h4>
 
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-muted">
             Revisa cuidadosamente la información antes de
             agregar este espectáculo a la cartelera pública.
           </p>
@@ -94,10 +94,10 @@ export default function PublishButton({
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="flex flex-wrap justify-between gap-2 border-b border-white/10 pb-2"
+                className="flex flex-wrap justify-between gap-2 border-b border-line pb-2"
               >
-                <dt className="text-zinc-500">{label}</dt>
-                <dd className="font-semibold text-white">
+                <dt className="text-muted">{label}</dt>
+                <dd className="font-semibold text-foreground">
                   {value || "Sin confirmar"}
                 </dd>
               </div>
@@ -106,7 +106,7 @@ export default function PublishButton({
 
           <div className="mt-5 space-y-3 text-sm">
             <div>
-              <p className="text-zinc-500">
+              <p className="text-muted">
                 Fuente de información
               </p>
               {sourceUrl ? (
@@ -114,19 +114,19 @@ export default function PublishButton({
                   href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-all text-purple-300 underline"
+                  className="break-all text-brand-soft underline"
                 >
                   Revisar fuente ↗
                 </a>
               ) : (
-                <p className="text-red-400">
+                <p className="text-danger">
                   Sin fuente registrada
                 </p>
               )}
             </div>
 
             <div>
-              <p className="text-zinc-500">
+              <p className="text-muted">
                 Venta de entradas
               </p>
               {ticketUrl ? (
@@ -134,12 +134,12 @@ export default function PublishButton({
                   href={ticketUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-all text-purple-300 underline"
+                  className="break-all text-brand-soft underline"
                 >
                   Revisar venta ↗
                 </a>
               ) : (
-                <p className="text-red-400">
+                <p className="text-danger">
                   Sin enlace de entradas
                 </p>
               )}
@@ -163,14 +163,14 @@ export default function PublishButton({
               value={verified ? "yes" : "no"}
             />
 
-            <label className="flex cursor-pointer items-start gap-3 text-sm text-zinc-300">
+            <label className="flex cursor-pointer items-start gap-3 text-sm text-soft">
               <input
                 type="checkbox"
                 checked={verified}
                 onChange={(event) =>
                   setVerified(event.target.checked)
                 }
-                className="mt-1 h-4 w-4 accent-purple-400"
+                className="mt-1 h-4 w-4 accent-[#c9002c]"
               />
 
               <span>
@@ -180,15 +180,15 @@ export default function PublishButton({
               </span>
             </label>
 
-            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-zinc-300">
-              <input type="checkbox" name="duplicate_reviewed" value="yes" className="mt-1 h-4 w-4 accent-purple-400" />
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-soft">
+              <input type="checkbox" name="duplicate_reviewed" value="yes" className="mt-1 h-4 w-4 accent-brand-soft" />
               <span>Si existe una posible coincidencia, confirmo que la revisé y que esta función no duplica una publicación existente.</span>
             </label>
 
             <button
               type="submit"
               disabled={!verified || pending || state.success}
-              className="mt-5 rounded-xl bg-purple-400 px-6 py-3 text-sm font-black text-purple-950 transition hover:bg-purple-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="mt-5 rounded-xl bg-brand-strong px-6 py-3 text-sm font-black text-white transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-40"
             >
               {pending
                 ? "Publicando..."
@@ -205,7 +205,7 @@ export default function PublishButton({
           role="status"
           aria-live="polite"
           className={`mt-3 text-sm ${
-            state.success ? "text-green-400" : "text-red-400"
+            state.success ? "text-success" : "text-danger"
           }`}
         >
           {state.message}

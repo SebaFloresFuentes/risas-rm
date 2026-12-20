@@ -142,7 +142,7 @@ export default function EventsGrid() {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-zinc-500">
+      <div className="py-16 text-center text-muted">
         Cargando cartelera...
       </div>
     );
@@ -150,7 +150,7 @@ export default function EventsGrid() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-8 text-center text-red-300">
+      <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-8 text-center text-danger">
         {error}
       </div>
     );
@@ -172,7 +172,7 @@ export default function EventsGrid() {
       />
 
       <div className="mb-5 flex items-center justify-between">
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           {filteredEvents.length}{" "}
           {filteredEvents.length === 1
             ? "show encontrado"
@@ -186,7 +186,7 @@ export default function EventsGrid() {
               setComuna("");
               setVenue("");
             }}
-            className="text-sm font-semibold text-purple-400 hover:text-purple-300"
+            className="text-sm font-semibold text-brand-soft hover:text-brand-soft"
           >
             Limpiar filtros
           </button>
@@ -200,12 +200,12 @@ export default function EventsGrid() {
           ))}
         </div>
       ) : (
-        <div className="rounded-3xl border border-white/10 bg-white/[0.02] px-6 py-16 text-center">
+        <div className="rounded-3xl border border-line bg-tint px-6 py-16 text-center">
           <div className="text-5xl">🎭</div>
           <h3 className="mt-5 text-xl font-bold">
             No encontramos shows
           </h3>
-          <p className="mt-2 text-zinc-500">
+          <p className="mt-2 text-muted">
             Prueba cambiando los filtros.
           </p>
         </div>

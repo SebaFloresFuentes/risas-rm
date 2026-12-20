@@ -47,7 +47,7 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
       {/posible (duplicado|coincidencia)|possible_match/i.test(candidate.editorial_notes ?? "") && (
-        <p className="w-full text-sm text-amber-300" role="alert">
+        <p className="w-full text-sm text-warning" role="alert">
           Posible coincidencia: revisa las notas editoriales y la cartelera antes de aprobar.
         </p>
       )}
@@ -57,7 +57,7 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 
         <button
           type="submit"
-          className="rounded-xl border border-red-400/30 px-4 py-2 text-sm font-bold text-red-300 transition hover:bg-red-400/10"
+          className="rounded-xl border border-red-400/30 px-4 py-2 text-sm font-bold text-danger transition hover:bg-red-400/10"
         >
           Rechazar
         </button>
@@ -69,7 +69,7 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 
         <button
           type="submit"
-          className="rounded-xl border border-white/10 px-4 py-2 text-sm font-bold text-zinc-300 transition hover:bg-white/10"
+          className="rounded-xl border border-line px-4 py-2 text-sm font-bold text-soft transition hover:bg-tint-strong"
         >
           Marcar duplicado
         </button>
@@ -103,11 +103,11 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
   ].filter(([, value]) => !value).map(([label]) => label);
 
   const inputClass =
-    "mt-2 w-full rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white outline-none focus:border-purple-400";
+    "mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-foreground outline-none focus:border-brand-soft";
 
   return (
-    <details className="mt-5 rounded-2xl border border-white/10 p-4">
-      <summary className="cursor-pointer text-sm font-bold text-purple-300">
+    <details className="mt-5 rounded-2xl border border-line p-4">
+      <summary className="cursor-pointer text-sm font-bold text-brand-soft">
         Editar información
       </summary>
 
@@ -115,11 +115,11 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
         action={saveCandidate}
         className="mt-5 grid gap-4 md:grid-cols-2"
       >
-        <p className="text-sm text-zinc-400 md:col-span-2">Puedes guardar datos parciales. Para publicar es obligatorio completar artista, espectáculo, fecha, hora, recinto, comuna y enlaces.</p>
-        {missing.length > 0 && <p className="text-sm text-amber-300 md:col-span-2">Pendiente para publicar: {missing.join(", ")}.</p>}
+        <p className="text-sm text-muted md:col-span-2">Puedes guardar datos parciales. Para publicar es obligatorio completar artista, espectáculo, fecha, hora, recinto, comuna y enlaces.</p>
+        {missing.length > 0 && <p className="text-sm text-warning md:col-span-2">Pendiente para publicar: {missing.join(", ")}.</p>}
         <input type="hidden" name="id" value={candidate.id} />
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Comediante *
           <input
             name="comedian"
@@ -129,7 +129,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Espectáculo *
           <input
             name="show"
@@ -139,7 +139,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Fecha
           <input
             name="event_date"
@@ -149,7 +149,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Hora
           <input
             name="event_time"
@@ -159,7 +159,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Recinto *
           <input
             name="venue"
@@ -169,7 +169,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Comuna *
           <input
             name="comuna"
@@ -179,7 +179,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300 md:col-span-2">
+        <label className="text-sm text-soft md:col-span-2">
           Dirección del recinto
           <input
             name="venue_address"
@@ -188,7 +188,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Precio desde (CLP)
           <input
             name="price_from"
@@ -200,7 +200,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300">
+        <label className="text-sm text-soft">
           Ticketera
           <input
             name="ticket_provider"
@@ -209,7 +209,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300 md:col-span-2">
+        <label className="text-sm text-soft md:col-span-2">
           Enlace de entradas
           <input
             name="ticket_url"
@@ -219,7 +219,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300 md:col-span-2">
+        <label className="text-sm text-soft md:col-span-2">
           Fuente oficial
           <input
             name="source_url"
@@ -229,7 +229,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           />
         </label>
 
-        <label className="text-sm text-zinc-300 md:col-span-2">
+        <label className="text-sm text-soft md:col-span-2">
           Notas editoriales
           <textarea
             name="editorial_notes"
@@ -242,7 +242,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
         <div className="md:col-span-2">
           <button
             type="submit"
-            className="rounded-xl bg-purple-400 px-6 py-3 text-sm font-bold text-purple-950 transition hover:bg-purple-300"
+            className="rounded-xl bg-brand-strong px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-deep"
           >
             Guardar cambios
           </button>
@@ -427,43 +427,43 @@ return (
 
       <header className="flex flex-wrap items-start justify-between gap-6">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-purple-400">
+          <p className="text-sm font-bold uppercase tracking-widest text-brand-soft">
             Panel privado
           </p>
 
-          <h1 className="mt-3 text-4xl font-black text-white">
+          <h1 className="mt-3 text-4xl font-black text-foreground">
             Administración RadarRisas
           </h1>
 
-          <p className="mt-3 text-zinc-400">
+          <p className="mt-3 text-muted">
             Revisa y administra los espectáculos antes de publicarlos.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <a href="/admin/control" className="rounded-xl border border-purple-400/40 px-4 py-2 text-sm font-bold text-purple-200 hover:bg-purple-400/10">Centro de control</a>
-          <a href="/admin/suggestions" className="rounded-xl border border-purple-400/40 px-4 py-2 text-sm font-bold text-purple-200 hover:bg-purple-400/10">Sugerencias</a>
+          <a href="/admin/control" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Centro de control</a>
+          <a href="/admin/suggestions" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Sugerencias</a>
           <LogoutButton />
         </div>
       </header>
 
       <AutomationFreshness />
 
-{identityReviewError && <p className="mt-6 text-sm text-amber-300">No se pudo consultar la revisión de identidades ambiguas.</p>}
+{identityReviewError && <p className="mt-6 text-sm text-warning">No se pudo consultar la revisión de identidades ambiguas.</p>}
 {!identityReviewError && (identityReviews?.length ?? 0) > 0 && (
-  <section className="mt-8 rounded-2xl border border-amber-400/30 bg-[#181720] p-6">
-    <h2 className="text-xl font-bold text-white">Identidades por verificar</h2>
-    <p className="mt-2 text-sm text-zinc-400">Estas observaciones no son candidatos publicados. Contrasta la fuente y el historial; si corresponde, crea o completa la ficha manualmente antes de marcar la revisión.</p>
+  <section className="mt-8 rounded-2xl border border-amber-400/30 bg-card p-6">
+    <h2 className="text-xl font-bold text-foreground">Identidades por verificar</h2>
+    <p className="mt-2 text-sm text-muted">Estas observaciones no son candidatos publicados. Contrasta la fuente y el historial; si corresponde, crea o completa la ficha manualmente antes de marcar la revisión.</p>
     <ul className="mt-4 space-y-4">
-      {(identityReviews ?? []).map(item => <li key={item.id} className="rounded-xl border border-white/10 p-4 text-sm text-zinc-300">
-        <p className="font-bold text-white">{item.original_title}</p>
+      {(identityReviews ?? []).map(item => <li key={item.id} className="rounded-xl border border-line p-4 text-sm text-soft">
+        <p className="font-bold text-foreground">{item.original_title}</p>
         <p>{item.source_namespace} · {item.event_date ?? 'Fecha por confirmar'} · {item.event_time?.slice(0, 5) ?? 'Hora por confirmar'} · {item.venue ?? 'Recinto por confirmar'}</p>
-        {item.source_record_id && <p className="mt-1 text-zinc-400">ID de origen: {item.source_record_id}</p>}
-        <p className="mt-2 text-amber-300">{item.reason}</p>
-        <a className="mt-2 inline-block text-purple-300 underline" href={item.source_url} target="_blank" rel="noopener noreferrer">Revisar fuente ↗</a>
+        {item.source_record_id && <p className="mt-1 text-muted">ID de origen: {item.source_record_id}</p>}
+        <p className="mt-2 text-warning">{item.reason}</p>
+        <a className="mt-2 inline-block text-brand-soft underline" href={item.source_url} target="_blank" rel="noopener noreferrer">Revisar fuente ↗</a>
         <div className="mt-3 flex flex-wrap gap-3">
-          <form action={createWeakIdentityCandidate}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl bg-purple-400 px-3 py-2 font-bold text-purple-950 hover:bg-purple-300" type="submit">Crear candidata pendiente</button></form>
-          <form action={resolveWeakIdentity}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl border border-white/10 px-3 py-2 font-bold hover:bg-white/10" type="submit">Marcar revisión realizada</button></form>
+          <form action={createWeakIdentityCandidate}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl bg-brand-strong px-3 py-2 font-bold text-white hover:bg-brand-deep" type="submit">Crear candidata pendiente</button></form>
+          <form action={resolveWeakIdentity}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl border border-line px-3 py-2 font-bold hover:bg-tint-strong" type="submit">Marcar revisión realizada</button></form>
         </div>
       </li>)}
     </ul>
@@ -472,7 +472,7 @@ return (
 
 
 <section className="mt-10">
-  <h2 className="mb-5 text-xl font-bold text-white">
+  <h2 className="mb-5 text-xl font-bold text-foreground">
     Resumen de candidatos
   </h2>
 
@@ -481,29 +481,29 @@ return (
       {
         label: "Pendientes",
         value: stats.pending,
-        color: "text-amber-300",
+        color: "text-warning",
       },
       {
         label: "Aprobados",
         value: stats.approved,
-        color: "text-green-400",
+        color: "text-success",
       },
       {
         label: "Rechazados",
         value: stats.rejected,
-        color: "text-red-400",
+        color: "text-danger",
       },
       {
         label: "Duplicados",
         value: stats.duplicate,
-        color: "text-purple-400",
+        color: "text-brand-soft",
       },
     ].map((item) => (
       <div
         key={item.label}
-        className="rounded-2xl border border-white/10 bg-[#181720] p-6"
+        className="rounded-2xl border border-line bg-card p-6"
       >
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-muted">
           {item.label}
         </p>
         <p className={`mt-3 text-3xl font-black ${item.color}`}>
@@ -514,7 +514,7 @@ return (
   </div>
 
   {statsError && (
-    <p className="mt-3 text-sm text-red-400">
+    <p className="mt-3 text-sm text-danger">
       No se pudieron consultar todas las estadísticas.
     </p>
   )}
@@ -525,8 +525,8 @@ return (
       <CreateCandidateForm />
 
 
-<section className="mt-8 rounded-3xl border border-white/10 bg-[#181720] p-7">
-  <h2 className="text-xl font-bold text-white">
+<section className="mt-8 rounded-3xl border border-line bg-card p-7">
+  <h2 className="text-xl font-bold text-foreground">
     Buscar espectáculos
   </h2>
 
@@ -541,13 +541,13 @@ return (
       maxLength={80}
       defaultValue={search}
       placeholder="Buscar comediante o show..."
-      className="w-full rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white outline-none focus:border-purple-400"
+      className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-foreground outline-none focus:border-brand-soft"
     />
 
     <select
       name="status"
       defaultValue={status}
-      className="rounded-xl border border-white/10 bg-[#0d0d15] px-4 py-3 text-white"
+      className="rounded-xl border border-line bg-canvas px-4 py-3 text-foreground"
     >
       <option value="all">Todos los estados</option>
       <option value="pending">Pendientes</option>
@@ -558,7 +558,7 @@ return (
 
     <button
       type="submit"
-      className="rounded-xl bg-purple-400 px-6 py-3 font-bold text-purple-950 hover:bg-purple-300"
+      className="rounded-xl bg-brand-strong px-6 py-3 font-bold text-white hover:bg-brand-deep"
     >
       Buscar
     </button>
@@ -566,30 +566,30 @@ return (
 
   <a
     href="/admin"
-    className="mt-4 inline-block text-sm text-zinc-400 hover:text-white"
+    className="mt-4 inline-block text-sm text-muted hover:text-foreground"
   >
     Limpiar filtros
   </a>
 
-  <p className="mt-4 text-sm text-zinc-500">
+  <p className="mt-4 text-sm text-muted">
     {error
       ? "No se pudieron consultar los resultados."
       : `${count ?? 0} coincidencias. Mostrando hasta ${pageSize} registros por página.`}  </p>
 </section>
 
 
-      <section className="mt-8 rounded-3xl border border-white/10 bg-[#181720] p-7">
-        <h2 className="text-2xl font-bold text-white">
+      <section className="mt-8 rounded-3xl border border-line bg-card p-7">
+        <h2 className="text-2xl font-bold text-foreground">
           Bandeja de revisión
         </h2>
 
 
         {error ? (
-          <p className="mt-5 text-red-400">
+          <p className="mt-5 text-danger">
             No se pudo cargar la bandeja de eventos.
           </p>
         ) : candidates.length === 0 ? (
-          <p className="mt-5 text-zinc-400">
+          <p className="mt-5 text-muted">
             Todavía no hay eventos pendientes de revisión.
           </p>
         ) : (
@@ -597,21 +597,21 @@ return (
             {candidates.map((candidate) => (
               <article
                 key={candidate.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+                className="rounded-2xl border border-line bg-tint p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-bold text-white">
+                    <h3 className="font-bold text-foreground">
                       {candidate.comedian ||
                         "Comediante por confirmar"}
                     </h3>
 
-                    <p className="mt-1 text-sm text-zinc-300">
+                    <p className="mt-1 text-sm text-soft">
                       {candidate.show ||
                         "Espectáculo por confirmar"}
                     </p>
 
-                    <p className="mt-2 text-sm text-zinc-500">
+                    <p className="mt-2 text-sm text-muted">
                       {candidate.event_date || "Sin fecha"}
                       {" · "}
                       {candidate.event_time?.slice(0, 5) ||
@@ -623,14 +623,14 @@ return (
                     </p>
 
                     {candidate.price_from !== null && (
-                      <p className="mt-2 text-sm text-zinc-400">
+                      <p className="mt-2 text-sm text-muted">
                         Precio desde:{" "}
                         {formatPrice(candidate.price_from)}
                       </p>
                     )}
                   </div>
 
-                  <span className="rounded-full border border-purple-400/20 bg-purple-400/10 px-3 py-1 text-xs font-semibold text-purple-300">
+                  <span className="rounded-full border border-brand/20 bg-brand-strong/10 px-3 py-1 text-xs font-semibold text-brand-soft">
                     {candidate.review_status}
                   </span>
                 </div>
@@ -640,7 +640,7 @@ return (
                     href={candidate.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 inline-block text-sm font-semibold text-purple-400 hover:underline"
+                    className="mt-4 inline-block text-sm font-semibold text-brand-soft hover:underline"
                   >
                     Revisar fuente ↗
                   </a>
@@ -659,7 +659,7 @@ return (
           aria-label="Paginación de candidatos"
           className="mt-6 flex flex-wrap items-center justify-between gap-4"
         >
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-muted">
             Página {page} de {totalPages}
             {" · "}
             {count ?? 0} coincidencias
@@ -669,12 +669,12 @@ return (
             {page > 1 ? (
               <a
                 href={pageUrl(page - 1)}
-                className="rounded-xl border border-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
+                className="rounded-xl border border-line px-5 py-3 text-sm font-bold text-foreground hover:bg-tint-strong"
               >
                 ← Anterior
               </a>
             ) : (
-              <span className="rounded-xl border border-white/5 px-5 py-3 text-sm text-zinc-600">
+              <span className="rounded-xl border border-line px-5 py-3 text-sm text-muted">
                 ← Anterior
               </span>
             )}
@@ -682,12 +682,12 @@ return (
             {page < totalPages ? (
               <a
                 href={pageUrl(page + 1)}
-                className="rounded-xl bg-purple-400 px-5 py-3 text-sm font-bold text-purple-950 hover:bg-purple-300"
+                className="rounded-xl bg-brand-strong px-5 py-3 text-sm font-bold text-white hover:bg-brand-deep"
               >
                 Siguiente →
               </a>
             ) : (
-              <span className="rounded-xl border border-white/5 px-5 py-3 text-sm text-zinc-600">
+              <span className="rounded-xl border border-line px-5 py-3 text-sm text-muted">
                 Siguiente →
               </span>
             )}
@@ -708,7 +708,7 @@ export default function AdminPage({
   return (
     <Suspense
       fallback={
-        <main className="p-10 text-center text-zinc-400">
+        <main className="p-10 text-center text-muted">
           Cargando administración...
         </main>
       }

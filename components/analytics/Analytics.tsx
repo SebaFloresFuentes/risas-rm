@@ -80,12 +80,12 @@ function ConsentBanner() {
     <div
       role="region"
       aria-label="Preferencias de analítica"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#181720]/95 p-5 text-sm text-zinc-300 shadow-2xl backdrop-blur"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-line bg-card/95 p-5 text-sm text-soft shadow-2xl backdrop-blur"
     >
       <p className="leading-6">
         Usamos Google Analytics para saber qué shows interesan más y mejorar
         la cartelera. Solo se activa si lo aceptas.{" "}
-        <Link href="/privacidad" className="font-semibold text-purple-300 underline">
+        <Link href="/privacidad" className="font-semibold text-brand-soft underline">
           Más información
         </Link>
       </p>
@@ -93,14 +93,14 @@ function ConsentBanner() {
         <button
           type="button"
           onClick={() => saveConsent("granted")}
-          className="flex-1 rounded-xl bg-purple-400 px-4 py-2 font-black text-purple-950 transition hover:bg-purple-300"
+          className="flex-1 rounded-xl bg-brand-strong px-4 py-2 font-black text-white transition hover:bg-brand-deep"
         >
           Aceptar
         </button>
         <button
           type="button"
           onClick={() => saveConsent("denied")}
-          className="flex-1 rounded-xl bg-purple-400 px-4 py-2 font-black text-purple-950 transition hover:bg-purple-300"
+          className="flex-1 rounded-xl bg-brand-strong px-4 py-2 font-black text-white transition hover:bg-brand-deep"
         >
           Rechazar
         </button>
@@ -122,12 +122,12 @@ export function ConsentSettings() {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <span className="text-sm">
-        Tu elección actual: <strong className="text-white">{label}</strong>
+        Tu elección actual: <strong className="text-foreground">{label}</strong>
       </span>
       <button
         type="button"
         onClick={() => saveConsent(consent === "granted" ? "denied" : "granted")}
-        className="rounded-xl border border-white/10 px-4 py-2 text-sm font-bold text-white transition hover:border-purple-400/40"
+        className="rounded-xl border border-line px-4 py-2 text-sm font-bold text-foreground transition hover:border-brand-soft"
       >
         {consent === "granted" ? "Retirar consentimiento" : "Aceptar analítica"}
       </button>

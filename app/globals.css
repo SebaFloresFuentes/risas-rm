@@ -1,26 +1,110 @@
 @import "tailwindcss";
 
+/*
+ * Sistema de diseño Radar Risas — única fuente de verdad de los colores.
+ * Los componentes usan estas utilidades (bg-canvas, bg-card, text-muted,
+ * bg-brand-strong, border-line…) y no valores hexadecimales sueltos.
+ */
+/* Tema oscuro (por defecto) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --rr-canvas: #111111; /* fondo general */
+  --rr-header: #151515; /* encabezado */
+  --rr-surface: #1c1c1c; /* superficies secundarias */
+  --rr-card: #242424; /* tarjetas y componentes elevados */
+  --rr-line: #333333; /* bordes y divisores */
+  --rr-foreground: #ffffff; /* texto principal */
+  --rr-soft: #d4d4d8; /* texto intermedio */
+  --rr-muted: #b4b4b4; /* texto secundario */
+  --rr-tint: rgba(255, 255, 255, 0.05); /* relleno sutil sobre fondos */
+  --rr-tint-strong: rgba(255, 255, 255, 0.1);
+  --rr-brand: #ff073b; /* rojo de marca: acentos, activos, detalles */
+  --rr-brand-strong: #c9002c; /* rojo oscuro: botones con texto blanco (AA) */
+  --rr-brand-deep: #a30023; /* hover de botones rojos */
+  --rr-brand-soft: #ff5b78; /* rojo para texto/enlaces (AA sobre fondos oscuros) */
+  --rr-danger: #f87171;
+  --rr-success: #4ade80;
+  --rr-warning: #fcd34d;
+  color-scheme: dark;
+}
+
+/* Tema claro */
+:root[data-theme="light"] {
+  --rr-canvas: #f5f5f5;
+  --rr-header: #ffffff;
+  --rr-surface: #ebebeb;
+  --rr-card: #ffffff;
+  --rr-line: #e2e2e2;
+  --rr-foreground: #111111;
+  --rr-soft: #333333;
+  --rr-muted: #666666;
+  --rr-tint: rgba(0, 0, 0, 0.04);
+  --rr-tint-strong: rgba(0, 0, 0, 0.08);
+  --rr-brand-soft: #c9002c; /* rojo oscuro: AA sobre fondos claros */
+  --rr-brand-deep: #a30023;
+  --rr-danger: #b91c1c;
+  --rr-success: #15803d;
+  --rr-warning: #92400e;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-canvas: var(--rr-canvas);
+  --color-header: var(--rr-header);
+  --color-surface: var(--rr-surface);
+  --color-card: var(--rr-card);
+  --color-line: var(--rr-line);
+  --color-foreground: var(--rr-foreground);
+  --color-soft: var(--rr-soft);
+  --color-muted: var(--rr-muted);
+  --color-tint: var(--rr-tint);
+  --color-tint-strong: var(--rr-tint-strong);
+  --color-brand: var(--rr-brand);
+  --color-brand-strong: var(--rr-brand-strong);
+  --color-brand-deep: var(--rr-brand-deep);
+  --color-brand-soft: var(--rr-brand-soft);
+  --color-danger: var(--rr-danger);
+  --color-success: var(--rr-success);
+  --color-warning: var(--rr-warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Variante dark: sigue el atributo data-theme, no solo el sistema operativo */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Transición sutil solo mientras se alterna el tema (no en la carga) */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease,
+    fill 0.25s ease, stroke 0.25s ease !important;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--rr-canvas);
+  color: var(--rr-foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+::selection {
+  background: var(--rr-brand-strong);
+  color: #ffffff;
+}
+
+/* Foco visible y uniforme para teclado */
+:focus-visible {
+  outline: 2px solid var(--rr-brand-soft);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -70,3 +70,12 @@ test('la tarjeta usa minutos para verificaciones recientes', () => {
 test('los mensajes no presentan como operativo el aviso por correo, aún no validado', () => {
   for (const h of [1, 9, 30]) assert.doesNotMatch(commercialFreshness({ latestAttemptAt: ago(h) }, now).message, /Healthchecks|correo/);
 });
+
+test('la aclaración de Healthchecks refleja la validación parcial sin generalizarla', async () => {
+  const { readFileSync } = await import('node:fs');
+  const tsx = readFileSync(new URL('../../components/admin/AutomationFreshness.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.match(tsx, /Producción-Discovery, Producción-Commercial y Staging-Discovery/);
+  assert.match(tsx, /Scheduler de Cloudflare sigue sin confirmar/);
+  assert.match(tsx, /no prueba que toda la automatización funcione/);
+  assert.doesNotMatch(tsx, /aún no están validados|todos los monitores/);
+});

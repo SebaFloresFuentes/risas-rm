@@ -57,31 +57,31 @@ async function LocalesContent() {
   );
 
   return (
-    <main className="min-h-screen bg-[#0d0d15] text-white">
+    <main className="min-h-screen bg-canvas text-foreground">
 
       {/* Hero */}
-      <section className="border-b border-white/10 bg-gradient-to-b from-purple-950/30 to-transparent">
+      <section className="border-b border-line bg-gradient-to-b from-brand/10 to-transparent">
         <div className="mx-auto max-w-7xl px-6 py-20">
-          <p className="text-sm font-black uppercase tracking-[0.25em] text-purple-400">
+          <p className="text-sm font-black uppercase tracking-[0.25em] text-brand-soft">
             Escenarios de la RM
           </p>
 
           <h1 className="mt-4 max-w-3xl text-5xl font-black tracking-tight md:text-6xl">
             Donde ocurre la
-            <span className="text-purple-400"> comedia.</span>
+            <span className="text-brand-soft"> comedia.</span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-zinc-400">
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-muted">
             Explora los bares, teatros y espacios que tienen próximos shows de
             comedia en la Región Metropolitana.
           </p>
 
-          <div className="mt-8 flex items-center gap-3 text-sm text-zinc-500">
-            <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+          <div className="mt-8 flex items-center gap-3 text-sm text-muted">
+            <span className="rounded-full border border-line bg-tint px-4 py-2">
               📍 Región Metropolitana
             </span>
 
-            <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
+            <span className="rounded-full border border-line bg-tint px-4 py-2">
               🎭 {venues.length} {venues.length === 1 ? "local" : "locales"}
             </span>
           </div>
@@ -91,7 +91,7 @@ async function LocalesContent() {
       {/* Locales */}
       <section className="mx-auto max-w-7xl px-6 py-16">
         <div className="mb-10">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-purple-400">
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-brand-soft">
             Explora por recinto
           </p>
 
@@ -105,10 +105,10 @@ async function LocalesContent() {
             {venues.map((venue) => (
               <article
                 key={`${venue.name}-${venue.comuna}`}
-                className="group overflow-hidden rounded-3xl border border-white/10 bg-[#181720] transition duration-300 hover:-translate-y-1 hover:border-purple-400/40"
+                className="group overflow-hidden rounded-3xl border border-line bg-card transition duration-300 hover:-translate-y-1 hover:border-brand/40"
               >
                 {/* Visual */}
-                <div className="relative h-44 overflow-hidden bg-gradient-to-br from-purple-900 via-purple-950 to-black">
+                <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#2a0a12] via-[#1a1012] to-black">
                   <VenueCover venue={getVenueCover(venue)} />
                 </div>
 
@@ -118,21 +118,21 @@ async function LocalesContent() {
                     {venue.name}
                   </h3>
 
-                  <p className="mt-2 text-sm text-zinc-400">
+                  <p className="mt-2 text-sm text-muted">
                     📍 {venue.comuna}
                   </p>
 
                   <div className="mt-6 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl bg-white/[0.04] p-4">
-                      <p className="text-xs text-zinc-600">Próximos shows</p>
+                    <div className="rounded-2xl bg-tint p-4">
+                      <p className="text-xs text-muted">Próximos shows</p>
 
                       <p className="mt-1 text-xl font-black">
                         {venue.events}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl bg-white/[0.04] p-4">
-                      <p className="text-xs text-zinc-600">Próxima fecha</p>
+                    <div className="rounded-2xl bg-tint p-4">
+                      <p className="text-xs text-muted">Próxima fecha</p>
 
                       <p className="mt-1 text-sm font-bold">
                         {formatDate(venue.nextDate)}
@@ -142,7 +142,7 @@ async function LocalesContent() {
 
                   <Link
                     href={`/?venue=${encodeURIComponent(venue.name)}#cartelera`}
-                    className="mt-6 flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-sm font-bold transition hover:border-purple-400/40 hover:bg-purple-400/10 hover:text-purple-300"
+                    className="mt-6 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-sm font-bold transition hover:border-brand/40 hover:bg-brand-strong/10 hover:text-brand-soft"
                   >
                     Ver cartelera
                     <span>→</span>
@@ -152,14 +152,14 @@ async function LocalesContent() {
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-white/10 bg-white/[0.02] px-6 py-16 text-center">
+          <div className="rounded-3xl border border-line bg-tint px-6 py-16 text-center">
             <div className="text-5xl">🎭</div>
 
             <h3 className="mt-5 text-xl font-bold">
               Aún no tenemos locales disponibles
             </h3>
 
-            <p className="mt-2 text-zinc-500">
+            <p className="mt-2 text-muted">
               La cartelera se actualizará con nuevos recintos.
             </p>
           </div>
@@ -168,14 +168,14 @@ async function LocalesContent() {
 
       {/* AdSense futuro */}
       <section className="mx-auto max-w-7xl px-6 pb-16">
-        <div className="flex min-h-28 items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] text-xs uppercase tracking-[0.2em] text-zinc-700">
+        <div className="flex min-h-28 items-center justify-center rounded-2xl border border-dashed border-line bg-tint text-xs uppercase tracking-[0.2em] text-muted">
           Espacio publicitario
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-zinc-600 md:flex-row md:items-center md:justify-between">
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
           <p>© 2026 RadarRisas</p>
 
           <p>Comedia y stand-up en la Región Metropolitana.</p>
@@ -188,9 +188,9 @@ export default function LocalesPage() {
     return (
       <Suspense
         fallback={
-          <main className="min-h-screen bg-[#0d0d15] text-white">
+          <main className="min-h-screen bg-canvas text-foreground">
             <div className="mx-auto max-w-7xl px-6 py-20">
-              <div className="py-20 text-center text-zinc-500">
+              <div className="py-20 text-center text-muted">
                 Cargando locales...
               </div>
             </div>

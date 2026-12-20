@@ -1,16 +1,20 @@
 // Programador externo de RadarRisas. Desplegado en Cloudflare SIN Cron Triggers
-// (2026-12-07); primera integración solo de ensayo (sin escritura).
+// (2026-12-07). Escribe en producción solo si el repositorio tiene
+// vars.RADARRISAS_EXTERNAL_WRITE_ENABLED=true (y RADARRISAS_WRITE_ENABLED=true);
+// si no, sus despachos son ensayos. Pausa inmediata: SCHEDULER_PAUSED=true.
 //
 // Un Cloudflare Worker con Cron Triggers despacha los workflows productivos de
 // GitHub Actions mediante una GitHub App propia, instalada solo en risas-rm con
 // el permiso mínimo «Actions: read and write». GitHub Actions sigue siendo el
 // motor de ejecución: el Worker no lee secretos de Supabase, no decide el modo
-// de escritura (lo decide el workflow con vars.RADARRISAS_WRITE_ENABLED) y
+// de escritura (lo decide el workflow con las variables del repositorio) y
 // nunca reintenta un workflow fallido.
 //
 // Variables del Worker (secretos de Cloudflare, nunca en el repositorio):
 //   GITHUB_APP_ID, GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY (PKCS#8 PEM),
 //   HEALTHCHECKS_DISPATCHER_URL (opcional; ping propio del programador).
+
+import { cycleOfRun } from '../coordination.mjs';
 
 export const REPO = 'SebaFloresFuentes/risas-rm';
 export const REF = 'main';
@@ -83,15 +87,61 @@ export async function installationToken(env, fetchImpl, nowMs) {
   return result.token;
 }
 
+// Debe coincidir con `jobs.coordinate.name` de ambos workflows (lo comprueba external-scheduler-workflows.test.mjs).
+export const COORDINATE_JOB = 'Coordinar ciclo';
+const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
+const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
+
+// Qué ciclo puede cubrir a cuál: el completo (horizonte 0) cubre también al de
+// próximas 36 h; este último nunca cubre al completo. Una ejecución cuyo ciclo
+// no se reconoce (manual) conserva la cautela anterior: cuenta como cubierta.
+function compatibleCycle(runCycle, cycleName) {
+  if (!runCycle) return true;
+  return runCycle === cycleName || (runCycle === 'commercial' && cycleName === 'commercial_upcoming');
+}
+
 /**
- * Evita duplicados: si el mismo workflow tiene una ejecución creada dentro del
- * intervalo mínimo (programada por GitHub, despachada por el Worker o manual),
- * no se despacha otra. La concurrencia del workflow serializa lo demás.
+ * Estado de cobertura de UNA ejecución respecto del ciclo que el Worker iba a
+ * despachar. Solo cubre una ejecución que realmente hizo (o está haciendo) el
+ * trabajo del ciclo: una omitida por `coordinate`, cancelada, fallida, de otro
+ * horizonte o cuyo trabajo empezó fuera del intervalo no cubre nada. Si no se
+ * puede comprobar (API caída), se conserva la cautela: cubre, marcada `unverified`.
+ * Estados: covers | skipped | cancelled | failed | incompatible | stale.
  */
-export async function recentRun(fetchImpl, token, cycle, nowMs) {
+export async function runCoverage(fetchImpl, token, run, cycle, nowMs) {
+  if (run.status === 'completed' && run.conclusion === 'cancelled') return { state: 'cancelled' };
+  if (!compatibleCycle(cycleOfRun(run, cycle.workflow), cycle.name)) return { state: 'incompatible' };
+  if (run.status === 'completed' && FAILED.has(run.conclusion)) return { state: 'failed' };
+  let jobs;
+  try { jobs = (await gh(fetchImpl, `/repos/${REPO}/actions/runs/${encodeURIComponent(run.id)}/jobs?filter=latest&per_page=20`, { token }))?.jobs; } catch { jobs = null; }
+  if (!Array.isArray(jobs)) return { state: 'covers', unverified: true };
+  const main = jobs.find((job) => job.name !== COORDINATE_JOB);
+  if (!main) return ACTIVE.has(run.status) ? { state: 'covers', pending: true } : { state: 'covers', unverified: true };
+  if (main.conclusion === 'skipped') return { state: 'skipped' };
+  if (main.conclusion === 'cancelled') return { state: 'cancelled' };
+  if (FAILED.has(main.conclusion)) return { state: 'failed' };
+  const startedMs = Date.parse(main.started_at ?? '');
+  if (Number.isFinite(startedMs) && startedMs < nowMs - cycle.minGapMinutes * 60_000) return { state: 'stale' };
+  return { state: 'covers' };
+}
+
+/**
+ * Evita duplicados sin perder franjas: busca ejecuciones recientes del mismo
+ * workflow y solo las que cubrieron de verdad el ciclo detienen el despacho.
+ * Una ejecución fallida reciente tampoco se reintenta (el Worker nunca
+ * relanza un fallo) pero se informa aparte: no es cobertura.
+ */
+export async function findCoverage(fetchImpl, token, cycle, nowMs) {
   const since = new Date(nowMs - cycle.minGapMinutes * 60_000).toISOString();
-  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${cycle.ref ?? REF}&created=%3E%3D${encodeURIComponent(since)}&per_page=5`, { token });
-  return (runs?.workflow_runs ?? []).find((run) => run.status !== 'completed' || run.conclusion !== 'cancelled') ?? null;
+  const runs = await gh(fetchImpl, `/repos/${REPO}/actions/workflows/${cycle.workflow}/runs?branch=${cycle.ref ?? REF}&created=%3E%3D${encodeURIComponent(since)}&per_page=10`, { token });
+  const result = { covering: null, failed: null, ignored: {} };
+  for (const run of runs?.workflow_runs ?? []) {
+    const coverage = await runCoverage(fetchImpl, token, run, cycle, nowMs);
+    if (coverage.state === 'covers') { result.covering = { run, ...coverage }; break; }
+    if (coverage.state === 'failed') result.failed ??= run;
+    else result.ignored[coverage.state] = (result.ignored[coverage.state] ?? 0) + 1;
+  }
+  return result;
 }
 
 /**
@@ -146,13 +196,23 @@ export async function runCycle(cron, env, { fetchImpl = fetch, nowMs = Date.now(
   if (cycle.skipUtcHourMultipleOf && new Date(nowMs).getUTCHours() % cycle.skipUtcHourMultipleOf === 0) {
     return { cycle: cycle.name, status: 'skipped_covered_by_full_cycle' };
   }
+  // Interruptor de emergencia del Worker (variable de Cloudflare): no despacha
+  // nada y lo deja dicho en Healthchecks. El cron de GitHub sigue de respaldo.
+  if (env.SCHEDULER_PAUSED === 'true') {
+    const outcome = { cycle: cycle.name, status: 'paused' };
+    await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '', JSON.stringify(outcome));
+    return outcome;
+  }
   await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '/start');
   try {
     const token = await installationToken(env, fetchImpl, nowMs);
-    const recent = await recentRun(fetchImpl, token, cycle, nowMs);
-    const outcome = recent
-      ? { cycle: cycle.name, status: 'skipped_recent_run', runId: recent.id, event: recent.event }
-      : { cycle: cycle.name, status: 'dispatched', slot: slotKey(cycle, nowMs), run: await dispatchWithRetry(fetchImpl, token, cycle, { sleep, slot: slotKey(cycle, nowMs), nowMs }) };
+    const coverage = await findCoverage(fetchImpl, token, cycle, nowMs);
+    const ignored = Object.keys(coverage.ignored).length ? { ignored: coverage.ignored } : {};
+    const outcome = coverage.covering
+      ? { cycle: cycle.name, status: 'skipped_recent_run', runId: coverage.covering.run.id, event: coverage.covering.run.event, ...(coverage.covering.unverified ? { unverified: true } : {}), ...ignored }
+      : coverage.failed
+        ? { cycle: cycle.name, status: 'skipped_recent_failed', runId: coverage.failed.id, event: coverage.failed.event, ...ignored }
+        : { ...ignored, cycle: cycle.name, status: 'dispatched', slot: slotKey(cycle, nowMs), run: await dispatchWithRetry(fetchImpl, token, cycle, { sleep, slot: slotKey(cycle, nowMs), nowMs }) };
     await ping(fetchImpl, env.HEALTHCHECKS_DISPATCHER_URL, '', JSON.stringify(outcome));
     return outcome;
   } catch (error) {

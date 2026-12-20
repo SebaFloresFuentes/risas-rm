@@ -18,18 +18,25 @@ const PRODUCTION = {
 };
 const STAGING_ONLY = ['staging-discover-events.yml', 'staging-verify-commercial.yml', 'verify-source-staging.yml', 'c2-isolated-local.yml'];
 const crons = (text) => [...text.matchAll(/^\s*-\s*cron:\s*"([^"]+)"/gm)].map((m) => m[1]);
+// Sección del job productivo (el que usa el entorno production); `coordinate` va antes y no lleva secretos.
+const prodJob = (text) => text.slice(text.search(/\n {2}(discover|verify):\n/) + 1);
 const jobIfs = (text) => [...text.matchAll(/^ {4}if:\s*(.+)$/gm)].map((m) => m[1].trim());
 // Despacho manual con escritura: solo el propietario (ID numérico de GitHub).
 const OWNER_ACTOR_ID = '49701603';
 const OWNER_WRITE = `github.actor_id == '${OWNER_ACTOR_ID}' && github.triggering_actor == github.actor`;
-const PRODUCTION_JOB_IF = `github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (${OWNER_WRITE}))`;
-const PRODUCTION_WRITE_EXPR = `\${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && ${OWNER_WRITE} && 'true') || (github.event_name == 'schedule' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}`;
+// Dos jobs por workflow desde el programador externo (main, PR #7): `coordinate` (sin entorno ni secretos) y el job productivo, que depende de él.
+const COORDINATE_JOB_IF = "github.ref == 'refs/heads/main'";
+const PRODUCTION_JOB_IF = `"!cancelled() && github.ref == 'refs/heads/main' && (needs.coordinate.outputs.proceed == 'true' || (github.event_name == 'schedule' && needs.coordinate.result != 'success')) && (github.run_attempt == '1' || github.triggering_actor == github.actor) && (github.event_name != 'workflow_dispatch' || !inputs.write_enabled || (github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule')) && (github.event_name != 'workflow_dispatch' || inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled))"`;  // tal como está en main, con las comillas YAML
+
+const PRODUCTION_WRITE_EXPR = `\${{ (github.event_name == 'workflow_dispatch' && inputs.write_enabled && github.actor_id == '49701603' && github.triggering_actor == github.actor && inputs.trigger != 'external_schedule' && 'true') || (github.event_name == 'schedule' && (github.run_attempt == '1' || github.triggering_actor == github.actor) && vars.RADARRISAS_WRITE_ENABLED) || (github.event_name == 'workflow_dispatch' && inputs.trigger == 'external_schedule' && !inputs.write_enabled && github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && needs.coordinate.outputs.proceed == 'true' && vars.RADARRISAS_EXTERNAL_WRITE_ENABLED == 'true' && vars.RADARRISAS_WRITE_ENABLED) || 'false' }}`;
 // Evaluador mínimo de las expresiones usadas (==, !=, !, &&, ||, literales y
 // contextos github/inputs/vars), con la semántica de GitHub para cadenas.
 function evalExpr(expr, ctx) {
   const body = expr.replace(/^\$\{\{\s*|\s*\}\}$/g, '').replace(/!=/g, '!==').replace(/([^!=])==([^=])/g, '$1===$2');
   if (/[^\w\s.'()!=&|]/.test(body.replace(/'[^']*'/g, "''"))) throw new Error(`expresión no soportada: ${body}`);
-  return new Function('github', 'inputs', 'vars', `return (${body});`)(ctx.github, ctx.inputs ?? {}, ctx.vars ?? {});
+  // `needs.coordinate` (job previo sin secretos) por defecto favorable: lo que se prueba aquí es la identidad y la rama, no la coordinación.
+  const needs = ctx.needs ?? { coordinate: { result: 'success', outputs: { proceed: 'true' } } };
+  return new Function('github', 'inputs', 'vars', 'needs', 'cancelled', `return (${body});`)({ run_attempt: '1', ...ctx.github }, ctx.inputs ?? {}, ctx.vars ?? {}, needs, () => false);
 }
 const productionSecretRefs = /secrets\.(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_PUBLISHABLE_KEY|SUPABASE_AUTOMATION_EMAIL|SUPABASE_AUTOMATION_PASSWORD|SUPABASE_SERVICE_ROLE_KEY|TICKETMASTER_API_KEY)\b/;
 
@@ -44,7 +51,7 @@ for (const [name, expectedCrons] of Object.entries(PRODUCTION)) {
     assert.deepEqual(crons(text), expectedCrons, 'frecuencias productivas');
     assert.match(text, /^\s*schedule:/m);
     assert.match(text, /^\s*workflow_dispatch:/m);
-    assert.deepEqual(jobIfs(text), [PRODUCTION_JOB_IF], 'cada job productivo se limita a main y la escritura manual al propietario');
+    assert.deepEqual(jobIfs(text), [COORDINATE_JOB_IF, PRODUCTION_JOB_IF], 'coordinate y el job productivo se limitan a main; la escritura manual, al propietario');
     assert.match(text, /vars\.RADARRISAS_WRITE_ENABLED/, 'interruptor de escrituras productivo');
     assert.doesNotMatch(text, new RegExp(STAGING_REF), 'no apunta a staging');
     assert.doesNotMatch(text, /environment:\s*staging/);
@@ -55,7 +62,7 @@ for (const [name, expectedCrons] of Object.entries(PRODUCTION)) {
 
   test(`${name}: valida el proyecto de producción antes de cualquier paso`, () => {
     const text = read(name);
-    const steps = text.split(/\n {6}- name: /).slice(1);
+    const steps = prodJob(text).split(/\n {6}- name: /).slice(1);
     assert.match(steps[0], /^Validar proyecto Supabase de producción/);
     assert.ok(steps[0].includes(`"https://${PRODUCTION_REF}.supabase.co"`));
     assert.match(steps[0], /exit 1/);
@@ -68,7 +75,7 @@ const OPTIONAL_SECRETS = { 'discover-events.yml': ['TICKETMASTER_API_KEY'], 'ver
 // Monitorización (C.3): solo la usa el paso de aviso final; nunca la validación ni la aplicación.
 const MONITORING_SECRETS = { 'discover-events.yml': ['HEALTHCHECKS_DISCOVERY_PING_URL'], 'verify-commercial.yml': ['HEALTHCHECKS_COMMERCIAL_PING_URL'] };
 const secretNames = (text) => [...new Set([...text.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
-const validationStep = (text) => text.split(/\n {6}- name: /)[1];
+const validationStep = (text) => prodJob(text).split(/\n {6}- name: /)[1];
 const validationScript = (text) => {
   const step = validationStep(text);
   const lines = step.slice(step.indexOf('        run: |\n') + '        run: |\n'.length).split('\n');
@@ -98,12 +105,15 @@ for (const name of Object.keys(PRODUCTION)) {
     const jobNames = [...jobs.matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]);
     const envs = [...text.matchAll(/^ {4}environment:\s*(\S+)\s*$/gm)].map((m) => m[1]);
     assert.ok(jobNames.length > 0);
-    assert.deepEqual(envs, jobNames.map(() => 'production'));
+    // `coordinate` no usa entorno ni secretos (lo exige external-scheduler-workflows.test.mjs); el resto de jobs, sí production.
+    assert.deepEqual(jobNames[0], 'coordinate');
+    assert.deepEqual(envs, jobNames.slice(1).map(() => 'production'));
+    assert.doesNotMatch(text.slice(text.indexOf('\n  coordinate:\n'), text.search(/\n {2}(discover|verify):\n/)), /environment:|secrets\./, 'coordinate sin entorno ni secretos');
   });
 
   test(`${name}: solo usa secretos productivos clasificados`, () => {
     const text = read(name);
-    assert.deepEqual(secretNames(text), [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name], ...MONITORING_SECRETS[name]].sort());
+    assert.deepEqual(secretNames(prodJob(text)), [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name], ...MONITORING_SECRETS[name]].sort());
     const step = validationStep(text);
     for (const n of [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS[name]]) {
       assert.ok(step.includes(`${n}: \${{ secrets.${n} }}`), `la validación recibe ${n}`);
@@ -139,7 +149,7 @@ for (const name of Object.keys(PRODUCTION)) {
 // Paso de autenticación del usuario técnico (solo ensayo): se ejecuta el script
 // real del YAML con un fetch simulado; nunca contacta Supabase.
 const AUTH_STEP = 'Comprobar autenticación del usuario técnico (solo ensayo)';
-const stepNamed = (text, name) => text.split(/\n {6}- name: /).find((s) => s.startsWith(name));
+const stepNamed = (text, name) => prodJob(text).split(/\n {6}- name: /).find((s) => s.startsWith(name));
 const stepScript = (step) => {
   const lines = step.slice(step.indexOf('        run: |\n') + '        run: |\n'.length).split('\n');
   const body = [];
@@ -202,11 +212,11 @@ test('el paso de autenticación es idéntico en ambos workflows y va antes de de
   const [a, b] = Object.keys(PRODUCTION).map((n) => read(n));
   assert.equal(stepNamed(a, AUTH_STEP), stepNamed(b, AUTH_STEP));
   for (const text of [a, b]) {
-    const names = text.split(/\n {6}- name: /).slice(1).map((s) => s.split('\n')[0]);
+    const names = prodJob(text).split(/\n {6}- name: /).slice(1).map((s) => s.split('\n')[0]);
     assert.deepEqual(names.slice(0, 3), ['Validar proyecto Supabase de producción', AUTH_STEP, 'Descargar repositorio']);
     const step = stepNamed(text, AUTH_STEP);
     const writeExpr = (s) => s.match(/RADARRISAS_WRITE_ENABLED: (\$\{\{.+\}\})/)[1];
-    const applyStep = text.split(/\n {6}- name: /).find((s) => s.includes('npm run automation:apply'));
+    const applyStep = prodJob(text).split(/\n {6}- name: /).find((s) => s.includes('npm run automation:apply'));
     assert.equal(writeExpr(step), writeExpr(applyStep), 'mismo criterio de escritura que el paso de aplicación');
     assert.doesNotMatch(step, /secrets\.NEXT_PUBLIC_SUPABASE_ANON_KEY|SERVICE_ROLE|STAGING_|rest\/v1|\/rpc\//);
     assert.doesNotMatch(stepScript(step), /console\.(log|error)\([^)]*(password|email|apiKey|access_token|refresh_token|session\b)/);
@@ -314,7 +324,7 @@ test('staging-discover-events.yml: el push solo registra el workflow y no ejecut
 for (const name of Object.keys(PRODUCTION)) {
   test(`${name}: solo el propietario puede despachar con escritura; cron y ensayos intactos`, () => {
     const text = read(name);
-    const [jobIf] = jobIfs(text);
+    const jobIf = jobIfs(text)[1].replace(/^"|"$/g, ''); // el job productivo es el segundo (tras coordinate)
     const writeExprs = [...text.matchAll(/RADARRISAS_WRITE_ENABLED: (\$\{\{.+\}\})/g)].map((m) => m[1]);
     assert.equal(writeExprs.length, 3);
     for (const e of writeExprs) assert.equal(e, PRODUCTION_WRITE_EXPR);

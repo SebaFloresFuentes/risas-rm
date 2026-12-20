@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <main className="min-h-screen bg-[#0d0d15] text-white">
-      <nav aria-label="Volver" className="border-b border-white/10">
+    <main className="min-h-screen bg-canvas text-foreground">
+      <nav aria-label="Volver" className="border-b border-line">
         <div className="mx-auto flex max-w-5xl items-center px-6 py-5">
           <Link
             href="/"
-            className="text-sm font-semibold text-zinc-400 transition hover:text-white"
+            className="text-sm font-semibold text-muted transition hover:text-foreground"
           >
             ← Volver al inicio
           </Link>
@@ -27,7 +27,7 @@ export default function PrivacidadPage() {
       </nav>
 
       <article className="mx-auto max-w-3xl px-6 py-16 md:py-24">
-        <p className="text-sm font-black uppercase tracking-[0.25em] text-purple-400">
+        <p className="text-sm font-black uppercase tracking-[0.25em] text-brand-soft">
           RadarRisas
         </p>
 
@@ -35,14 +35,14 @@ export default function PrivacidadPage() {
           Política de privacidad
         </h1>
 
-        <p className="mt-4 text-sm text-zinc-500">
+        <p className="mt-4 text-sm text-muted">
           Última actualización:{" "}
           {analyticsEnabled ? "diciembre de 2026" : "noviembre de 2026"}
         </p>
 
-        <div className="mt-12 space-y-10 leading-7 text-zinc-400">
+        <div className="mt-12 space-y-10 leading-7 text-muted">
           <section>
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-foreground">
               Información general
             </h2>
             <p className="mt-3">
@@ -53,7 +53,7 @@ export default function PrivacidadPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-foreground">
               Información personal
             </h2>
             <p className="mt-3">
@@ -63,7 +63,7 @@ export default function PrivacidadPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-foreground">
               Enlaces externos
             </h2>
             <p className="mt-3">
@@ -75,7 +75,7 @@ export default function PrivacidadPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-foreground">
               Cookies y servicios de terceros
             </h2>
             {analyticsEnabled ? (
@@ -113,7 +113,7 @@ export default function PrivacidadPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-foreground">
               Cambios en esta política
             </h2>
             <p className="mt-3">

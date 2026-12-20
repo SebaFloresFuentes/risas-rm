@@ -210,3 +210,14 @@ test('la ruta de ensayo de staging exige doble llave, despacha solo staging sin 
   assert.equal(gh.calls.filter((c) => c.url.startsWith('https://hc.example.test')).length, 0);
   assert.doesNotMatch(await res.text(), /ghs_|PRIVATE KEY/);
 });
+
+test('interruptor de emergencia del Worker: SCHEDULER_PAUSED=true no pide token ni despacha', async () => {
+  const gh = fakeGitHub();
+  const outcome = await runCycle('41 */3 * * *', { ...ENV, SCHEDULER_PAUSED: 'true' }, { fetchImpl: gh.fetchImpl, nowMs: Date.parse('2026-12-07T12:41:00Z') });
+  assert.equal(outcome.status, 'paused');
+  assert.equal(gh.calls.some((c) => c.url.includes('/access_tokens') || c.url.endsWith('/dispatches')), false);
+  assert.equal(gh.calls.filter((c) => c.url.startsWith('https://hc.example.test')).length, 1, 'deja constancia en Healthchecks');
+  // Cualquier otro valor no pausa.
+  const gh2 = fakeGitHub();
+  assert.equal((await runCycle('41 */3 * * *', { ...ENV, SCHEDULER_PAUSED: 'false' }, { fetchImpl: gh2.fetchImpl, nowMs: Date.parse('2026-12-07T12:41:00Z') })).status, 'dispatched');
+});
