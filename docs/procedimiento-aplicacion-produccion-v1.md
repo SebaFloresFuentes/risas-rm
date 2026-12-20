@@ -135,17 +135,11 @@ heredada lo haría el 23-12 00:05). Evidencia: `cron.job_run_details` (estado `s
 (`archived` 24→25) y huellas editoriales iguales. Decisión del propietario: ventana de aplicación el 21-12 o la mañana del 22-12
 (fases 1–4 con intervalo mínimo entre ellas; revocación al final). Tras esa ejecución real, (e) queda satisfecho.
 
-## 8. Criterio (f): propuesta mínima (no implementada)
+## 8. Criterio (f): implementado localmente (ver `docs/criterio-f-compuertas-promocion.md`)
 
-`check-production-promotion.mjs` hoy compara el código con las migraciones declaradas y bloquea; no sabe qué
-condiciones reales de producción exige el archivado. Propuesta mínima, sin red y sin cambiar su semántica actual:
-1. Nuevo `supabase/production-promotion-gates.json` con las puertas: `requiredApplied` (las cuatro, más `202612200003`
-   si se aprueba), `requiredEvidence` (ruta + SHA-256 del `postcheck.txt` real de producción y de la ejecución de (e)).
-2. En el script, una sección «Puertas de promoción» que lee ese archivo: BLOQUEADA si falta una migración en
-   `manifest.applied`, si falta el archivo de evidencia o si el SHA-256 no coincide, o si el `postcheck` registra algo
-   distinto de `postcheck_ok|true`/`catalogue_parity|true`. Una función de ~40 líneas y 4 pruebas en `workflow-separation`-style.
-3. Se completa **después** de aplicar: hasta entonces el control sigue imprimiendo «Promoción a producción: BLOQUEADA».
-Requiere autorización para modificar el script y el manifiesto; hoy no se tocan.
+Ya no es una propuesta: `check-production-promotion.mjs` evalúa compuertas previas y posteriores definidas en `supabase/production-promotion-gates.json`,
+vinculadas por hash de contenido (sin dependencia circular de commits). Sigue imprimiendo «Promoción a producción: BLOQUEADA» y «Lanzamiento: BLOQUEADO» porque
+no existe evidencia productiva. Detalle, límites y forma de producir la evidencia en ese documento.
 
 ## 9. Incidente OAuth: guía de revisión para el propietario (no se ejecuta aquí)
 

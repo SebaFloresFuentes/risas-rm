@@ -139,19 +139,35 @@ que las verificaciones) y se invalida si cambia el commit, el conjunto de migrac
 sigue siendo una aserción del operador; solo la lectura directa de producción por el propietario la sostiene. El SHA-256 es una comprobación de
 integridad, no una prueba de veracidad.
 
-## 6. Respaldo no obsoleto por escrituras concurrentes [C]
-Riesgo: entre el respaldo y la migración, los flujos pueden insertar observaciones comerciales, y restaurar ese respaldo perdería historial (que AGENTS.md
-prohíbe borrar). Hallazgo en mi diseño anterior: la igualdad de huellas **excluía** el recuento de observaciones comerciales, así que un respaldo con
-observaciones posteriores se habría aceptado. Corregido:
-1. el respaldo debe tener ≤ **1 h** (antes 24 h) y la **misma cifra de observaciones comerciales** que producción (igualdad estricta);
-2. dentro de la propia transacción, tras el cerrojo asesor, se repite la guarda (recuentos de eventos, candidatas y observaciones iguales a los del
-   respaldo); si algo cambió, la transacción aborta sin cambios;
-3. se mantienen las defensas previas: ningún flujo de GitHub en curso/en cola/en espera, ventana fuera de :13, :17 y :41 UTC, `lock_timeout` de 5 s,
-   sin reintentos y marca de ejecución única;
-4. el respaldo se toma en la misma ventana, inmediatamente antes de cada fase de escritura (el ensayo lo cubre: A9 y el rechazo «obsoleto por
-   observaciones comerciales posteriores»).
-**Límite:** las columnas comerciales de `events` que cambie un flujo entre el respaldo y la fase no se detectan por recuento; la barrera real es la
-puerta de GitHub + ventana, y esos datos se regeneran en la siguiente verificación. [C] para el diseño; el comportamiento real contra producción es [I] hasta el primer uso.
+## 6. Respaldo no obsoleto por escrituras concurrentes (reforzado el 20-12, tarde) [C]
+Riesgo: entre el respaldo y la migración, los flujos pueden escribir, y restaurar ese respaldo perdería datos posteriores (AGENTS.md prohíbe borrar
+historial comercial). **Ya no se confía en la ventana horaria ni en la ausencia de flujos de GitHub** (siguen como defensa adicional, pero no como garantía;
+tampoco ven el cron de la base de datos). La exclusión la dan el bloqueo y la comparación, **dentro de la transacción**:
+1. `lock table events, event_candidates, event_commercial_observations, events_archive in share row exclusive mode` (bloquea a los escritores, permite leer)
+   con `lock_timeout` de 5 s: si hay una escritura en curso, la fase **falla** sin cambios.
+2. **Solo después** del bloqueo se recalculan 7 huellas de CONTENIDO (no recuentos): `fp_events_editorial`, `fp_events_commercial` (precio, sold_out,
+   disponibilidad, fuente, evidencia, intentos y verificación de cada evento), `fp_events_archive_state`, `fp_candidates`, `fp_events_archive`,
+   `fp_commercial_content` (las 14 columnas de cada observación) y `fp_commercial_rows`. Si alguna difiere de la del respaldo, la transacción aborta.
+3. Las sentencias de la guarda son **textualmente** las del preflight (la prueba A10 lo exige): no puede divergir lo que se respalda de lo que se compara.
+4. Antes de la transacción, el respaldo debe tener ≤ 1 h y huellas **estrictas** idénticas a producción (incluye contenido comercial).
+**Pruebas negativas (todas rechazan, sin cambiar ningún recuento):** modificar un campo comercial de `events` (precio, `sold_out`, evidencia de
+disponibilidad); modificar una observación existente (error, precio); modificar una candidata; alterar el archivado; insertar una observación; un escritor
+con una fila bloqueada durante la guarda y durante una fase real (falla por `lock_timeout`).
+**Recuperación sin perder lo posterior al respaldo** (fase de solo lectura `delta-export` + SQL generado, probada en local): (1) congelar escritores,
+(2) exportar el delta de la producción dañada, (3) restaurar el respaldo, (4) aplicar el delta: inserta las observaciones nuevas (`on conflict do nothing`,
+nunca sobrescribe historial), repone las columnas comerciales de `events` por id y reajusta la secuencia; informa con `review|…` las observaciones existentes
+con contenido distinto y los eventos o candidatas que no existen tras restaurar (cambios editoriales posteriores: reingreso manual, no se recrean solos),
+(5) comparar las huellas. Verificado: tras reaplicar, las huellas comerciales coinciden con las de antes de restaurar. Nada se borra en ningún paso.
+**Protección de tablas de fases posteriores:** la guarda ya no usa una lista fija. Bloquea **todas** las tablas base de `public` y `private` presentes en ese
+momento y compara `fp_all_tables` (contenido completo de cada una); una tabla creada o modificada tras el respaldo aborta (probado con una tabla nueva). Las 4 tablas
+críticas además tienen huella propia por columnas.
+**Cierre de la recuperación (fase `delta-verify`, solo lectura, antes de reanudar escrituras):** declara `recuperacion|COMPLETA` únicamente si el delta se aplicó
+entero, no quedan líneas `review|…` y las 5 huellas coinciden con las anotadas por `delta-export`. Si no, `recuperacion|INCOMPLETA|<motivos>` con salida ≠ 0 y el aviso
+de no reanudar `RADARRISAS_WRITE_ENABLED` sin decisión escrita del propietario sobre cada pendiente. Una discrepancia editorial pendiente **impide declarar recuperación completa**.
+El procedimiento no borra ni sobrescribe: observaciones solo se insertan (`on conflict do nothing`) y las alteradas/ausentes se listan.
+**Limitaciones residuales:** (1) ediciones editoriales posteriores al respaldo no se recrean (reingreso manual); (2) las filas de tablas ajenas a las 4 críticas
+solo se detectan por la huella global, no se reponen por delta; (3) durante la transacción los escritores esperan o fallan por `lock_timeout` (diseño); (4) las
+huellas son de integridad, no de autenticidad.
 
 ## 7. Roles frente a credenciales en los respaldos [C]
 - El respaldo de roles se hace con `pg_dumpall --roles-only --no-role-passwords`: guarda **definiciones** (atributos, pertenencias, configuración) y

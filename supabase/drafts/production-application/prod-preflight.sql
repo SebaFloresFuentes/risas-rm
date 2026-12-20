@@ -38,6 +38,13 @@ select 'fp_admin_users|' || count(*) || '|' || md5(coalesce(string_agg(t::text, 
 select 'fp_principals|' || count(*) || '|' || md5(coalesce(string_agg(t::text, chr(10) order by t::text), '')) from private.radarrisas_automation_principals t;
 select 'fp_migrations|' || count(*) || '|' || md5(coalesce(string_agg(version || ':' || coalesce(name, ''), '|' order by version), '')) from supabase_migrations.schema_migrations;
 select 'fp_commercial_rows|' || count(*) from public.event_commercial_observations;
+-- Protección de TODAS las tablas de public y private (incluidas las que creen las fases posteriores): contenido completo por tabla
+select 'fp_all_tables|' || count(*) || '|' || md5(coalesce(string_agg(c.oid::regclass::text || ':' || (xpath('/row/h/text()', query_to_xml(format('select md5(coalesce(string_agg(t::text, chr(10) order by t::text), '''')) as h from %s t', c.oid::regclass), false, true, '')))[1]::text, '|' order by c.oid::regclass::text), '')) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private') and c.relkind = 'r';
+-- Contenido comercial completo (no solo recuentos): columnas comerciales de events (sin updated_at: lo mueve el archivado) y las 14 columnas de producción de cada observación
+select 'fp_events_commercial|' || count(*) || '|' || md5(coalesce(string_agg((select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from jsonb_each(to_jsonb(e)) as x(k, v)
+  where k = any(array['price_from','sold_out','source_checked_at','availability_status','availability_source','availability_evidence','availability_last_attempt_at','availability_verified_at']))::text || ':' || e.id::text, chr(10) order by e.id), '')) from public.events e;
+select 'fp_commercial_content|' || count(*) || '|' || md5(coalesce(string_agg((select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from jsonb_each(to_jsonb(o)) as x(k, v)
+  where k = any(array['id','observation_key','event_id','provider','source_url','price_from','price_currency','availability_status','availability_source','availability_evidence','attempted_at','verified_at','error_code','created_at']))::text, chr(10) order by o.id), '')) from public.event_commercial_observations o;
 -- Elegibles del archivado en el SIGUIENTE ciclo (regla de 120 minutos; el siguiente cruce de */15 puede ocurrir hasta 15 min después)
 select 'archive_eligible|' || count(*) || '|' || md5(coalesce(string_agg(e.id::text, ',' order by e.id), ''))
   from public.events e where e.archived_at is null

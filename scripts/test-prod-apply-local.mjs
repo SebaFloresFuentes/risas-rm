@@ -7,6 +7,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, cpSync, rmSync, r
 import { join, resolve, dirname } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const P = 'supabase/drafts/production-application';
@@ -28,6 +29,7 @@ function mkrepo(mutate) {
   sh(`git clone -q "${ROOT}" "${T}"`);
   rmSync(join(T, P), { recursive: true, force: true }); mkdirSync(join(T, P), { recursive: true });
   cpSync(join(ROOT, P), join(T, P), { recursive: true });
+  for (const f of ['scripts/check-production-promotion.mjs', 'scripts/lib/promotion-gates.mjs', 'supabase/production-promotion-gates.json']) { mkdirSync(dirname(join(T, f)), { recursive: true }); cpSync(join(ROOT, f), join(T, f)); }
   if (mutate) mutate(T);
   sh(`cd "${T}" && git checkout -q -B local/integracion-conjunta && git add -A && git -c user.email=t@t -c user.name=t commit -qm t --allow-empty`);
   return { T, H: sh(`git -C "${T}" rev-parse --short HEAD`).so.trim() };
@@ -51,7 +53,10 @@ try {
   check('A8 el manifiesto SHA-256 coincide con los archivos del árbol', sh(`cd "${ROOT}" && shasum -a 256 -c ${P}/prod-sha256.txt`).rc === 0);
   check('A7 ninguna fase de escritura omite la marca de ejecución única, el respaldo ni la ventana', /prod_backup_ok/.test(phaseSrc) && /prod_window_ok/.test(phaseSrc) && /ya se ejecutó/.test(phaseSrc));
 
-  check('A9 el respaldo debe tener ≤ 1 h y la misma cifra de observaciones comerciales, y la transacción repite esa guarda tras el cerrojo (respaldo no obsoleto por escrituras concurrentes)', /prod_backup_ok "\$P0_PROD_RESPALDO" "\$B" 3600/.test(phaseSrc) && /event_commercial_observations\) <> %s/.test(phaseSrc) && /prod_fp_equal_strict/.test(readFileSync(join(ROOT, P, 'prod-lib.sh'), 'utf8')));
+  check('A9 el respaldo debe tener ≤ 1 h y la misma cifra de observaciones comerciales; la transacción bloquea las tablas y compara huellas de contenido DESPUÉS del bloqueo', /prod_backup_ok "\$P0_PROD_RESPALDO" "\$B" 3600/.test(phaseSrc) && /prod_guard_sql/.test(phaseSrc) && /share row exclusive mode/.test(readFileSync(join(ROOT, P, 'prod-lib.sh'), 'utf8')) && /relkind = 'r'/.test(readFileSync(join(ROOT, P, 'prod-lib.sh'), 'utf8')) && /prod_fp_equal_strict/.test(readFileSync(join(ROOT, P, 'prod-lib.sh'), 'utf8')));
+  const norm = (x) => x.replace(/\s+/g, ' ').trim(); const pfNorm = norm(readFileSync(join(ROOT, P, 'prod-preflight.sql'), 'utf8'));
+  const guardStmts = readFileSync(join(ROOT, P, 'prod-fp-guard.sql'), 'utf8').split('\n').filter((l) => !l.startsWith('--')).join('\n').split(/;\n/).filter((x) => x.trim()).map((x) => norm(x) + ';');
+  check('A10 la guarda de la transacción usa EXACTAMENTE las sentencias de huellas del preflight (8 huellas de contenido, incluida la de TODAS las tablas de public y private)', guardStmts.length === 8 && guardStmts.every((x) => pfNorm.includes(x)), String(guardStmts.length));
   console.log('== B. Funciones puras');
   const base = 'migrations_list|202611240000,202611250001,202611250002,202611250003,202611250004,202611250005';
   const legacy = 'cron_job|1|radarrisas-archive-expired-events|5 * * * *|active=true|SELECT public.archive_expired_events();';
@@ -177,6 +182,21 @@ try {
   const pc = phase({ ...t, noauth: true }, 'postcheck');
   for (const l of pc.out.split('\n')) if (/\|ok\|false|false$/.test(l)) console.log('DIAG|' + l.slice(0, 300));
   check('D postcheck: catálogo, comprobaciones de producción y paridad exacta del catálogo con staging (10 huellas)', pc.rc === 0 && /catalogue_ok\|true/.test(pc.out) && /postcheck_ok\|true/.test(pc.out) && /catalogue_parity\|true/.test(pc.out), pc.out.slice(-900));
+  // Contrato de formato entre el envoltorio y el control (f): el control real lee EXACTAMENTE lo que el envoltorio escribe
+  const gateRun = (files) => {
+    const T2 = mkdtempSync(join(SCRATCH, 'ev-')); cpSync(T, T2, { recursive: true });
+    const dir = join(T2, 'supabase/production-evidence'); mkdirSync(dir, { recursive: true }); const idx = { schema: 1, artifacts: [] };
+    for (const [kind, txt] of Object.entries(files)) { writeFileSync(join(dir, kind + '.dat'), txt); idx.artifacts.push({ kind, file: kind + '.dat', sha256: createHash('sha256').update(txt).digest('hex') }); }
+    writeFileSync(join(dir, 'index.json'), JSON.stringify(idx));
+    const r = spawnSync('node', ['--input-type=module', '-e', `import {evaluateGates} from '${ROOT}/scripts/lib/promotion-gates.mjs'; import {readFileSync} from 'node:fs'; const m=JSON.parse(readFileSync('${T2}/supabase/production-migrations.json','utf8')); const r=evaluateGates({root:'${T2}',manifest:m,now:Date.now(),git:{isAncestorOrEqual:()=>true}}); console.log(JSON.stringify([...r.pre,...r.post]))`], { encoding: 'utf8' });
+    try { return JSON.parse(r.stdout); } catch { return [{ id: 'ERR', ok: false, detail: r.stderr.slice(0, 300) }]; }
+  };
+  const pcText = pc.out.replace(/^postcheck\|ok$/m, '').trim() + '\n';
+  const gq = (files, id) => gateRun(files).find((g) => g.id === id);
+  check('L1 el postcheck del ensayo local (modo local) es RECHAZADO por el control: no vale como evidencia de producción', gq({ postcheck: pcText }, 'Q1').ok === false && /producci/.test(gq({ postcheck: pcText }, 'Q1').detail), JSON.stringify(gq({ postcheck: pcText }, 'Q1')));
+  check('L2 contrato de formato: el mismo texto, solo con modo=produccion, es aceptado por el control (el envoltorio escribe todo lo que el control exige)', gq({ postcheck: pcText.replace('evidencia|modo|local', 'evidencia|modo|produccion') }, 'Q1').ok === true, JSON.stringify(gq({ postcheck: pcText.replace('evidencia|modo|local', 'evidencia|modo|produccion') }, 'Q1')));
+  const bkj = readFileSync(join(bk, 'backup-evidence.json'), 'utf8');
+  check('L3 el respaldo local (mode=local) es rechazado como evidencia; con mode=produccion el formato es aceptado (sin contraseñas de roles, 0700, huellas de contenido)', gq({ backup: bkj }, 'P5').ok === false && gq({ backup: bkj.replace('"mode":"local"', '"mode":"produccion"') }, 'P5').ok === true, JSON.stringify(gq({ backup: bkj.replace('"mode":"local"', '"mode":"produccion"') }, 'P5')));
   sql(C0, "grant execute on function public.radarrisas_set_automatic_publishing_config_v1(text,boolean,text,jsonb) to authenticated");
   const pcNeg = phase({ ...t, noauth: true }, 'postcheck');
   check('D control negativo: con la RPC directa concedida otra vez el postcheck FALLA', pcNeg.rc !== 0 && /postcheck\|FALLO/.test(pcNeg.out));
@@ -191,6 +211,9 @@ try {
   const n = sql(C0, 'select private.radarrisas_archive_finished_v1()');
   check('D la regla archiva exactamente el evento terminado (1) y una repetición archiva 0', n === '1' && sql(C0, 'select private.radarrisas_archive_finished_v1()') === '0' && sql(C0, 'select count(*) from public.events where archived_at is null') === '4');
 
+  const ae = phase({ ...t, noauth: true }, 'archive-evidence');
+  const aeTxt = readFileSync((ae.out.match(/^archivado\|evidencia\|(.+)$/m) || [])[1] || '/nonexistent', 'utf8');
+  check('L4 archive-evidence (solo lectura) emite cabecera, job nuevo */15 con la regla de 120 min, ejecuciones y eventos archivados; el control lo rechaza por ser local', ae.rc === 0 && /^evidencia\|modo\|local$/m.test(aeTxt) && /^cron\|radarrisas-archive-expired-events\|\*\/15 \* \* \* \*\|t\|.*radarrisas_archive_finished_v1/m.test(aeTxt) && /^archived\|/m.test(aeTxt) && gq({ archive: aeTxt }, 'Q2').ok === false, ae.out.slice(-200) + aeTxt.slice(0, 300));
   console.log('== E. Reversión en orden inverso');
   const rb = (f, want, min = 7) => { const r = phase({ ...t, min }, f); const s = lib('prod_state', preflight(C0)).so.trim(); check(`E ${f}: ${want}`, r.rc === 0 && s === want, r.out.slice(0, 900)); };
   // el respaldo previo ya no coincide (hubo un archivado de prueba): se restablece el evento para que la línea base sea la del respaldo
@@ -221,9 +244,88 @@ try {
   sh('sleep 1');
   check('G estado P0 intacto y huellas iguales tras el fallo (transacción revertida)', lib('prod_state', preflight(CG)).so.trim() === 'P0' && ['fp_events_editorial', 'fp_candidates', 'fp_events_archive_state', 'counts'].every((k) => get(before, k) === get(preflight(CG), k)));
   check('G la marca de ejecución quedó creada: un segundo intento se rechaza aunque el estado sea P0', marks(tg).length === 1 && phase(tg, 'apply-consolidada').rc !== 0);
+
+  console.log('== I. Integridad de contenido comercial, exclusión de escrituras y recuperación sin pérdida');
+  const CI = restore('i'); const RI = mkdtempSync(join(SCRATCH, 'bk-')); const gi = mkrepo(); const ti = { C: CI, T: gi.T, H: gi.H, R: RI };
+  phase({ ...ti, noauth: true }, 'backup'); ti.bk = readdirSync(RI).filter((x) => x.startsWith('prod-copy-')).map((x) => join(RI, x))[0];
+  const bpf = join(ti.bk, 'preflight.txt');
+  check('I1 el respaldo incluye huellas de CONTENIDO de campos comerciales de events y de observaciones (no solo recuentos)', /^fp_events_commercial\|\d+\|[0-9a-f]{32}$/m.test(readFileSync(bpf, 'utf8')) && /^fp_commercial_content\|\d+\|[0-9a-f]{32}$/m.test(readFileSync(bpf, 'utf8')));
+  const guardSql = lib('prod_guard_sql', bpf, join(ROOT, P, 'prod-fp-guard.sql'));
+  check('I2 la guarda se construye, bloquea las tablas antes de comparar y compara después del bloqueo', guardSql.rc === 0 && guardSql.so.indexOf('lock table') < guardSql.so.indexOf('insert into pg_temp._fp') && /share row exclusive mode/.test(guardSql.so), guardSql.out.slice(0, 300));
+  const runGuard = (mut, lockTo = '3s') => spawnSync('docker', ['exec', '-i', CI, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'], { input: `begin;\nset local lock_timeout = '${lockTo}';\n${mut};\n${guardSql.so}\nrollback;\n`, encoding: 'utf8' });
+  const FIRST = "(select id from public.events order by id limit 1)", OBS1 = '(select min(id) from public.event_commercial_observations)';
+  const g0 = runGuard('select 1'); check('I3 sin cambios la guarda pasa', g0.status === 0, g0.stderr.slice(0, 300));
+  const neg = (name, mut) => { const r = runGuard(mut); check(`I-neg ${name}: la guarda aborta`, r.status !== 0 && /Los datos cambiaron desde el respaldo/.test(r.stderr), (r.stderr || r.stdout).slice(0, 300)); };
+  neg('tabla creada tras el respaldo en public (protección de tablas de fases posteriores)', 'create table public.tabla_creada_tras_respaldo (x int)');
+  neg('campo comercial de events (price_from) sin cambiar recuentos', `update public.events set price_from = coalesce(price_from, 0) + 1 where id = ${FIRST}`);
+  neg('evidencia de disponibilidad de events sin cambiar recuentos', `update public.events set availability_evidence = '[{"x":1}]'::jsonb where id = ${FIRST}`);
+  neg('sold_out de events sin cambiar recuentos', `update public.events set sold_out = not sold_out where id = ${FIRST}`);
+  neg('observación existente (error_code) sin cambiar recuentos', `update public.event_commercial_observations set error_code = 'manipulado' where id = ${OBS1}`);
+  neg('observación existente (precio) sin cambiar recuentos', `update public.event_commercial_observations set price_from = coalesce(price_from, 0) + 7 where id = ${OBS1}`);
+  neg('candidata (notas editoriales) sin cambiar recuentos', `update public.event_candidates set editorial_notes = 'x' where id = (select id from public.event_candidates order by id limit 1)`);
+  neg('observación nueva (recuento)', `insert into public.event_commercial_observations (observation_key, event_id, provider, availability_status, attempted_at) select 'k-nueva', id, 'p', 'unknown', now() from public.events limit 1`);
+  neg('estado de archivado', `update public.events set archived_at = now() where id = (select id from public.events where archived_at is null order by id limit 1)`);
+  const holder = spawn('docker', ['exec', '-i', CI, 'psql', '-U', 'postgres', '-d', 'postgres', '-qAt'], { stdio: ['pipe', 'ignore', 'ignore'] });
+  holder.stdin.write(`begin; update public.event_commercial_observations set error_code = error_code where id = ${OBS1}; select pg_sleep(40);\n`); sh('sleep 3');
+  const rl = runGuard('select 1', '2s');
+  check('I-conc un escritor en curso (fila de observaciones bloqueada) impide la guarda: falla por lock_timeout, no la deja pasar', rl.status !== 0 && /lock timeout|canceling statement due to lock/i.test(rl.stderr), rl.stderr.slice(0, 300));
+  sql(CI, "select pg_terminate_backend(pid) from pg_stat_activity where query like '%pg_sleep(40)%' and pid <> pg_backend_pid()"); holder.kill(); sh('sleep 1');
+  // fase real: cambios confirmados tras el respaldo sin cambiar recuentos de eventos/candidatas
+  sql(CI, `update public.events set price_from = coalesce(price_from, 0) + 1, availability_status = 'limited' where id = ${FIRST}`);
+  sql(CI, "insert into public.event_commercial_observations (observation_key, event_id, provider, availability_status, attempted_at) select 'k-posterior', id, 'p', 'unknown', now() from public.events order by id limit 1");
+  const nr = phase(ti, 'apply-consolidada');
+  check('I4 con cambios comerciales confirmados tras el respaldo la fase se rechaza sin escribir (respaldo obsoleto)', nr.rc !== 0 && lib('prod_state', preflight(CI)).so.trim() === 'P0' && marks(ti).length === 0, nr.out.slice(-250));
+  // recuperación sin pérdida
+  console.log('== J. Recuperación: delta posterior al respaldo');
+  const dx = phase({ ...ti, noauth: true }, 'delta-export'); const dpath = (dx.out.match(/^delta\|ok\|(.+)$/m) || [])[1];
+  check('J1 delta-export (solo lectura) genera el SQL de recuperación', dx.rc === 0 && !!dpath && existsSync(dpath), dx.out.slice(-250));
+  const CL = restore('l');
+  check('J2 la base restaurada del respaldo NO tiene lo posterior (huellas comerciales distintas de la actual)', get(preflight(CL), 'fp_commercial_content') !== get(preflight(CI), 'fp_commercial_content') && get(preflight(CL), 'fp_events_commercial') !== get(preflight(CI), 'fp_events_commercial'));
+  const dout = sql(CL, readFileSync(dpath, 'utf8').replace(/^-- .*$/gm, ''));
+  const pCI = preflight(CI), pCL = preflight(CL);
+  check('J3 tras reaplicar el delta: contenido comercial de events y observaciones idéntico al de antes de restaurar, sin pérdida de lo posterior', ['fp_events_commercial', 'fp_commercial_content', 'fp_commercial_rows', 'fp_events_editorial', 'fp_candidates'].every((k) => get(pCI, k) === get(pCL, k)) && !/review\|/.test(dout), dout.slice(0, 300));
+  // Verificación final de la recuperación (antes de reanudar escrituras): COMPLETA solo con delta íntegro, sin pendientes y con las 5 huellas esperadas
+  const dvOut = join(SCRATCH, 'dv-out-' + Date.now() + '.txt'); writeFileSync(dvOut, dout);
+  const tl = { ...ti, C: CL, noauth: true };
+  const dv = phase(tl, 'delta-verify', { P0_DELTA_FILE: dpath, P0_DELTA_OUT: dvOut });
+  check('J3b delta-verify declara la recuperación COMPLETA solo cuando delta, pendientes y las 5 huellas coinciden', dv.rc === 0 && /recuperacion\|COMPLETA/.test(dv.out), dv.out.slice(-300));
+  writeFileSync(dvOut, dout + '\nreview|observacion_existente_con_contenido_distinto|1\n');
+  const dv2 = phase(tl, 'delta-verify', { P0_DELTA_FILE: dpath, P0_DELTA_OUT: dvOut });
+  check('J3c con una discrepancia pendiente de revisión manual la recuperación es INCOMPLETA (no se reanudan escrituras)', dv2.rc !== 0 && /recuperacion\|INCOMPLETA\|.*pendientes_de_revision=1/.test(dv2.out) && /NO reanude/.test(dv2.out), dv2.out.slice(-300));
+  writeFileSync(dvOut, dout.replace('delta|aplicado|ok', ''));
+  const dv3 = phase(tl, 'delta-verify', { P0_DELTA_FILE: dpath, P0_DELTA_OUT: dvOut });
+  check('J3d si el delta no se aplicó entero la recuperación es INCOMPLETA', dv3.rc !== 0 && /delta_no_aplicado_entero/.test(dv3.out), dv3.out.slice(-200));
+  writeFileSync(dvOut, dout); sql(CL, "update public.event_commercial_observations set error_code = 'manipulado-tras-recuperar' where id = (select min(id) from public.event_commercial_observations)");
+  const dv4 = phase(tl, 'delta-verify', { P0_DELTA_FILE: dpath, P0_DELTA_OUT: dvOut });
+  check('J3e si las huellas no coinciden tras aplicar el delta la recuperación es INCOMPLETA', dv4.rc !== 0 && /huella_distinta:fp_commercial_content/.test(dv4.out), dv4.out.slice(-250));
+  sql(CL, "update public.event_commercial_observations set error_code = null where error_code = 'manipulado-tras-recuperar'");
+  check('J4 el siguiente identificador de observación no choca con los reaplicados', sql(CL, "insert into public.event_commercial_observations (observation_key, event_id, provider, availability_status, attempted_at) select 'k-despues-de-recuperar', id, 'p', 'unknown', now() from public.events order by id limit 1 returning id")  > sql(CL, "select max(id) - 1 from public.event_commercial_observations"));
+  // observación existente alterada tras el respaldo + evento nuevo: se informa, no se pisa ni se recrea
+  sql(CI, `update public.event_commercial_observations set error_code = 'alterada-tras-respaldo' where id = ${OBS1}`);
+  sql(CI, "insert into public.events select * from jsonb_populate_record(null::public.events, to_jsonb((select e from public.events e order by id limit 1)) || '{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"slug\":\"evento-posterior-al-respaldo\",\"comedian\":\"Artista creado tras el respaldo\"}'::jsonb)");
+  const dx2 = phase({ ...ti, noauth: true }, 'delta-export'); const dpath2 = (dx2.out.match(/^delta\|ok\|(.+)$/m) || [])[1];
+  const dout2 = sql(CL, readFileSync(dpath2, 'utf8').replace(/^-- .*$/gm, ''));
+  check('J5 una observación existente alterada tras el respaldo NO se sobrescribe y se informa para revisión', /review\|observacion_existente_con_contenido_distinto\|/.test(dout2) && get(preflight(CL), 'fp_commercial_content') !== get(preflight(CI), 'fp_commercial_content'), dout2.slice(0, 300));
+  check('J6 el evento creado tras el respaldo se informa como ausente (revisión editorial manual), no se recrea solo', sql(CL, "select count(*) from public.events where id = '00000000-0000-4000-8000-0000000000aa'") === '0');
+  const dx3 = readFileSync(dpath2, 'utf8');
+  check('J7 el SQL de recuperación solo inserta observaciones nuevas (on conflict do nothing), actualiza columnas comerciales y no borra nada', /on conflict do nothing/.test(dx3) && !/\bdelete\b|\btruncate\b|\bdrop\b/i.test(dx3.replace(/jsonb_[a-z_]+|quote_literal/g, '')));
+
+  console.log('== K. Escritor concurrente durante la fase real');
+  const CM = restore('m'); const RM = mkdtempSync(join(SCRATCH, 'bk-')); const gm = mkrepo(); const tm = { C: CM, T: gm.T, H: gm.H, R: RM };
+  phase({ ...tm, noauth: true }, 'backup'); tm.bk = readdirSync(RM).filter((x) => x.startsWith('prod-copy-')).map((x) => join(RM, x))[0];
+  const w = spawn('docker', ['exec', '-i', CM, 'psql', '-U', 'postgres', '-d', 'postgres', '-qAt'], { stdio: ['pipe', 'ignore', 'ignore'] });
+  w.stdin.write("begin; update public.event_commercial_observations set error_code = error_code where id = (select min(id) from public.event_commercial_observations); select pg_sleep(45);\n"); sh('sleep 3');
+  const kr = phase(tm, 'apply-consolidada');
+  sql(CM, "select pg_terminate_backend(pid) from pg_stat_activity where query like '%pg_sleep(45)%' and pid <> pg_backend_pid()"); w.kill(); sh('sleep 1');
+  check('K1 un flujo escribiendo observaciones durante la fase: la transacción falla por bloqueo, sin cambios y sin reintento', kr.rc !== 0 && /FALLO de la fase/.test(kr.out) && lib('prod_state', preflight(CM)).so.trim() === 'P0', kr.out.slice(-300));
 } finally {
   for (const c of containers) sh(`docker rm -f ${c} >/dev/null 2>&1`);
   rmSync(SCRATCH, { recursive: true, force: true });
+}
+if (process.env.EVIDENCE_OUT && fail === 0) {
+  // Evidencia LOCAL real del ensayo (no productiva): la escribe el propietario donde decida; este script nunca la coloca en el repositorio.
+  const hash = spawnSync('node', ['scripts/check-production-promotion.mjs', '--migration-set-hash'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
+  writeFileSync(process.env.EVIDENCE_OUT, JSON.stringify({ kind: 'rehearsal', projectRef: 'jfvvawackvodlvhrcndl', environment: 'local-restore', migrationSetSha256: hash, procedureManifestSha256: createHash('sha256').update(readFileSync(join(ROOT, P, 'prod-sha256.txt'))).digest('hex'), sourceBackupDumpSha256: createHash('sha256').update(readFileSync(join(BK, 'production.dump'))).digest('hex'), results: { ok, fail }, createdAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z') }) + '\n');
 }
 console.log(`\nRESULTADO: ${ok} correctas, ${fail} fallos`);
 process.exit(fail ? 1 : 0);
