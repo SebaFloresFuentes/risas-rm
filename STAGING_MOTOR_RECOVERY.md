@@ -43,7 +43,7 @@ independiente apropiado. El directorio es privado y los archivos son `0600`.
 Para reproducir el ciclo local, con Docker instalado:
 
 ```sh
-RADARRISAS_RECOVERY_BACKUP="/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/b4-before-a3qVoPKC/staging.dump" \
+RADARRISAS_RECOVERY_BACKUP="$HOME/Library/Application Support/RadarRisas/Staging Backups/b4-before-a3qVoPKC/staging.dump" \
 RADARRISAS_RECOVERY_EXPECTED_SHA256=85b97d76dda63cc171636511557674fd95f25418f3294570c39d18e6fa5fd316 \
 node scripts/test-motor-recovery-local.mjs
 ```
@@ -106,7 +106,7 @@ una con el motor cerrado. Ante un incidente futuro, no repetir ni editar esta
 migración: respaldar, preparar una compensación nueva y solicitar autorización.
 
 Antes de instalar el motor se guardaron el esquema y los datos públicos en
-`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/motor-BCiaMB/`.
+`~/Library/Application Support/RadarRisas/Staging Backups/motor-BCiaMB/`.
 El directorio tiene permisos `0700` y los archivos `0600`; están fuera del
 repositorio. Contienen datos privados de staging y no deben compartirse ni
 commitearse. Se verificaron tamaños, referencias a las tablas afectadas y

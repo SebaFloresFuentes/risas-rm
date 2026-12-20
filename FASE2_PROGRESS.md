@@ -1689,7 +1689,7 @@ integración PostgreSQL local pasaron, pero B.2 no está cerrada hasta aplicar
 la migración con autorización separada y repetir los 534 diagnósticos.
 
 Artefacto privado de 534 resultados:
-`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-I0s7Ab/parity.json`
+`~/Library/Application Support/RadarRisas/Staging Backups/parity-b2-I0s7Ab/parity.json`
 (0600, SHA-256 `f297f155ccf04ea990ab37cf06556c3983c2ebb5733eeffde2b5a9e1abed1136`).
 No contiene credenciales. `scripts/compare-informational-parity-staging.mjs`
 reproduce la comparación usando las credenciales de verificador de staging,
@@ -1724,10 +1724,10 @@ sin autorizar publicaciones. El evaluador A.2 usado tiene SHA-256
 `f01952322d84d85a75874407fbed87389ef87e3fe7a44c501897d21328596375`.
 
 El artefacto privado de la cohorte está en
-`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-B7nfot/parity.json`
+`~/Library/Application Support/RadarRisas/Staging Backups/parity-b2-B7nfot/parity.json`
 (SHA-256 `97341b7ac18894e665ef139ff6ff0f5a75678111a63ca91971c68df70f724e40`,
 modo 0600). El de los seis casos sintéticos está en
-`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/parity-b2-mm2HQ1/parity.json`
+`~/Library/Application Support/RadarRisas/Staging Backups/parity-b2-mm2HQ1/parity.json`
 (SHA-256 `59c22892f913ca7db8d30e47a0e24d65c9dc016f4113b8448e8b6818051efcb8`).
 Se conservó el artefacto anterior. Para reproducir, configurar las credenciales
 exclusivas del verificador y `RADARRISAS_EXPECTED_SUPABASE_PROJECT`, y ejecutar
@@ -1788,7 +1788,7 @@ El motor permanece desactivado; no se han publicado fixtures. B.3 sigue
 abierta hasta contar con sesiones simultáneas efectivas y recuperación segura.
 
 El inventario persistente se respaldó en
-`/Users/sebastianfloresfuentes/Library/Application Support/RadarRisas/Staging Backups/b3-fixtures-ptsGvfxB/inventory.json`
+`~/Library/Application Support/RadarRisas/Staging Backups/b3-fixtures-ptsGvfxB/inventory.json`
 (0600, SHA-256 `0390d66bc269e063c992808c43e31c2e7e93c1e9e4f20c413d26e169567f14db`).
 `scripts/test-b3-same-candidate-staging.mjs` prepara la prueba A y el reintento
 G con JWT reales, una lista de dos IDs y dos sesiones en espera del cerrojo;

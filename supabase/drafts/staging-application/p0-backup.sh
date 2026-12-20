@@ -7,8 +7,8 @@ set +x
 umask 077
 [ "${P0_RESPALDO_AUTORIZADO:-}" = "si-autorizado-por-el-propietario" ] || { echo "Sin autorización expresa (P0_RESPALDO_AUTORIZADO). No se hace nada."; exit 1; }
 EXPECTED_COMMIT="${1:?hash del commit de local/integracion-conjunta}"
-source /Users/sebastianfloresfuentes/RadarRisas-backups/staging/d5-scripts/common.sh   # PROJECT, REPO, ca_ok, load_password, CONN
-WT=/Users/sebastianfloresfuentes/Desktop/risas-rm-integracion-conjunta
+source "$HOME/RadarRisas-backups/staging/d5-scripts/common.sh"   # PROJECT, REPO, ca_ok, load_password, CONN
+WT="$HOME/Desktop/risas-rm-integracion-conjunta"
 SRC=supabase/drafts/staging-application
 source "$WT/$SRC/p0-lib.sh"
 [ "$PROJECT" = "stckxqupsgcaifpwpshv" ] || { echo "PROJECT inesperado"; exit 1; }

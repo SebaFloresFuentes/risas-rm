@@ -25,7 +25,7 @@ Diferencia de conteo: el 458 de la prueba en seco incluía 5 pruebas de los pend
 - Con los 23 pendientes: **solo `data/comedians.json`**: el cambio pendiente es idéntico al commit `0d973c4` ya integrado; al incorporar los pendientes hay que **omitirlo** (`git apply --exclude=data/comedians.json` aplica el resto limpio). Con el resto no hay solapes.
 
 ## 5. Respaldo de los 23 pendientes [C]
-`/Users/sebastianfloresfuentes/RadarRisas-backups/local/pre-integracion-c-20261217-1257` (0700): `tracked-diff.patch`, `untracked.tar` (97 archivos), listas, `SHA256SUMS.txt` verificado, huella del diff igual a la del checkout. El checkout principal no se modificó ni descartó.
+`~/RadarRisas-backups/local/pre-integracion-c-20261217-1257` (0700): `tracked-diff.patch`, `untracked.tar` (97 archivos), listas, `SHA256SUMS.txt` verificado, huella del diff igual a la del checkout. El checkout principal no se modificó ni descartó.
 
 ## 6. Propuesta de commits temáticos para los pendientes (NO incorporados)
 Prueba aparte en worktree temporal (ya eliminado): integración + pendientes (sin `comedians.json`) → **480/480** pruebas, lint 0 errores (3 advertencias en `docs/informes-2026-12-16/r4/r4-compare.mjs`, script auxiliar), `tsc` solo con el aviso conocido `LayoutProps` (requiere `build` previo).

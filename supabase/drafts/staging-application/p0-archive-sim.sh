@@ -9,8 +9,8 @@ set -euo pipefail
 set +x
 umask 077
 FASE="${1:?fase (plan|run)}"; EXPECTED_COMMIT="${2:?hash del commit de local/integracion-conjunta}"; SHA_PLAN="${3:?sha256 de p0-archive-sim-plan.sql}"; SHA_RUN="${4:?sha256 de p0-archive-sim-run.sql}"
-source /Users/sebastianfloresfuentes/RadarRisas-backups/staging/d5-scripts/common.sh   # PROJECT, REPO, ca_ok, expect, load_password, remote
-WT="${P0_WT:-/Users/sebastianfloresfuentes/Desktop/risas-rm-integracion-conjunta}"
+source "$HOME/RadarRisas-backups/staging/d5-scripts/common.sh"   # PROJECT, REPO, ca_ok, expect, load_password, remote
+WT="${P0_WT:-$HOME/Desktop/risas-rm-integracion-conjunta}"
 SRC=supabase/drafts/staging-application
 case "$FASE" in plan|run) ;; *) echo "Fase desconocida"; exit 1;; esac
 [ "$PROJECT" = "stckxqupsgcaifpwpshv" ] || { echo "PROJECT inesperado"; exit 1; }

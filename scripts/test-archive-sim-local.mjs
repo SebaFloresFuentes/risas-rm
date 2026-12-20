@@ -135,6 +135,9 @@ try {
     const T = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-wrapper-')); const BIN = `${T}/bin`; const HOMEX = `${T}/home`; const LOG = `${T}/shim.log`; const ST = `${T}/state`;
     fs.mkdirSync(BIN); fs.mkdirSync(ST); fs.mkdirSync(`${HOMEX}/RadarRisas-backups/staging/c3-v1-20261206-160821`, { recursive: true });
     fs.copyFileSync(`${homedir()}/RadarRisas-backups/staging/c3-v1-20261206-160821/supabase-ca.crt`, `${HOMEX}/RadarRisas-backups/staging/c3-v1-20261206-160821/supabase-ca.crt`);
+    // El envoltorio ahora toma common.sh de $HOME (antes, de una ruta absoluta): se copia el real al HOME simulado.
+    fs.mkdirSync(`${HOMEX}/RadarRisas-backups/staging/d5-scripts`, { recursive: true });
+    fs.copyFileSync(`${homedir()}/RadarRisas-backups/staging/d5-scripts/common.sh`, `${HOMEX}/RadarRisas-backups/staging/d5-scripts/common.sh`);
     const REALDOCKER = spawnSync('bash', ['-c', 'command -v docker'], { encoding: 'utf8' }).stdout.trim();
     fs.writeFileSync(`${BIN}/docker`, `#!/bin/bash
 REAL="${REALDOCKER}"
@@ -232,7 +235,7 @@ echo "SECURITY|llamada simulada (no se toca el Llavero)" >> "$SHIM_LOG"; echo "c
     // W6 destino incorrecto (copia del envoltorio cuyo common.sh fija OTRO proyecto; las demás líneas son idénticas)
     reset();
     const fakeCommon = `${T}/common-prod.sh`; fs.writeFileSync(fakeCommon, fs.readFileSync(`${homedir()}/RadarRisas-backups/staging/d5-scripts/common.sh`, 'utf8').replace('PROJECT=stckxqupsgcaifpwpshv', 'PROJECT=jfvvawackvodlvhrcndl'));
-    const wrapProd = `${T}/wrap-prod.sh`; fs.writeFileSync(wrapProd, fs.readFileSync(WRAP, 'utf8').replace('/Users/sebastianfloresfuentes/RadarRisas-backups/staging/d5-scripts/common.sh', fakeCommon));
+    const wrapProd = `${T}/wrap-prod.sh`; fs.writeFileSync(wrapProd, fs.readFileSync(WRAP, 'utf8').replace('$HOME/RadarRisas-backups/staging/d5-scripts/common.sh', fakeCommon));
     r = wrapper('plan', HEADFULL, SP(), SR(), {}, wrapProd);
     check('W6 destino incorrecto (PROJECT de producción): «PROJECT inesperado» antes de cualquier conexión', r.status !== 0 && /PROJECT inesperado/.test(wo(r)) && calls() === 0);
     // W7 HEAD / rama / hash
