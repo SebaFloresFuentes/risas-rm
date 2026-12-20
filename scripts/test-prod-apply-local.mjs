@@ -184,6 +184,40 @@ try {
   check('H10c parada de emergencia: el administrador la conserva (sin permission denied); anónima y no administradora no la ejecutan', !/permission denied/.test(stopAdm) && /permission denied/.test(stopAnon) && !/^\d+\s*$/m.test(stopNon.split('\n').filter((l) => !/^(BEGIN|SET|ROLLBACK)$/.test(l)).join('\n')), stopAdm.slice(0, 160) + ' || ' + stopAnon.slice(0, 100) + ' || ' + stopNon.slice(0, 100));
   const pfRev = preflight(C0);
   check('H10d 200003 no altera el cerrojo, el archivado ni el motor: cerrojo cerrado, un solo job */15 con el comando nuevo y motor MANUAL|false|{}', get(pfRev, 'lock') === 'released=false' && get(pfRev, 'cron_jobs') === '1' && /\*\/15 \* \* \* \*\|active=true\|SELECT private\.radarrisas_archive_finished_v1\(\);/.test(pfRev) && get(pfRev, 'engine').startsWith('MANUAL|false|{}'));
+  // --- Parada de emergencia: sondas reforzadas (SQLSTATE y mensaje exactos; sin efectos en configuración, historial, cerrojo ni datos) y mutación local deliberada ---
+  const STOPFN = 'public.radarrisas_admin_emergency_stop_v1()';
+  const stateSql = (t) => `select '${t}cfg|' || c.mode || '|' || c.enabled || '|' || c.authorized_sources::text || '|rev=' || c.revision || '|' || md5(to_jsonb(c)::text) from public.automatic_publishing_config c;
+select '${t}hist|' || count(*) || '|' || md5(coalesce(string_agg(h::text, '' order by h::text), '')) from public.automatic_publishing_config_history h;
+select '${t}lock|' || count(*) || '|' || md5(coalesce(string_agg(l::text, '' order by l::text), '')) from private.radarrisas_engine_lock_v1 l;
+select '${t}data|' || md5(coalesce((select string_agg(x::text, '' order by x::text) from public.events x), '') || coalesce((select string_agg(x::text, '' order by x::text) from public.event_candidates x), '') || coalesce((select string_agg(x::text, '' order by x::text) from public.admin_users x), '') || coalesce((select string_agg(x::text, '' order by x::text) from public.events_archive x), '') || coalesce((select string_agg(x::text, '' order by x::text) from public.event_commercial_observations x), ''));
+select '${t}fn|' || md5(pg_get_functiondef('${STOPFN}'::regprocedure));`;
+  const stopProbe = (role, claims, mutation = '') => {
+    const sub = JSON.parse(claims).sub || '';
+    const input = `begin;\n${mutation}\n${stateSql('b')}\nset local request.jwt.claims = '${claims}';\nset local request.jwt.claim.sub = '${sub}';\nset local role ${role};\n` +
+      `do $$ begin begin perform ${STOPFN}; raise notice 'RESULT|ok'; exception when others then raise notice 'RESULT|err|%|%', sqlstate, sqlerrm; end; end $$;\nreset role;\n${stateSql('a')}\nrollback;\n`;
+    const r = spawnSync('docker', ['exec', '-i', C0, 'psql', '-X', '-qAt', '-U', 'supabase_admin', '-d', 'postgres'], { input, encoding: 'utf8' });
+    const o = `${r.stdout}\n${r.stderr}`; const m = (o.match(/RESULT\|(ok|err)(?:\|(\w{5})\|(.*))?/) || []);
+    const g = (k) => (o.match(new RegExp(`^${k}\\|(.*)$`, 'm')) || [])[1];
+    return { res: m[1], sqlstate: m[2], msg: (m[3] || '').trim(), b: { cfg: g('bcfg'), hist: g('bhist'), lock: g('block'), data: g('bdata'), fn: g('bfn') }, a: { cfg: g('acfg'), hist: g('ahist'), lock: g('alock'), data: g('adata'), fn: g('afn') }, raw: o.slice(0, 300) };
+  };
+  const unchanged = (x) => !!x.b.cfg && x.b.cfg === x.a.cfg && x.b.hist === x.a.hist && x.b.lock === x.a.lock && x.b.data === x.a.data && x.b.fn === x.a.fn;
+  const denied = (x, re) => x.res === 'err' && x.sqlstate === '42501' && re.test(x.msg) && unchanged(x);
+  const BODY = /^Acceso administrativo no autorizado$/, EXEC = /^permission denied for function radarrisas_admin_emergency_stop_v1$/;
+  const pNon = stopProbe('authenticated', claimsOf(NONADM, 'authenticated')), pNoSub = stopProbe('authenticated', JSON.stringify({ role: 'authenticated' })), pAnon = stopProbe('anon', '{"role":"anon"}');
+  const pTech = ['radarrisas_automation', 'radarrisas_verifier', 'service_role'].map((r) => stopProbe(r, claimsOf(ADM, r)));
+  check('H10e paro de emergencia: usuario autenticado NO administrador rechazado con SQLSTATE 42501 y «Acceso administrativo no autorizado», sin cambios en configuración, historial, cerrojo, datos ni función', denied(pNon, BODY), JSON.stringify(pNon).slice(0, 400));
+  check('H10e2 paro de emergencia: autenticado sin sujeto (auth.uid() nulo) rechazado con 42501 / «Acceso administrativo no autorizado», sin efectos', denied(pNoSub, BODY), JSON.stringify(pNoSub).slice(0, 400));
+  check('H10e3 paro de emergencia: anónimo y roles técnicos (automatización, verificador, service_role) rechazados con 42501 «permission denied for function», sin efectos', [pAnon, ...pTech].every((x) => denied(x, EXEC)), JSON.stringify([pAnon, ...pTech].map((x) => [x.res, x.sqlstate, x.msg])).slice(0, 500));
+  const pAdm = stopProbe('authenticated', claimsOf(ADM, 'authenticated'));
+  check('H10f paro de emergencia: el administrador legítimo lo ejecuta (RESULT ok); la configuración queda MANUAL|false|{}; cerrojo, datos y función sin cambios', pAdm.res === 'ok' && /^MANUAL\|false\|\{\}\|/.test(pAdm.a.cfg || '') && pAdm.b.lock === pAdm.a.lock && pAdm.b.data === pAdm.a.data && pAdm.b.fn === pAdm.a.fn, JSON.stringify(pAdm).slice(0, 400));
+  // Mutación deliberada (transacción local con ROLLBACK; no deja rastro): la prueba debe DETECTAR la pérdida de cada protección.
+  const M1 = `create or replace function ${STOPFN} returns bigint language plpgsql security definer set search_path='' as $f$ declare cfg public.automatic_publishing_config%rowtype; begin select * into cfg from public.automatic_publishing_config where singleton for update; return public.radarrisas_set_automatic_publishing_config_v1('MANUAL',false,cfg.policy_version,'{}'::jsonb); end $f$;`;
+  const M2 = `grant execute on function ${STOPFN} to anon;`;
+  const fn0 = sql(C0, `select md5(pg_get_functiondef('${STOPFN}'::regprocedure))`), acl0 = sql(C0, `select coalesce(proacl::text,'default') from pg_proc where oid = '${STOPFN}'::regprocedure`);
+  const mut1 = stopProbe('authenticated', claimsOf(NONADM, 'authenticated'), M1), mut2 = stopProbe('anon', '{"role":"anon"}', M2);
+  check('H10g mutación 1 (se pierde la comprobación de administrador en el cuerpo): la prueba de H10e FALLA, el no administrador ejecutaría el paro', !denied(mut1, BODY) && mut1.res === 'ok', JSON.stringify(mut1).slice(0, 300));
+  check('H10g2 mutación 2 (se concede EXECUTE a anon): la prueba de H10e3 FALLA (el rechazo deja de ser «permission denied»)', !denied(mut2, EXEC), JSON.stringify(mut2).slice(0, 300));
+  check('H10h tras las sondas y las mutaciones (todas con ROLLBACK) la función, su ACL y los datos reales siguen intactos', sql(C0, `select md5(pg_get_functiondef('${STOPFN}'::regprocedure))`) === fn0 && sql(C0, `select coalesce(proacl::text,'default') from pg_proc where oid = '${STOPFN}'::regprocedure`) === acl0 && rowsig() === sig4 && sql(C0, 'select to_jsonb(c) from public.automatic_publishing_config c') === cfg4, '');
   check('H11 200003 no cambió datos: ninguna tabla de public (candidatas, eventos, decisiones, observaciones, administradores, configuración) ni la configuración del motor', rowsig() === sig4 && sql(C0, 'select to_jsonb(c) from public.automatic_publishing_config c') === cfg4);
   if (process.env.DUMP_INV) { writeFileSync(process.env.DUMP_INV + '.antes-consolidada', inv0.join('\n') + '\n'); writeFileSync(process.env.DUMP_INV + '.antes-200003', inv4.join('\n') + '\n'); writeFileSync(process.env.DUMP_INV + '.despues-200003', inv5.join('\n') + '\n'); }
   check('D RPC directa: solo postgres', get(preflight(C0), 'setter_acl') === '{postgres=X/postgres}');
