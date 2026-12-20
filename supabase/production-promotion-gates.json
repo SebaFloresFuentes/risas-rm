@@ -29,9 +29,8 @@
     },
     {
       "version": "202612200003",
-      "file": "supabase/drafts/production-application/202612200003_revoke_direct_config_setter.sql",
-      "rollback": "supabase/drafts/production-application/202612200003_revoke_direct_config_setter_rollback.sql",
-      "draft": true
+      "file": "supabase/migrations/202612200003_revoke_direct_config_setter.sql",
+      "rollback": "supabase/rollback/202612200003_revoke_direct_config_setter_rollback.sql"
     }
   ],
   "procedureManifest": "supabase/drafts/production-application/prod-sha256.txt",

@@ -175,6 +175,15 @@ try {
   check('H9 la automatización llama a ingesta y observación comercial: el rechazo (si lo hay) es de validación de carga, nunca de permisos', !/permission denied/.test(ing) && !/permission denied/.test(obs), ing.slice(0, 160) + ' || ' + obs.slice(0, 160));
   const svc = asRole('service_role', '{"role":"service_role"}', "select public.radarrisas_ingest_candidate_v1('{}'::jsonb)");
   check('H10 service_role ya no ejecuta ingesta (estado vigente en producción hoy; ningún workflow lo usa)', /permission denied for function/.test(svc), svc.slice(0, 160));
+  // Casos negativos y de no regresión añadidos al incorporar 200003: roles técnicos sin la RPC directa; el administrador conserva paro de emergencia y
+  // la anónima/no administradora no lo ejecuta; cerrojo, archivado y motor quedan exactamente como antes de la revocación.
+  const techDirect = ['radarrisas_automation', 'radarrisas_verifier', 'service_role'].map((r) => asRole(r, claimsOf(ADM, r), DIRECT));
+  check('H10b los roles técnicos (automatización, verificador, service_role) no pueden usar la RPC directa de configuración: permission denied', techDirect.every((o) => /permission denied for function/.test(o)), techDirect.map((o) => o.slice(0, 80)).join(' || '));
+  const STOP = 'select public.radarrisas_admin_emergency_stop_v1()';
+  const stopAdm = asRole('authenticated', claimsOf(ADM, 'authenticated'), STOP), stopAnon = asRole('anon', '{"role":"anon"}', STOP), stopNon = asRole('authenticated', claimsOf(NONADM, 'authenticated'), STOP);
+  check('H10c parada de emergencia: el administrador la conserva (sin permission denied); anónima y no administradora no la ejecutan', !/permission denied/.test(stopAdm) && /permission denied/.test(stopAnon) && !/^\d+\s*$/m.test(stopNon.split('\n').filter((l) => !/^(BEGIN|SET|ROLLBACK)$/.test(l)).join('\n')), stopAdm.slice(0, 160) + ' || ' + stopAnon.slice(0, 100) + ' || ' + stopNon.slice(0, 100));
+  const pfRev = preflight(C0);
+  check('H10d 200003 no altera el cerrojo, el archivado ni el motor: cerrojo cerrado, un solo job */15 con el comando nuevo y motor MANUAL|false|{}', get(pfRev, 'lock') === 'released=false' && get(pfRev, 'cron_jobs') === '1' && /\*\/15 \* \* \* \*\|active=true\|SELECT private\.radarrisas_archive_finished_v1\(\);/.test(pfRev) && get(pfRev, 'engine').startsWith('MANUAL|false|{}'));
   check('H11 200003 no cambió datos: ninguna tabla de public (candidatas, eventos, decisiones, observaciones, administradores, configuración) ni la configuración del motor', rowsig() === sig4 && sql(C0, 'select to_jsonb(c) from public.automatic_publishing_config c') === cfg4);
   if (process.env.DUMP_INV) { writeFileSync(process.env.DUMP_INV + '.antes-consolidada', inv0.join('\n') + '\n'); writeFileSync(process.env.DUMP_INV + '.antes-200003', inv4.join('\n') + '\n'); writeFileSync(process.env.DUMP_INV + '.despues-200003', inv5.join('\n') + '\n'); }
   check('D RPC directa: solo postgres', get(preflight(C0), 'setter_acl') === '{postgres=X/postgres}');

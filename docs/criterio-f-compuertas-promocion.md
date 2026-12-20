@@ -38,11 +38,11 @@ clasificado pero inexistente bloquea (P2):
 | Clase | Cuántas | Cómo se obtiene |
 |---|---|---|
 | aplicadas en producción (manifiesto) | 6 | `production-migrations.json › applied` |
-| individuales pendientes | 3 | `production-promotion-gates.json › individual` (190001, 200001, 200002) |
+| individuales pendientes | 4 | `production-promotion-gates.json › individual` (190001, 200001, 200002, 200003) |
 | absorbidas por la consolidada | 45 | marcadores `-- ===== <archivo> =====` de la propia consolidada |
 | · de ellas netas / omitidas | 39 / 6 | las omitidas llevan «omitida (…)» en el marcador |
-| **total en el directorio** | **54** | 6 + 3 + 45 |
-| borrador fuera del directorio | 1 | 202612200003 (el 55º si se promueve) |
+| **total en el directorio** | **55** | 6 + 4 + 45 |
+| borrador fuera del directorio | 0 | 202612200003 se incorporó a `supabase/migrations/` (sin declararla aplicada en producción) |
 
 La cifra de 52 no sale de este árbol (54 − 2): la enumeración reproducible es la de arriba y el control la imprime.
 

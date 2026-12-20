@@ -9,8 +9,9 @@
 | **Archivado** | `202612190001_archive_finished_cron` (+ reversión) | Tras la consolidada | No aplicada; requiere `pg_cron` (ausente) |
 | **Cerrojo** | `202612200001_engine_lock_v1` (+ reversión + plantilla de desbloqueo en `drafts/`) | Tras el archivado | No aplicada |
 | **D5-sync/E0.2** | `202612200002_identity_sync_d5_e02` (+ reversión) | Instalación nueva | Objetos ya instalados con el borrador; **solo registrar** (36 huellas) |
+| **Revocación** | `202612200003_revoke_direct_config_setter` (+ reversión en `supabase/rollback/`; incorporada el 2026-12-20, sin declarar aplicada) | Tras D5-sync; retira EXECUTE de la RPC directa de configuración a `authenticated` (paridad con staging, `20261213013840`) | No (staging la recibió como `20261213013840`) |
 | **Solo staging / divergentes** | `202612010005`, `202612010006` (recuperación C.2, en la cadena de staging, no en producción); `202612080101` (regla de año inferido, `drafts/`, bloqueada); `20261213013840` (revoca EXECUTE de la RPC de configuración de bajo nivel; sin archivo en el repositorio); el borrador D5-sync aplicado por `e1-apply.sh` (sin versión) | No | Aplicadas |
-Total: 6 + 45 + 3 = 54 archivos; 52 declarables.
+Total: 6 + 45 + 4 = 55 archivos (el 20-12 se incorporó `202612200003`; las cifras de 54 y 52 de arriba corresponden al 19-12).
 
 ## ¿Exige el control de promoción los objetos indispensables? **Sí, comprobado** [C]
 Con una copia local del manifiesto (declarando 52 migraciones) el control da COMPATIBLE. Retirando una a una las migraciones nuevas de la lista declarada, el control **bloquea** en cada caso y nombra los objetos: sin cerrojo → `radarrisas_engine_lock_status_v1` (usada por el panel), la guardia, la tabla del cerrojo y los dos disparadores; sin identidad → 7 funciones, la tabla `event_candidate_identity_syncs` y los 4 disparadores; sin archivado → `private.radarrisas_archive_finished_v1` (referenciada por la RPC v2). Con el manifiesto real (6 migraciones) sigue BLOQUEADO, como corresponde.

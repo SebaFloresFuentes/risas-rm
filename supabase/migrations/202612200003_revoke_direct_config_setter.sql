@@ -1,4 +1,4 @@
--- PROPUESTA (BORRADOR, NO APLICADA, no figura en supabase/production-migrations.json).
+-- Migración individual de v1.0. NO APLICADA en producción: no figura en supabase/production-migrations.json hasta el postcheck Q1.
 -- Paridad con staging: en staging la migración 20261213013840 (fuera del repositorio) retiró EXECUTE de la RPC directa de
 -- configuración del motor a authenticated/anon/public. La consolidada (202612080001, línea 1266) la concede a authenticated;
 -- sin esta revocación, producción quedaría con un camino directo que omite la comprobación de revisión de la RPC administrativa
@@ -9,7 +9,7 @@
 -- {postgres,radarrisas_automation} en las dos primeras y {postgres} en la tercera) y la consolidada no las redefine, de modo que en la cadena real no cambian nada.
 -- Se conservan para fijar ese estado validado aunque una restauración (que recrea objetos bajo los privilegios por defecto gestionados) lo hubiera alterado.
 -- Aplicar DESPUÉS de la consolidada. Una sola sentencia efectiva; reversible con
--- supabase/drafts/production-application/202612200003_revoke_direct_config_setter_rollback.sql.
+-- supabase/rollback/202612200003_revoke_direct_config_setter_rollback.sql.
 begin;
 do $$ begin
   if to_regprocedure('public.radarrisas_set_automatic_publishing_config_v1(text,boolean,text,jsonb)') is null

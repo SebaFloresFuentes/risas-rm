@@ -144,11 +144,11 @@ case "$FASE" in
   apply-archivado)   FILE=supabase/migrations/202612190001_archive_finished_cron.sql;       VER=$PROD_V_ARCH; NM=archive_finished_cron; TO=60s; NEXT=P2;;
   apply-cerrojo)     FILE=supabase/migrations/202612200001_engine_lock_v1.sql;               VER=$PROD_V_LOCK; NM=engine_lock_v1; TO=60s; NEXT=P3;;
   apply-d5sync)      FILE=supabase/migrations/202612200002_identity_sync_d5_e02.sql;         VER=$PROD_V_D5;   NM=identity_sync_d5_e02; TO=120s; NEXT=P4;;
-  apply-revocacion)  FILE=$SRC/202612200003_revoke_direct_config_setter.sql;                 VER=$PROD_V_REV;  NM=revoke_direct_config_setter; TO=30s; NEXT=P5;;
+  apply-revocacion)  FILE=supabase/migrations/202612200003_revoke_direct_config_setter.sql;      VER=$PROD_V_REV;  NM=revoke_direct_config_setter; TO=30s; NEXT=P5;;
   rollback-archivado) FILE=supabase/rollback/202612190001_archive_finished_cron_rollback.sql; VER=$PROD_V_ARCH; TO=60s; NEXT=P1;;
   rollback-cerrojo)   FILE=supabase/rollback/202612200001_engine_lock_v1_rollback.sql;        VER=$PROD_V_LOCK; TO=60s; NEXT=P2;;
   rollback-d5sync)    FILE=supabase/rollback/202612200002_identity_sync_d5_e02_rollback.sql;  VER=$PROD_V_D5;   TO=120s; NEXT=P3;;
-  rollback-revocacion) FILE=$SRC/202612200003_revoke_direct_config_setter_rollback.sql;       VER=$PROD_V_REV;  TO=30s; NEXT=P4;;
+  rollback-revocacion) FILE=supabase/rollback/202612200003_revoke_direct_config_setter_rollback.sql; VER=$PROD_V_REV;  TO=30s; NEXT=P4;;
 esac
 BODY="$(prod_body "$WT/$FILE")" || exit 1
 SQL="$WORK/apply.sql"
