@@ -20,11 +20,13 @@ const migrationDir = 'supabase/migrations';
 const allMigrations = readdirSync(join(root, migrationDir)).filter((f) => f.endsWith('.sql')).sort();
 for (const f of manifest.applied) if (!allMigrations.includes(f)) fail(`El manifiesto declara una migración inexistente: ${f}`);
 const load = (files) => files.map((f) => ({ file: f, sql: read(`${migrationDir}/${f}`) }));
-// Criterio (f): compuertas previas/posteriores. El catálogo «de producción» incluye las migraciones individuales y las absorbidas netas SOLO si un postcheck
+// Criterio (f): compuertas previas/posteriores. El catálogo «de producción» incluye la consolidada y las migraciones individuales SOLO si un postcheck
 // productivo real, íntegro y vinculado a este conjunto lo respalda; sin esa evidencia queda el manifiesto (nunca se declara como aplicado lo no verificado).
+// Se lee la consolidada (el SQL realmente ejecutado), no los archivos absorbidos: así cuentan las definiciones finales de las migraciones omitidas,
+// que siguen figurando como omitidas.
 const gates = evaluateGates({ root, manifest });
 if (process.argv.includes('--migration-set-hash')) { console.log(gates.setHash ?? ''); process.exit(gates.setHash ? 0 : 2); }
-const production = buildCatalogue(load(gates.effectiveApplied));
+const production = buildCatalogue(gates.effectiveSources.map((file) => ({ file: file.replace(`${migrationDir}/`, ''), sql: read(file) })));
 const branch = buildCatalogue(load(allMigrations));
 const knownFunctionNames = new Set([...branch.functions.keys()].filter((k) => k.startsWith('public.')).map((k) => k.split('.')[1]));
 

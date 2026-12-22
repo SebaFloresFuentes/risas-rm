@@ -278,3 +278,35 @@ test('el manifiesto real del procedimiento exige el control y la política, y co
   const r = spawnSync('node', ['scripts/check-production-promotion.mjs', '--json'], { encoding: 'utf8' }); const d = JSON.parse(r.stdout);
   const p6 = d.gates.pre.find((g) => g.id === 'P6'); assert.equal(p6.ok, true, p6.detail);
 });
+
+// Fuentes del catálogo productivo: la consolidada sustituye a las absorbidas y ninguna omitida figura como ejecutada.
+const APLICADAS = ['supabase/migrations/202611240000_base.sql', 'supabase/migrations/202611250001_base2.sql'];
+test('fuentes: con Q1 válido son aplicadas + consolidada + individuales, sin archivos absorbidos ni omitidos', () => {
+  const f = setup(); full(f); flush(f); const r = run(f);
+  assert.deepEqual(r.effectiveSources, [...APLICADAS, 'supabase/consolidated/202612080001_cons.sql', 'supabase/migrations/202612190001_arch.sql', 'supabase/drafts/p/202612200003_rev.sql']);
+  assert.ok(!r.effectiveApplied.includes('202612010003_patch.sql')); done(f);
+});
+const soloAplicadas = (name, build) => test(`fuentes: ${name} -> Q1 rechazado, solo aplicadas, promoción bloqueada`, () => {
+  const f = setup(); full(f); build(f); flush(f); const r = run(f);
+  assert.equal(r.postcheckOk, false); assert.deepEqual(r.effectiveSources, APLICADAS);
+  assert.equal(verdicts({ staticCompatible: true, gates: r }).promotionOk, false); done(f);
+});
+soloAplicadas('falta Q1', (f) => { delete f.arts.postcheck; });
+soloAplicadas('catalogue_parity false', (f) => put(f, 'postcheck', 'p.txt', postcheck(f).replace('catalogue_parity|true', 'catalogue_parity|false')));
+soloAplicadas('catalogue_ok false', (f) => put(f, 'postcheck', 'p.txt', postcheck(f).replace('catalogue_ok|true', 'catalogue_ok|false')));
+soloAplicadas('consolidada sin registrar', (f) => put(f, 'postcheck', 'p.txt', postcheck(f, {}, '', VERS.replace('202612080001,', ''))));
+soloAplicadas('omitida registrada como ejecutada', (f) => put(f, 'postcheck', 'p.txt', postcheck(f, {}, '', `${VERS},202612010003`)));
+soloAplicadas('postcheck local', (f) => put(f, 'postcheck', 'p.txt', postcheck(f, { modo: 'local' })));
+
+test('fuentes reales: la consolidada define las funciones de la migración omitida 202612010002; si una falta, sigue faltando', async () => {
+  const { buildCatalogue } = await import('../lib/promotion-check.mjs');
+  const root = new URL('../../', import.meta.url);
+  const { gates } = loadGates(decodeURIComponent(root.pathname));
+  const sql = readFileSync(new URL(gates.consolidation.file, root), 'utf8');
+  const names = ['private.radarrisas_informational_v1', 'private.radarrisas_evaluation_context_v1'];
+  const full = buildCatalogue([{ file: gates.consolidation.file, sql }]);
+  for (const n of names) assert.ok(full.functions.has(n), n);
+  const cut = sql.replaceAll('FUNCTION private.radarrisas_informational_v1(', 'FUNCTION private.ausente_v1(');
+  assert.notEqual(cut, sql);
+  assert.ok(!buildCatalogue([{ file: gates.consolidation.file, sql: cut }]).functions.has(names[0]));
+});

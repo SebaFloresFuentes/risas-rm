@@ -275,5 +275,8 @@ export function evaluateGates({ root, manifest, now = Date.now(), git = makeGit(
   const preOk = pre.every((g) => g.ok);
   // Conjunto efectivo para el análisis estático: solo si el postcheck real verifica que las migraciones están registradas y el catálogo es el esperado.
   const effective = pc.ok ? [...manifest.applied, ...inventory.individualFiles, ...inventory.absorbedFiles.filter((a) => !a.omitted).map((a) => a.file)] : [...manifest.applied];
-  return { gates, inventory, setHash, pre, post, preOk, postcheckOk: pc.ok, postOk: post.every((g) => g.ok), effectiveApplied: [...new Set(effective)].sort() };
+  // SQL realmente ejecutado, en orden de aplicación: la consolidada sustituye a las absorbidas (incluye las definiciones finales de las omitidas).
+  const inDir = (f) => `supabase/migrations/${f}`;
+  const effectiveSources = pc.ok ? [...manifest.applied.map(inDir), gates.consolidation.file, ...gates.individual.map((i) => i.file)] : manifest.applied.map(inDir);
+  return { gates, inventory, setHash, pre, post, preOk, postcheckOk: pc.ok, postOk: post.every((g) => g.ok), effectiveApplied: [...new Set(effective)].sort(), effectiveSources };
 }
