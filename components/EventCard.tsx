@@ -97,6 +97,10 @@ export default function EventCard({ event }: EventCardProps) {
           </h3>
         </a>
 
+        <p className="mt-1 line-clamp-2 text-sm font-semibold text-soft">
+          {event.show}
+        </p>
+
         <div className="mt-5 space-y-3 text-sm text-muted">
           <p className="flex items-start gap-3">
             <span>📅</span>
