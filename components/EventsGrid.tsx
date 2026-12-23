@@ -115,7 +115,8 @@ export default function EventsGrid() {
         !query ||
         event.comedian.toLowerCase().includes(query) ||
         event.show.toLowerCase().includes(query) ||
-        event.venue.toLowerCase().includes(query);
+        event.venue.toLowerCase().includes(query) ||
+        event.comuna.toLowerCase().includes(query);
 
       return (
         matchesSearch &&
