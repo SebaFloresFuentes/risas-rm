@@ -170,7 +170,7 @@ test('el verificador aplica la política de reposición y omite funciones finali
 });
 
 test('la cartelera pública retira funciones finalizadas y la ficha queda accesible como finalizada', () => {
-  for (const file of ['components/EventsGrid.tsx', 'components/FeaturedEvents.tsx', 'app/locales/page.tsx', 'app/eventos/[slug]/EventPageClient.tsx']) {
+  for (const file of ['components/EventsGrid.tsx', 'app/locales/page.tsx', 'app/eventos/[slug]/EventPageClient.tsx']) {
     const source = read(file);
     assert.match(source, /activeListingFromDate\(\)/, file);
     assert.match(source, /activePerformances\(/, file);
@@ -189,7 +189,11 @@ test('la cartelera pública retira funciones finalizadas y la ficha queda accesi
   assert.match(page, /setArchived\(Boolean\(row\.archived_at\)\)/);
   assert.match(page, /Función finalizada/);
   assert.match(page, /event\.ticketUrl && !event\.soldOut && !finished/);
-  assert.match(read('components/FeaturedEvents.tsx'), /\.slice\(0, 2\)/);
+  // Destacados: la selección (vigentes y tope de dos) vive en lib/featured-events.mjs.
+  const featured = read('components/FeaturedEvents.tsx');
+  assert.match(featured, /activeListingFromDate\(\)/);
+  assert.match(featured, /loadHighlights\(fetchRows\)/);
+  assert.match(read('lib/featured-events.mjs'), /activePerformances\([\s\S]*\.slice\(0, HIGHLIGHTS_LIMIT\)/);
 });
 
 // --- Archivado por hora (etapa E) -------------------------------------------
