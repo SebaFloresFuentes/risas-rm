@@ -5799,3 +5799,10 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - **[C]** Autorizados por el propietario y aplicados en commits separados: destacados de respaldo, sin espacios publicitarios de relleno, nombre del espectáculo en tarjeta, búsqueda por comuna, retiro del botón de prueba de `/admin/import`, texto de frecuencia, marca de año inferido conservada al editar, `vercel.json` (solo `main` despliega) y registro informativo `recordedAfterPromotion`. Detalle y límites en `docs/propuestas/`.
 - **[C]** `e3acbdc` sigue siendo el código congelado. No hay congelamiento nuevo; el ensayo P4 se repetirá en el congelamiento final. Q1 y Q2 del 22-12 no valen para este árbol.
 - Pendiente: limitar las variables de Supabase de Vercel a Production (hoy también aplican a Preview), dirección de contacto (no publicar hasta confirmar que funciona), revisión de las 15 caricaturas y protección del año inferido ante escrituras directas a la API (exigiría una migración).
+
+## 23-12-2026 — Candidato v1.0 con contacto y guardado corregido (rama local, sin push)
+
+- **[C]** `local/v1.0-final`, desde `35d918c`: `7c0138c` (si «Guardar cambios» falla, el panel muestra el motivo, conserva lo escrito, permite reintentar y descarta envíos dobles) y `c69fd85` (correo oficial provisional `contacto.radarrisas@gmail.com` en Contacto y Privacidad). No se usa ImprovMX ni se cambia el DNS.
+- **[I]** El propietario confirmó recepción y envío de prueba del correo.
+- **[C]** 715 pruebas, lint sin errores (15 avisos), TypeScript y build Webpack (URL y clave ficticias) satisfactorios; ensayo local 159/0; sin cambios en `supabase/` ni en workflows. Compuertas P1–P6 favorables; Q1 y Q2 pendientes: promoción y lanzamiento bloqueados.
+- Congelamiento definitivo pendiente de autorización. `35d918c` y `e3acbdc` se conservan.
