@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/contact.mjs";
 import { ConsentSettings } from "@/components/analytics/Analytics";
 import { measurementIdFrom } from "@/lib/analytics.mjs";
 
@@ -37,7 +38,7 @@ export default function PrivacidadPage() {
 
         <p className="mt-4 text-sm text-muted">
           Última actualización:{" "}
-          {analyticsEnabled ? "diciembre de 2026" : "noviembre de 2026"}
+          diciembre de 2026
         </p>
 
         <div className="mt-12 space-y-10 leading-7 text-muted">
@@ -110,6 +111,20 @@ export default function PrivacidadPage() {
                 informar sobre su utilización.
               </p>
             )}
+          </section>
+
+          <section>
+            <h2 className="text-xl font-black text-foreground">Contacto</h2>
+            <p className="mt-3">
+              Si nos escribes, recibimos tu dirección de correo y el contenido
+              de tu mensaje, y los usamos para responderte y corregir la
+              cartelera. El correo lo gestiona Gmail (Google). Para consultas
+              sobre privacidad o pedir que borremos tus mensajes, escribe a{" "}
+              <a href={CONTACT_MAILTO} className="break-all text-brand-soft underline">
+                {CONTACT_EMAIL}
+              </a>
+              .
+            </p>
           </section>
 
           <section>
