@@ -40,7 +40,12 @@ test('faltan credenciales o destino no autorizado: indeterminado y sin red', asy
 });
 test('un tiempo de espera agotado es indeterminado', async () => {
   const slow = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('timeout'))));
-  await assert.rejects(fetchLockStatus(env, slow, 20));
+  // AbortSignal.timeout no mantiene vivo el proceso (Node 22 cancelaba la prueba y las siguientes). El temporizador lo mantiene
+  // vivo y, si el corte no llegara, resuelve la carrera para que la aserción falle en vez de colgarse.
+  let guardia;
+  const sinCorte = new Promise((resolve) => { guardia = setTimeout(resolve, 5000); });
+  await assert.rejects(Promise.race([fetchLockStatus(env, slow, 20), sinCorte]), /timeout/);
+  clearTimeout(guardia);
   assert.equal((await runLockCheck(env, async () => { throw new Error('red'); })).code, EXIT_INDETERMINATE);
 });
 test('el script no corrige la configuración ni escribe: solo llama a la RPC de estado', () => {

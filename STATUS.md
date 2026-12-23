@@ -5806,3 +5806,9 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - **[I]** El propietario confirmó recepción y envío de prueba del correo.
 - **[C]** 715 pruebas, lint sin errores (15 avisos), TypeScript y build Webpack (URL y clave ficticias) satisfactorios; ensayo local 159/0; sin cambios en `supabase/` ni en workflows. Compuertas P1–P6 favorables; Q1 y Q2 pendientes: promoción y lanzamiento bloqueados.
 - Congelamiento definitivo pendiente de autorización. `35d918c` y `e3acbdc` se conservan.
+
+## 23-12-2026 — Compatibilidad de las pruebas con Node 22 (rama local, sin push)
+
+- **[C]** En `f3ad164`, `npm test` salía con código 1 en Node 22 (7 pruebas canceladas en `engine-lock-check.test.mjs`); los workflows de producción usan Node 22 y ejecutan las pruebas antes de operar. En Node 24 pasaban.
+- `local/v1.0-node22`, desde `f3ad164`: la prueba de tiempo de espera usa un temporizador que mantiene vivo el proceso y la hace fallar, sin colgarse, si el corte no llega. Cambian solo la prueba y este registro; la lógica funcional no cambia.
+- Pendiente de aprobación antes de congelar. `f3ad164` y sus evidencias se conservan.
