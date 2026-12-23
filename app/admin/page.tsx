@@ -12,6 +12,7 @@ import {
 } from "./actions";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
+import { hasInferredYear } from "@/lib/inferred-year.mjs";
 import AutomationFreshness from "@/components/admin/AutomationFreshness";
 
 type Candidate = {
@@ -46,6 +47,11 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
+      {hasInferredYear(candidate.editorial_notes) && (
+        <p className="w-full text-sm text-warning" role="alert">
+          Año inferido: confírmalo en la fuente antes de aprobar.
+        </p>
+      )}
       {/posible (duplicado|coincidencia)|possible_match/i.test(candidate.editorial_notes ?? "") && (
         <p className="w-full text-sm text-warning" role="alert">
           Posible coincidencia: revisa las notas editoriales y la cartelera antes de aprobar.

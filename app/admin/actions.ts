@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { preserveInferredYear } from "@/lib/inferred-year.mjs";
 
 export async function resolveWeakIdentity(formData: FormData) {
   const id = formData.get('id');
@@ -166,6 +167,16 @@ export async function saveCandidate(formData: FormData) {
       throw new Error("Acceso no autorizado.");
     }
 
+    const { data: current, error: currentError } = await supabase
+      .from("event_candidates")
+      .select("editorial_notes")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (currentError || !current) {
+      throw new Error("No se pudo leer el candidato antes de guardar.");
+    }
+
     const { data, error } = await supabase
       .from("event_candidates")
       .update({
@@ -180,7 +191,7 @@ export async function saveCandidate(formData: FormData) {
         ticket_provider: field("ticket_provider") || null,
         ticket_url: optionalUrl("ticket_url"),
         source_url: optionalUrl("source_url"),
-        editorial_notes: field("editorial_notes") || null,
+        editorial_notes: preserveInferredYear(current.editorial_notes, field("editorial_notes")),
       })
       .eq("id", id)
       .eq("review_status", "pending")
