@@ -29,7 +29,7 @@ function mkrepo(mutate) {
   sh(`git clone -q "${ROOT}" "${T}"`);
   rmSync(join(T, P), { recursive: true, force: true }); mkdirSync(join(T, P), { recursive: true });
   cpSync(join(ROOT, P), join(T, P), { recursive: true });
-  for (const f of ['scripts/check-production-promotion.mjs', 'scripts/lib/promotion-gates.mjs', 'supabase/production-promotion-gates.json']) { mkdirSync(dirname(join(T, f)), { recursive: true }); cpSync(join(ROOT, f), join(T, f)); }
+  for (const f of ['scripts/check-production-promotion.mjs', 'scripts/lib/promotion-gates.mjs', 'supabase/production-promotion-gates.json', 'scripts/test-prod-apply-local.mjs']) { mkdirSync(dirname(join(T, f)), { recursive: true }); cpSync(join(ROOT, f), join(T, f)); }
   if (mutate) mutate(T);
   sh(`cd "${T}" && git checkout -q -B local/integracion-conjunta && git add -A && git -c user.email=t@t -c user.name=t commit -qm t --allow-empty`);
   return { T, H: sh(`git -C "${T}" rev-parse --short HEAD`).so.trim() };
@@ -90,7 +90,10 @@ try {
   let R = mkdtempSync(join(SCRATCH, 'bk-')); let { T, H } = mkrepo();
   const t = { C: C0, T, H, R };
   const base0 = preflight(C0);
-  check('C0 línea base: estado P0, 29 eventos, 26 candidatas, 6 migraciones, job heredado y 0 elegibles', get(base0, 'counts') === 'events=29|archived=24|candidates=26|admins=1|principals=1' && lib('prod_state', base0).so.trim() === 'P0' && get(base0, 'archive_eligible').startsWith('0|') && get(base0, 'events_time_nullable') === 'NO');
+  const DUE = (margin) => `select id from public.events where archived_at is null and extract(epoch from now()) + ${margin} >= extract(epoch from ((event_date::text || ' ' || event_time::text)::timestamp at time zone 'America/Santiago')) + 7200`;
+  const oracle = sql(C0, `select count(*) || '|' || md5(coalesce(string_agg(id::text, ',' order by id), '')) from (${DUE(960)}) x`);
+  console.log('ORACULO|' + oracle);
+  check('C0 línea base: estado P0, 29 eventos, 26 candidatas, 6 migraciones, job heredado y 0 elegibles', get(base0, 'counts') === 'events=29|archived=24|candidates=26|admins=1|principals=1' && lib('prod_state', base0).so.trim() === 'P0' && get(base0, 'archive_eligible') === oracle && get(base0, 'events_time_nullable') === 'NO');
   const bkr = phase({ ...t, noauth: true }, 'backup');
   check('C1 respaldo local (solo lectura): volcado, roles, cron y línea base con SHA-256', bkr.rc === 0 && /respaldo\|ok\|/.test(bkr.out), bkr.out);
   const bk = readdirSync(R).filter((x) => x.startsWith('prod-copy-')).map((x) => join(R, x))[0];
@@ -251,15 +254,125 @@ select '${t}fn|' || md5(pg_get_functiondef('${STOPFN}'::regprocedure));`;
   check('D repetir una fase ya ejecutada se rechaza (estado y marca)', phase(t, 'apply-consolidada').rc !== 0);
   const stFin = preflight(C0);
   check('D editorial, candidatas, archivo, administradores y principales intactos de principio a fin', ['fp_events_editorial', 'fp_candidates', 'fp_events_archive', 'fp_admin_users', 'fp_principals'].every((k) => get(fpBefore, k) === get(stFin, k)) && get(stFin, 'counts') === get(fpBefore, 'counts'));
-  // regla de archivado sobre datos de la copia (solo en el contenedor)
+  // regla de archivado: casos límite a un minuto del umbral; conjunto EXACTO esperado; las mutaciones de la regla deben detectarse
+  const ids = sql(C0, "select id from public.events where archived_at is null order by event_date desc, event_time desc limit 2").split('\n');
+  const at = (mins) => `((now() - interval '${mins} minutes') at time zone 'America/Santiago')`;
+  const place = (id, mins) => `update public.events set event_date = ${at(mins)}::date, event_time = ${at(mins)}::time where id = '${id}';`;
+  const trial = (mutation = '') => sql(C0, `begin;
+${mutation}
+${place(ids[0], 121)}
+${place(ids[1], 119)}
+create temp table due on commit drop as ${DUE(0)};
+create temp table before_ on commit drop as select id, md5((to_jsonb(e) - 'archived_at' - 'updated_at')::text) h, archived_at from public.events e;
+create temp table first_ on commit drop as select private.radarrisas_archive_finished_v1() n;
+select (select coalesce(array_agg(e.id order by e.id), '{}') from public.events e join before_ b using (id) where b.archived_at is null and e.archived_at is not null) = (select coalesce(array_agg(id order by id), '{}') from due)
+  and exists(select 1 from due where id = '${ids[0]}') and not exists(select 1 from due where id = '${ids[1]}')
+  and private.radarrisas_archive_finished_v1() = 0
+  and not exists(select 1 from public.events e join before_ b using (id) where md5((to_jsonb(e) - 'archived_at' - 'updated_at')::text) <> b.h or (b.archived_at is not null and e.archived_at is distinct from b.archived_at));
+rollback;`);
+  // place() cambia fecha y hora ANTES de la foto before_, por eso lo editorial se compara contra la foto posterior al ajuste
+  const limite = trial();
+  check('D la regla archiva exactamente los terminados (límite 119/121 min), repite 0 y no toca lo editorial', limite === 't', limite);
+  const mut = (from, to) => `do $m$ declare d text := pg_get_functiondef('private.radarrisas_archive_finished_v1(timestamptz)'::regprocedure); n text; begin n := replace(d, $a$${from}$a$, $b$${to}$b$); if n = d then raise exception 'mutación sin efecto'; end if; execute n; end $m$;`;
+  for (const [name, from, to] of [['umbral 0 min', "interval '120 minutes'", "interval '0 minutes'"], ['umbral 180 min', "interval '120 minutes'", "interval '180 minutes'"], ['sin zona de Santiago', "((e.event_date + e.event_time) at time zone 'America/Santiago')", "((e.event_date + e.event_time) at time zone 'UTC')"], ['reescribe lo ya archivado', 'where e.archived_at is null', 'where true']]) {
+    const r = trial(mut(from, to));
+    check(`D mutación detectada: ${name}`, r === 'f', r);
+  }
+  // archivado confirmado en la copia (lo usan las secciones siguientes): conjunto exacto
   const prox = sql(C0, "select id from public.events where archived_at is null order by event_date, event_time limit 1");
   sql(C0, `update public.events set event_date = current_date - 1, updated_at = updated_at where id = '${prox}'`);
-  const n = sql(C0, 'select private.radarrisas_archive_finished_v1()');
-  check('D la regla archiva exactamente el evento terminado (1) y una repetición archiva 0', n === '1' && sql(C0, 'select private.radarrisas_archive_finished_v1()') === '0' && sql(C0, 'select count(*) from public.events where archived_at is null') === '4');
+  const LIST = (from) => sql(C0, `select coalesce(string_agg(id::text, ',' order by id), '') from (${from}) x`).split(',').filter(Boolean);
+  const antes = LIST('select id from public.events where archived_at is not null');
+  const esperados = LIST(DUE(0));
+  sql(C0, 'select private.radarrisas_archive_finished_v1()');
+  const nuevos = LIST('select id from public.events where archived_at is not null').filter((x) => !antes.includes(x));
+  check('D archivado confirmado en la copia: exactamente los esperados y repetición 0', esperados.includes(prox) && nuevos.join() === esperados.join() && sql(C0, 'select private.radarrisas_archive_finished_v1()') === '0', `${nuevos.length}/${esperados.length}`);
 
   const ae = phase({ ...t, noauth: true }, 'archive-evidence');
   const aeTxt = readFileSync((ae.out.match(/^archivado\|evidencia\|(.+)$/m) || [])[1] || '/nonexistent', 'utf8');
   check('L4 archive-evidence (solo lectura) emite cabecera, job nuevo */15 con la regla de 120 min, ejecuciones y eventos archivados; el control lo rechaza por ser local', ae.rc === 0 && /^evidencia\|modo\|local$/m.test(aeTxt) && /^cron\|radarrisas-archive-expired-events\|\*\/15 \* \* \* \*\|t\|.*radarrisas_archive_finished_v1/m.test(aeTxt) && /^archived\|/m.test(aeTxt) && gq({ archive: aeTxt }, 'Q2').ok === false, ae.out.slice(-200) + aeTxt.slice(0, 300));
+  console.log('== M. Regla de archivado: instantes fijos (no dependen de la fecha en que se ensaye), horario de Santiago y mutaciones');
+  // Instantes UTC escritos A MANO (oráculo independiente del SQL probado). Chile 2027: termina el horario de verano el 04-04 a las 03:00Z y empieza el 05-09 a las 04:00Z.
+  const TIMED = [
+    ['verano', '2027-01-13', '20:30', '2027-01-14T01:30:00Z'],
+    ['invierno', '2027-06-04', '20:00', '2027-06-05T02:00:00Z'],
+    ['abril, cruza el atraso de reloj', '2027-04-03', '22:00', '2027-04-04T03:00:00Z'],
+    ['abril, termina en la hora repetida', '2027-04-03', '22:30', '2027-04-04T03:30:00Z'],
+    ['abril, día siguiente al cambio', '2027-04-04', '20:00', '2027-04-05T02:00:00Z'],
+    ['septiembre, cruza el adelanto de reloj', '2027-09-04', '23:00', '2027-09-05T05:00:00Z'],
+    ['septiembre, día del cambio', '2027-09-05', '20:00', '2027-09-06T01:00:00Z'],
+    ['cruza medianoche y año', '2026-12-31', '23:30', '2027-01-01T04:30:00Z'],
+  ];
+  const UNTIMED = [ // sin hora: medianoche de Santiago del día siguiente
+    ['sin hora, verano', '2027-01-13', null, '2027-01-14T03:00:00Z'],
+    ['sin hora, víspera del atraso', '2027-04-03', null, '2027-04-04T04:00:00Z'],
+    ['sin hora, medianoche inexistente de septiembre', '2027-09-04', null, '2027-09-05T04:00:00Z'],
+  ];
+  const plus = (iso, s) => new Date(Date.parse(iso) + s * 1000).toISOString();
+  const FN = 'private.radarrisas_archive_finished_v1(timestamptz)';
+  const EID = (n) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
+  const OLD = '2026-01-01 00:00:00+00';
+  // Devuelve la lista de casos que NO cumplen. Todo ocurre en transacciones revertidas sobre la copia.
+  const battery = (mutation = '') => {
+    const failed = [];
+    for (const [i, [name, date, time, due]] of [...TIMED, ...UNTIMED].entries()) {
+      // 119, 120 y 121 minutos tras el inicio (sin hora: 1 min antes, el instante y 1 min después)
+      for (const [label, offset, expected] of [['-1 min', -60, false], ['umbral', 0, true], ['+1 min', 60, true]]) {
+        const id = EID(i + 1), done = EID(100);
+        const row = (rid, d, t, arch) => `insert into public.events select * from jsonb_populate_record(null::public.events, to_jsonb((select e from public.events e order by id limit 1)) || jsonb_build_object('id','${rid}','slug','m-${rid}','comedian','Sintético ${rid}','event_date','${d}','event_time',${t ? `'${t}'` : 'null'},'archived_at',${arch ? `'${arch}'` : 'null'}));`;
+        const out = sql(C0, `begin;
+alter table public.events alter column event_time drop not null;
+${mutation}
+update public.events set archived_at = '${OLD}' where archived_at is null;
+${row(id, date, time, null)}
+${row(done, '2025-06-01', '20:00', OLD)}
+create temp table b on commit drop as select id, md5((to_jsonb(e) - 'archived_at' - 'updated_at')::text) h, archived_at from public.events e;
+select 'n1|' || private.radarrisas_archive_finished_v1('${plus(due, offset)}'::timestamptz);
+select 'n2|' || private.radarrisas_archive_finished_v1('${plus(due, offset)}'::timestamptz);
+select 'arch|' || (archived_at is not null) from public.events where id = '${id}';
+select 'intact|' || (not exists(select 1 from public.events e join b using (id) where md5((to_jsonb(e) - 'archived_at' - 'updated_at')::text) <> b.h or (b.archived_at is not null and e.archived_at is distinct from b.archived_at)));
+rollback;`);
+        const ok_ = get(out, 'n1') === (expected ? '1' : '0') && get(out, 'n2') === '0' && get(out, 'arch') === String(expected) && get(out, 'intact') === 'true';
+        if (!ok_) failed.push(`${name} ${label}`);
+      }
+    }
+    return failed;
+  };
+  const fnBefore = sql(C0, `select md5(pg_get_functiondef('${FN}'::regprocedure))`);
+  const real = battery();
+  for (const [name] of [...TIMED, ...UNTIMED]) check(`M ${name}: no archiva 1 min antes, archiva en el umbral y 1 min después, repite 0, no toca lo ya archivado ni lo editorial`, !real.some((f) => f.startsWith(name + ' ')), real.filter((f) => f.startsWith(name + ' ')).join('; '));
+  check('M la columna event_time es obligatoria en producción (el caso sin hora solo se ejercita con la restricción retirada dentro de la transacción)', get(preflight(C0), 'events_time_nullable') === 'NO');
+  const mutate = (from, to) => `do $m$ declare d text := pg_get_functiondef('${FN}'::regprocedure); n text; begin n := replace(d, $a$${from}$a$, $b$${to}$b$); if n = d then raise exception 'mutación sin efecto'; end if; execute n; end $m$;`;
+  const TS = "((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes'";
+  const NT = "((e.event_date + 1)::timestamp at time zone 'America/Santiago')";
+  for (const [kind, name, from, to] of [
+    ['prematuro', 'margen 0 min', "interval '120 minutes'", "interval '0 minutes'"],
+    ['prematuro', 'margen 119 min', "interval '120 minutes'", "interval '119 minutes'"],
+    ['tardío', 'margen 121 min', "interval '120 minutes'", "interval '121 minutes'"],
+    ['tardío', 'margen 180 min', "interval '120 minutes'", "interval '180 minutes'"],
+    ['incorrecto', 'UTC en lugar de Santiago', TS, "((e.event_date + e.event_time) at time zone 'UTC') + interval '120 minutes'"],
+    ['incorrecto', 'desfase fijo -03 (ignora el horario de invierno)', TS, "((e.event_date + e.event_time) at time zone interval '-03:00') + interval '120 minutes'"],
+    ['incorrecto', 'suma en hora local antes de convertir', TS, "(((e.event_date + e.event_time) + interval '120 minutes') at time zone 'America/Santiago')"],
+    ['incorrecto', 'reescribe lo ya archivado', 'where e.archived_at is null', 'where true'],
+    ['incorrecto', 'modifica un campo editorial', 'set archived_at = p_now,', 'set featured = not coalesce(e.featured, false), archived_at = p_now,'],
+    ['incorrecto', 'sin hora archivado al empezar el día', NT, "(e.event_date::timestamp at time zone 'America/Santiago')"],
+    ['incompleto', 'omite los eventos sin hora', NT, 'null::timestamptz'],
+    ['incompleto', 'omite los del mismo día', 'where e.archived_at is null', "where e.archived_at is null and e.event_date < (p_now at time zone 'America/Santiago')::date"],
+  ]) {
+    const caught = battery(mutate(from, to));
+    check(`M mutación detectada (${kind}): ${name}`, caught.length > 0);
+  }
+  check('M la función real queda intacta tras las mutaciones', sql(C0, `select md5(pg_get_functiondef('${FN}'::regprocedure))`) === fnBefore && battery().length === 0);
+
+  const overdueOf = () => { const r = phase({ ...t, noauth: true }, 'archive-evidence'); const f = (r.out.match(/^archivado\|evidencia\|(.+)$/m) || [])[1]; return get(readFileSync(f || '/nonexistent', 'utf8'), 'overdue'); };
+  const sinVencidos = overdueOf();
+  // cualquier evento sirve (puede no quedar ninguno vigente en la copia): se desarchiva y vence solo durante la comprobación, y se restaura
+  const victim = sql(C0, "select id from public.events order by id limit 1");
+  const [vDate, vArch] = sql(C0, `select event_date::text || '|' || coalesce(archived_at::text, '') from public.events where id = '${victim}'`).split('|');
+  sql(C0, `update public.events set event_date = current_date - 2, archived_at = null where id = '${victim}'`);
+  const conVencido = overdueOf();
+  sql(C0, `update public.events set event_date = '${vDate}', archived_at = ${vArch ? `'${vArch}'` : 'null'} where id = '${victim}'`);
+  check('L5 archive-evidence informa los vencidos sin archivar (archivado incompleto): 0 sin ellos y 1 al dejar uno vencido', sinVencidos === '0' && conVencido === '1', `${sinVencidos}/${conVencido}`);
   console.log('== E. Reversión en orden inverso');
   const rb = (f, want, min = 7) => { const r = phase({ ...t, min }, f); const s = lib('prod_state', preflight(C0)).so.trim(); check(`E ${f}: ${want}`, r.rc === 0 && s === want, r.out.slice(0, 900)); };
   // el respaldo previo ya no coincide (hubo un archivado de prueba): se restablece el evento para que la línea base sea la del respaldo

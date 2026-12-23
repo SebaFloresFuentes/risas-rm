@@ -5786,3 +5786,10 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - **[C]** El manifiesto del procedimiento incorpora `scripts/lib/promotion-check.mjs` y `scripts/test-prod-apply-local.mjs` (25 entradas).
 - **[C]** `npm test` 681/681, ESLint 0 errores (15 avisos), `tsc` limpio tras `next typegen`, build Webpack correcto, `git diff --check` limpio; `actionlint` conserva los 4 avisos SC2337 preexistentes y ningún workflow cambió.
 - El commit anterior congelado `4bc1a62` y sus evidencias se conservan como antecedente. La nueva P4 y su validación se registran fuera del repositorio; este commit no es aún el congelado aprobado.
+
+## 23-12-2026 — Producción migrada y candidato de recertificación (pendiente de aprobación)
+
+- **[C]** Producción: 11 migraciones (hasta `202612200003`), motor `MANUAL|false|{}`, cerrojo activo, archivador cada 15 minutos. Escrituras reactivadas el 22-12 a las 16:36 (Santiago). Las secciones anteriores que indican otra cosa quedan como antecedente.
+- **[C]** `e3acbdc` sigue siendo el código congelado vigente. Este candidato (rama `local/recertificacion-p4`, sin push) no lo sustituye hasta que el propietario lo apruebe.
+- **[C]** Recertificación sostenible: ensayo 159/0 sobre el respaldo P0 del 21-12 y sobre copias con fechas corridas 8, 24 y 115 días, en contenedores sin red. Q2 exige ahora `overdue|0` y rechaza cualquier archivado posterior a Q1 que sea prematuro, tardío o ilegible.
+- Adoptar el candidato invalida P4, Q1 y Q2 (cambia el manifiesto del procedimiento; el conjunto de migraciones no cambia). No hay evidencia productiva nueva.

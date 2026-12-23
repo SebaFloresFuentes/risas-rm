@@ -8,5 +8,9 @@ select 'cron_run|' || d.runid || '|' || d.status || '|' || to_char(d.start_time 
   from cron.job_run_details d join cron.job j on j.jobid = d.jobid
  where j.jobname = 'radarrisas-archive-expired-events' order by d.start_time desc limit 200;
 select 'archived|' || e.id || '|' || e.event_date || '|' || e.event_time || '|' || to_char(e.archived_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-  from public.events e where e.archived_at is not null and e.event_time is not null order by e.archived_at desc limit 20;
+  from public.events e where e.archived_at is not null and e.event_time is not null order by e.archived_at desc limit 200;
+-- Archivado incompleto: vencidos (más 20 min de holgura) que siguen sin archivar. Cálculo propio; no llama a la función de archivado.
+select 'overdue|' || count(*) from public.events e where e.archived_at is null
+   and now() > (case when e.event_time is null then ((e.event_date + 1)::timestamp at time zone 'America/Santiago')
+                     else ((e.event_date + e.event_time) at time zone 'America/Santiago') + interval '120 minutes' end) + interval '20 minutes';
 rollback;

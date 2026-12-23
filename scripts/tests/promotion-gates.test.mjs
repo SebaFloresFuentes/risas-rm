@@ -55,7 +55,7 @@ const header = (f, o = {}) => ({ proyecto: REF, modo: 'produccion', commit: GOOD
 const headerTxt = (h) => Object.entries(h).filter(([k]) => k !== 'migraciones').map(([k, v]) => `evidencia|${k}|${v}`).join('\n') + '\n';
 const VERS = '202611240000,202611250001,202612080001,202612190001,202612200003';
 const postcheck = (f, o = {}, extra = '', versions = VERS) => headerTxt(header(f, o)) + `migraciones|${versions}\ncheck|x|ok|true\npostcheck_ok|true\ncatalogue_ok|true\ncatalogue_parity|true\n${extra}`;
-const archive = (f, o = {}, body) => headerTxt(header(f, { fecha: '2026-12-30T10:00:00Z', ...o })) + (body ?? 'cron|job-archivado|*/15 * * * *|t|SELECT private.radarrisas_archive_finished_v1();\ncron_run|7|succeeded|2026-12-30T02:03:00Z|2026-12-30T02:03:05Z\narchived|ev1|2026-12-29|21:00:00|2026-12-30T02:03:02Z\n');
+const archive = (f, o = {}, body) => headerTxt(header(f, { fecha: '2026-12-30T10:00:00Z', ...o })) + 'overdue|0\n' + (body ?? 'cron|job-archivado|*/15 * * * *|t|SELECT private.radarrisas_archive_finished_v1();\ncron_run|7|succeeded|2026-12-30T02:03:00Z|2026-12-30T02:03:05Z\narchived|ev1|2026-12-29|21:00:00|2026-12-30T02:03:02Z\n');
 const full = (f) => { put(f, 'rehearsal', 'r.json', rehearsal(f)); put(f, 'backup', 'b.json', backup()); put(f, 'postcheck', 'p.txt', postcheck(f)); put(f, 'archive', 'a.txt', archive(f)); };
 const run = (f, g = git()) => evaluateGates({ root: f.root, manifest: f.manifest, now: NOW, git: g });
 const gate = (r, id) => [...r.pre, ...r.post].find((x) => x.id === id);
@@ -309,4 +309,54 @@ test('fuentes reales: la consolidada define las funciones de la migración omiti
   const cut = sql.replaceAll('FUNCTION private.radarrisas_informational_v1(', 'FUNCTION private.ausente_v1(');
   assert.notEqual(cut, sql);
   assert.ok(!buildCatalogue([{ file: gates.consolidation.file, sql: cut }]).functions.has(names[0]));
+});
+
+// ---- un archivado correcto no compensa otro prematuro, tardío o ilegible, ni un evento vencido sin archivar
+const OK_BODY = 'cron|job-archivado|*/15 * * * *|t|SELECT private.radarrisas_archive_finished_v1();\ncron_run|7|succeeded|2026-12-30T02:03:00Z|2026-12-30T02:03:05Z\narchived|ev1|2026-12-29|21:00:00|2026-12-30T02:03:02Z\n';
+for (const [name, extra, why] of [
+  ['otro archivado prematuro', 'archived|ev2|2026-12-30|20:30:00|2026-12-30T01:00:00Z\n', /antes del umbral/],
+  ['otro archivado tardío', 'archived|ev3|2026-12-29|18:00:00|2026-12-30T02:03:02Z\n', /archivado tarde/],
+  ['una línea de archivado ilegible', 'archived|ev4|2026-12-29|??|x\n', /ilegible/],
+]) test(`Q2 rechaza: un archivado correcto junto a ${name}`, () => {
+  const f = setup(); full(f); put(f, 'archive', 'a.txt', archive(f, {}, OK_BODY + extra)); flush(f);
+  const q2 = gate(run(f), 'Q2'); assert.equal(q2.ok, false); assert.match(q2.detail, why); done(f);
+});
+for (const [name, edit] of [['con un evento vencido sin archivar', (x) => x.replace('overdue|0', 'overdue|1')], ['sin la línea de vencidos', (x) => x.replace('overdue|0\n', '')], ['con la línea de vencidos repetida', (x) => x + 'overdue|0\n']]) {
+  test(`Q2 rechaza: evidencia ${name}`, () => {
+    const f = setup(); full(f); put(f, 'archive', 'a.txt', edit(archive(f))); flush(f);
+    const q2 = gate(run(f), 'Q2'); assert.equal(q2.ok, false); assert.match(q2.detail, /incompleto/); done(f);
+  });
+}
+
+// ---- recertificación posterior al 30-12: límites de vigencia con fechas futuras (evidencia sintética en un directorio temporal)
+const at = (iso, plusHours = 0, plusMs = 0) => new Date(Date.parse(iso) + plusHours * 3600000 + plusMs).toISOString().replace(/\.000Z$/, 'Z');
+function recert({ p4 = '2027-01-02T12:00:00Z', p5 = '2027-01-05T10:00:00Z', q1 = '2027-01-05T11:00:00Z', q2 = '2027-01-07T12:00:00Z', ev = ['2027-01-06', '21:00:00', '2027-01-07T02:00:05Z'] } = {}) {
+  const f = setup();
+  put(f, 'rehearsal', 'r.json', rehearsal(f, { createdAt: p4 })); put(f, 'backup', 'b.json', backup({ createdAt: p5 })); put(f, 'postcheck', 'p.txt', postcheck(f, { fecha: q1 }));
+  put(f, 'archive', 'a.txt', archive(f, { fecha: q2 }, `cron|job-archivado|*/15 * * * *|t|SELECT private.radarrisas_archive_finished_v1();\ncron_run|9|succeeded|${at(ev[2], 0, -5000)}|${at(ev[2], 0, 5000)}\narchived|ev1|${ev[0]}|${ev[1]}|${ev[2]}\n`));
+  flush(f);
+  return { f, check: (now) => { const r = evaluateGates({ root: f.root, manifest: f.manifest, now: Date.parse(now), git: git() }); return Object.fromEntries([...r.pre, ...r.post].map((g) => [g.id, g.ok])); } };
+}
+test('recertificación en enero de 2027: con las cuatro evidencias renovadas todo vuelve a aprobar', () => {
+  const r = recert(); const v = r.check('2027-01-07T13:00:00Z'); assert.ok(Object.values(v).every(Boolean), JSON.stringify(v)); done(r.f);
+});
+for (const [id, start, hours, when] of [['P5', '2027-01-05T10:00:00Z', 72, {}], ['Q1', '2027-01-05T11:00:00Z', 72, {}], ['P4', '2027-01-02T12:00:00Z', 168, {}]]) {
+  test(`vigencia de ${id}: válida justo a las ${hours} h y vencida un segundo después`, () => {
+    const r = recert(when); assert.equal(r.check(at(start, hours))[id], true); assert.equal(r.check(at(start, hours, 1000))[id], false); done(r.f);
+  });
+}
+test('vigencia de Q2: con Q1 aún válida, la evidencia de archivado vence a las 168 h de su recogida', () => {
+  const r = recert({ q1: '2027-01-12T11:00:00Z', q2: '2027-01-07T12:00:00Z', ev: ['2027-01-12', '21:00:00', '2027-01-13T02:00:05Z'] });
+  assert.equal(r.check('2027-01-14T12:00:00Z').Q2, true); assert.equal(r.check('2027-01-14T12:00:01Z').Q2, false); done(r.f);
+});
+test('Q2 depende de Q1: al vencer Q1 cae Q2 aunque el archivo de archivado siga reciente', () => {
+  const r = recert(); const v = r.check(at('2027-01-05T11:00:00Z', 72, 1000)); assert.equal(v.Q1, false); assert.equal(v.Q2, false); done(r.f);
+});
+test('renovar Q1 después del archivado invalida Q2: hace falta un archivado posterior a la nueva Q1', () => {
+  const r = recert({ q1: '2027-01-07T11:00:00Z' }); const v = r.check('2027-01-07T13:00:00Z'); assert.equal(v.Q1, true); assert.equal(v.Q2, false); done(r.f);
+});
+test('archivado de un evento que cruza el adelanto de reloj de septiembre: el umbral se calcula en hora de Santiago', () => {
+  const base = { p4: '2027-09-04T12:00:00Z', p5: '2027-09-04T12:00:00Z', q1: '2027-09-04T13:00:00Z', q2: '2027-09-05T12:00:00Z' };
+  const ok = recert({ ...base, ev: ['2027-09-04', '23:00:00', '2027-09-05T05:00:05Z'] }); assert.equal(ok.check('2027-09-05T13:00:00Z').Q2, true); done(ok.f);
+  const early = recert({ ...base, ev: ['2027-09-04', '23:00:00', '2027-09-05T04:00:05Z'] }); assert.equal(early.check('2027-09-05T13:00:00Z').Q2, false); done(early.f);
 });

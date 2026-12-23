@@ -216,17 +216,22 @@ function checkArchive(a, ctx, post) {
   if (cron.length !== 1) bad.push('debe existir exactamente un job de archivado');
   else if (cron[0][2] !== ar.schedule || cron[0][3] !== 't' || !cron[0].slice(4).join('|').includes(ar.commandContains)) bad.push('el job no es el nuevo (*/15, activo, regla de 120 minutos)');
   const runs = lines.filter((l) => l[0] === 'cron_run' && l[2] === 'succeeded').map((l) => ({ start: Date.parse(l[3]), end: Date.parse(l[4]) }));
-  let matched = null;
+  const overdue = lines.filter((l) => l[0] === 'overdue');
+  if (overdue.length !== 1 || overdue[0][1] !== '0') bad.push('archivado incompleto: debe constar exactamente «overdue|0» (ningún evento vencido sin archivar)');
+  let matched = null; const wrong = [];
   for (const l of lines.filter((x) => x[0] === 'archived')) {
     const [, id, date, time, at] = l;
-    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !/^\d{2}:\d{2}(:\d{2})?$/.test(time ?? '') || !ISO.test(at ?? '')) continue;
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || !/^\d{2}:\d{2}(:\d{2})?$/.test(time ?? '') || !ISO.test(at ?? '')) { wrong.push('línea de archivado ilegible'); continue; }
     const threshold = santiagoToUtc(date, time) + ar.minutesAfterEnd * 60000; const archivedAt = Date.parse(at);
     const lag = (archivedAt - threshold) / 60000;
-    if (lag < 0 || lag > ar.maxLagMinutes) continue;                       // fuera de la ventana: no demuestra la regla nueva (el job heredado archivaba a las 00:05)
     if (archivedAt < post.executedAtMs) continue;                          // anterior a la aplicación: no es atribuible al job nuevo
+    // Desde la aplicación, TODO archivado debe caer en la ventana: uno solo prematuro o tardío invalida la evidencia aunque otro sea correcto.
+    if (lag < 0) { wrong.push(`evento ${id} archivado antes del umbral (${(-lag).toFixed(1)} min)`); continue; }
+    if (lag > ar.maxLagMinutes) { wrong.push(`evento ${id} archivado tarde (${lag.toFixed(1)} min tras el umbral)`); continue; }
     if (!runs.some((r) => r.start <= archivedAt + 1000 && archivedAt <= r.end + 60000)) continue; // debe coincidir con una ejecución exitosa del job
     matched = { id, lag };
   }
+  if (wrong.length) bad.push(wrong.slice(0, 3).join('; '));
   if (!matched) bad.push(`ningún evento fue archivado por una ejecución del job nuevo dentro de ${ar.maxLagMinutes} min del umbral (inicio + ${ar.minutesAfterEnd} min) y después de la aplicación`);
   return bad.length ? { ok: false, detail: `archivado rechazado: ${bad.join('; ')}` } : { ok: true, detail: `archivado real observado (evento ${matched.id}, ${matched.lag.toFixed(1)} min tras el umbral)` };
 }
