@@ -65,7 +65,7 @@ export default function Home() {
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted">
         <span>📍 Región Metropolitana</span>
         <span>🎟️ Entradas oficiales</span>
-        <span>🔄 Actualización semanal</span>
+        <span>🔄 Fuentes revisadas a diario</span>
       </div>
     </div>
 
