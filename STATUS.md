@@ -5793,3 +5793,9 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - **[C]** `e3acbdc` sigue siendo el código congelado vigente. Este candidato (rama `local/recertificacion-p4`, sin push) no lo sustituye hasta que el propietario lo apruebe.
 - **[C]** Recertificación sostenible: ensayo 159/0 sobre el respaldo P0 del 21-12 y sobre copias con fechas corridas 8, 24 y 115 días, en contenedores sin red. Q2 exige ahora `overdue|0` y rechaza cualquier archivado posterior a Q1 que sea prematuro, tardío o ilegible.
 - Adoptar el candidato invalida P4, Q1 y Q2 (cambia el manifiesto del procedimiento; el conjunto de migraciones no cambia). No hay evidencia productiva nueva.
+
+## 23-12-2026 (2) — cambios previos al lanzamiento en `local/recertificacion-p4` (sin push)
+
+- **[C]** Autorizados por el propietario y aplicados en commits separados: destacados de respaldo, sin espacios publicitarios de relleno, nombre del espectáculo en tarjeta, búsqueda por comuna, retiro del botón de prueba de `/admin/import`, texto de frecuencia, marca de año inferido conservada al editar, `vercel.json` (solo `main` despliega) y registro informativo `recordedAfterPromotion`. Detalle y límites en `docs/propuestas/`.
+- **[C]** `e3acbdc` sigue siendo el código congelado. No hay congelamiento nuevo; el ensayo P4 se repetirá en el congelamiento final. Q1 y Q2 del 22-12 no valen para este árbol.
+- Pendiente: limitar las variables de Supabase de Vercel a Production (hoy también aplican a Preview), dirección de contacto (no publicar hasta confirmar que funciona), revisión de las 15 caricaturas y protección del año inferido ante escrituras directas a la API (exigiría una migración).
