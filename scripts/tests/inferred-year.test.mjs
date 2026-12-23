@@ -15,7 +15,7 @@ test('la marca de año inferido sobrevive a cualquier edición de las notas', ()
 
 test('el panel guarda conservando la marca y avisa antes de aprobar', async () => {
   const read = (p) => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
-  const actions = await read('app/admin/actions.ts');
-  assert.match(actions, /editorial_notes: preserveInferredYear\(current\.editorial_notes, field\("editorial_notes"\)\)/);
+  const save = await read('lib/candidate-save.mjs');
+  assert.match(save, /editorial_notes: preserveInferredYear\(current\.editorial_notes, parsed\.notes\)/);
   assert.match(await read('app/admin/page.tsx'), /hasInferredYear\(candidate\.editorial_notes\)[\s\S]{0,160}Año inferido/);
 });

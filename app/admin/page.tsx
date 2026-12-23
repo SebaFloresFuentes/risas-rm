@@ -6,10 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "@/components/admin/LogoutButton";
 import {
   reviewCandidate,
-  saveCandidate,
   resolveWeakIdentity,
   createWeakIdentityCandidate,
 } from "./actions";
+import CandidateEditForm from "@/components/admin/CandidateEditForm";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
 import { hasInferredYear } from "@/lib/inferred-year.mjs";
@@ -117,14 +117,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
         Editar información
       </summary>
 
-      <form
-        action={saveCandidate}
-        className="mt-5 grid gap-4 md:grid-cols-2"
-      >
-        <p className="text-sm text-muted md:col-span-2">Puedes guardar datos parciales. Para publicar es obligatorio completar artista, espectáculo, fecha, hora, recinto, comuna y enlaces.</p>
-        {missing.length > 0 && <p className="text-sm text-warning md:col-span-2">Pendiente para publicar: {missing.join(", ")}.</p>}
-        <input type="hidden" name="id" value={candidate.id} />
-
+      <CandidateEditForm candidateId={candidate.id} missing={missing}>
         <label className="text-sm text-soft">
           Comediante *
           <input
@@ -244,16 +237,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
             className={inputClass}
           />
         </label>
-
-        <div className="md:col-span-2">
-          <button
-            type="submit"
-            className="rounded-xl bg-brand-strong px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-deep"
-          >
-            Guardar cambios
-          </button>
-        </div>
-      </form>
+      </CandidateEditForm>
     </details>
   );
 }
