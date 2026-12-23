@@ -189,19 +189,6 @@ export default function Home() {
 </Suspense>
       </section>
 
-      {/* Publicidad */}
-      <section className="mx-auto max-w-7xl px-6 pb-20">
-        <div className="rounded-2xl border border-dashed border-line bg-tint p-8 text-center">
-          <p className="text-xs font-bold tracking-[0.2em] text-muted">
-            PUBLICIDAD
-          </p>
-
-          <p className="mt-3 text-sm text-muted">
-            Espacio preparado para Google AdSense
-          </p>
-        </div>
-      </section>
-
       {/* Footer */}
      
     </main>

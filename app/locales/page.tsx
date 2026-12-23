@@ -166,13 +166,6 @@ async function LocalesContent() {
         )}
       </section>
 
-      {/* AdSense futuro */}
-      <section className="mx-auto max-w-7xl px-6 pb-16">
-        <div className="flex min-h-28 items-center justify-center rounded-2xl border border-dashed border-line bg-tint text-xs uppercase tracking-[0.2em] text-muted">
-          Espacio publicitario
-        </div>
-      </section>
-
       {/* Footer */}
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
