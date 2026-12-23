@@ -1,0 +1,99 @@
+diff --git a/app/admin/actions.ts b/app/admin/actions.ts
+index f050af1..6cac632 100644
+--- a/app/admin/actions.ts
++++ b/app/admin/actions.ts
+@@ -3,6 +3,7 @@
+ 
+ import { revalidatePath } from "next/cache";
+ import { createClient } from "@/lib/supabase/server";
++import { preserveInferredYear } from "@/lib/inferred-year.mjs";
+ 
+ export async function resolveWeakIdentity(formData: FormData) {
+   const id = formData.get('id');
+@@ -166,6 +167,16 @@ export async function saveCandidate(formData: FormData) {
+       throw new Error("Acceso no autorizado.");
+     }
+ 
++    const { data: current, error: currentError } = await supabase
++      .from("event_candidates")
++      .select("editorial_notes")
++      .eq("id", id)
++      .maybeSingle();
++
++    if (currentError || !current) {
++      throw new Error("No se pudo leer el candidato antes de guardar.");
++    }
++
+     const { data, error } = await supabase
+       .from("event_candidates")
+       .update({
+@@ -180,7 +191,7 @@ export async function saveCandidate(formData: FormData) {
+         ticket_provider: field("ticket_provider") || null,
+         ticket_url: optionalUrl("ticket_url"),
+         source_url: optionalUrl("source_url"),
+-        editorial_notes: field("editorial_notes") || null,
++        editorial_notes: preserveInferredYear(current.editorial_notes, field("editorial_notes")),
+       })
+       .eq("id", id)
+       .eq("review_status", "pending")
+diff --git a/app/admin/page.tsx b/app/admin/page.tsx
+index bfa244c..5ea0622 100644
+--- a/app/admin/page.tsx
++++ b/app/admin/page.tsx
+@@ -12,6 +12,7 @@ import {
+ } from "./actions";
+ import PublishButton from "@/components/admin/PublishButton";
+ import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
++import { hasInferredYear } from "@/lib/inferred-year.mjs";
+ import AutomationFreshness from "@/components/admin/AutomationFreshness";
+ 
+ type Candidate = {
+@@ -46,6 +47,11 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
+ 
+   return (
+     <div className="mt-5 flex flex-wrap items-center gap-3">
++      {hasInferredYear(candidate.editorial_notes) && (
++        <p className="w-full text-sm text-warning" role="alert">
++          Año inferido: confírmalo en la fuente antes de aprobar.
++        </p>
++      )}
+       {/posible (duplicado|coincidencia)|possible_match/i.test(candidate.editorial_notes ?? "") && (
+         <p className="w-full text-sm text-warning" role="alert">
+           Posible coincidencia: revisa las notas editoriales y la cartelera antes de aprobar.
+diff --git a/lib/inferred-year.mjs b/lib/inferred-year.mjs
+new file mode 100644
+index 0000000..77bb729
+--- /dev/null
++++ b/lib/inferred-year.mjs
+@@ -0,0 +1,12 @@
++// La condición «año inferido» vive en las notas editoriales; la función de
++// publicación y el control de duplicados la leen de ahí (mismo patrón en SQL).
++const MARK = /(año inferido|fecha inferida|date.?status.?inferred)/i;
++export const INFERRED_NOTE = "año inferido, verificar antes de publicar";
++
++export const hasInferredYear = (notes) => MARK.test(notes ?? "");
++
++/** Devuelve las notas a guardar sin perder una marca que ya existía. */
++export function preserveInferredYear(previous, next) {
++  if (!hasInferredYear(previous) || hasInferredYear(next)) return next || null;
++  return [next, INFERRED_NOTE].filter(Boolean).join("; ");
++}
+diff --git a/scripts/tests/inferred-year.test.mjs b/scripts/tests/inferred-year.test.mjs
+new file mode 100644
+index 0000000..4fd6418
+--- /dev/null
++++ b/scripts/tests/inferred-year.test.mjs
+@@ -0,0 +1,13 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { INFERRED_NOTE, hasInferredYear, preserveInferredYear } from '../../lib/inferred-year.mjs';
++
++test('la marca de año inferido sobrevive a cualquier edición de las notas', () => {
++  const previous = 'Título original: X; año inferido, verificar antes de publicar';
++  assert.equal(preserveInferredYear(previous, ''), INFERRED_NOTE);
++  assert.equal(preserveInferredYear(previous, 'revisado'), `revisado; ${INFERRED_NOTE}`);
++  assert.equal(preserveInferredYear(previous, previous), previous);
++  assert.equal(preserveInferredYear('sin marca', ''), null);
++  assert.equal(preserveInferredYear(null, 'nota'), 'nota');
++  assert.ok(hasInferredYear('Fecha inferida') && !hasInferredYear('año confirmado'));
++});

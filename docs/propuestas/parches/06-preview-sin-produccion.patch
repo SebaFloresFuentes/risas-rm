@@ -1,0 +1,13 @@
+diff --git a/vercel.json b/vercel.json
+index fe9a325..91bc24c 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -2,6 +2,8 @@
+   "$schema": "https://openapi.vercel.sh/vercel.json",
+   "git": {
+     "deploymentEnabled": {
++      "**": false,
++      "main": true,
+       "codex/fase2-p0": false
+     }
+   }
