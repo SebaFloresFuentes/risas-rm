@@ -4,7 +4,7 @@ El panel no permite editar ni retirar un evento ya publicado. Hasta que exista e
 
 **No usar** durante una ventana de promoción o entre un respaldo y su postcheck: cambia las huellas editoriales que se comparan.
 
-Ensayado el 23-12 sobre una copia del respaldo del 21-12, sin red: retiro, corrección de hora y nueva ingesta del mismo descubrimiento (no reapareció como candidata ni duplicó el evento). No se ensayó un cambio de fecha.
+Ensayado el 23-12 sobre una copia del respaldo del 21-12, sin red: retiro, corrección de hora y de fecha, y nuevos descubrimientos simulados (ver «Qué pasa en el siguiente descubrimiento»).
 
 ## 1. Identificar (solo lectura)
 
@@ -47,6 +47,22 @@ commit;
 ```
 
 Columnas editoriales: `comedian`, `show`, `event_date`, `event_time`, `venue`, `venue_address`, `comuna`, `price_from`, `ticket_url`. La disponibilidad la mantiene la verificación comercial. El `slug` no se cambia: es la dirección ya publicada.
+
+## Cambio de fecha (reprogramación)
+
+Mismo método que 2b, con `event_date`. El `slug` conserva la fecha antigua: la dirección publicada no cambia.
+
+### Qué pasa en el siguiente descubrimiento
+
+Ensayado cambiando un evento del 11-01 al 18-01:
+
+| La fuente muestra | Resultado |
+|---|---|
+| La fecha antigua, misma URL | No se crea nada. |
+| La fecha nueva, misma URL | Una entrada en revisión de identidad (una sola aunque se repita). No se crea candidata ni evento. |
+| La fecha nueva, otra URL | Una candidata pendiente con aviso de posible duplicado. |
+
+El evento ya está publicado: **no aprobar** ni la entrada de revisión ni la candidata. La base impide publicar la candidata sin reconocer la coincidencia, y la bloquea si además el nombre del espectáculo es igual. **Si el nombre es distinto y se marca la coincidencia como revisada, se publica un segundo evento.** La entrada de revisión de identidad no se ensayó con los datos completados.
 
 ## 3. Comprobar
 
