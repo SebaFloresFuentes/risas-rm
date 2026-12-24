@@ -130,8 +130,30 @@ function readOffers(offers, pageUrl, parentCurrency) {
   return prices;
 }
 
+// Las direcciones cortas de PuntoTicket (/artista) publican datos estructurados
+// con la dirección larga (/evento/...). Se acepta solo si la propia página se
+// declara como la consultada (og:url) y describe una única función.
+function puntoticketAliases($, pageUrl) {
+  const bare = (value) => normalizeUrl(value, pageUrl)?.replace("://www.", "://");
+  if (!bare(pageUrl)?.startsWith("https://puntoticket.com/")) return new Set();
+  if (bare($('meta[property="og:url"]').attr("content") ?? "about:blank") !== bare(pageUrl)) return new Set();
+  const events = [];
+  $('script[type="application/ld+json"]').each((_, element) => {
+    try {
+      for (const node of [JSON.parse($(element).text())].flat()) {
+        if (getTypes(node).some(type => type === "event" || type.endsWith("event"))) events.push(node);
+      }
+    } catch { /* bloque inválido: sin alias */ }
+  });
+  if (events.length !== 1) return new Set();
+  return new Set([events[0].url, ...[events[0].offers].flat().map(offer => offer?.url)]
+    .filter(Boolean).map(url => normalizeUrl(url, pageUrl))
+    .filter(url => url?.replace("://www.", "://").startsWith("https://puntoticket.com/")));
+}
+
 function getStructuredPrices($, pageUrl, startDate) {
   const prices = [];
+  const aliases = puntoticketAliases($, pageUrl);
 
   function inspect(node) {
     if (!node || typeof node !== "object") {
@@ -157,7 +179,10 @@ function getStructuredPrices($, pageUrl, startDate) {
       String(node.startDate ?? "").slice(0, 16) ===
         String(startDate).slice(0, 16);
 
+    const alias = [node.url, ...[node.offers].flat().map(offer => offer?.url)]
+      .find(url => isEvent && aliases.has(normalizeUrl(url, pageUrl)));
     const matchesPage =
+      Boolean(alias) ||
       sameEventUrl(node.url, pageUrl) ||
       [node.offers].flat().some(offer =>
         sameEventUrl(offer?.url, pageUrl)
@@ -171,7 +196,7 @@ function getStructuredPrices($, pageUrl, startDate) {
       node.offers
     ) {
       prices.push(
-        ...readOffers(node.offers, pageUrl)
+        ...readOffers(node.offers, alias ?? pageUrl)
       );
     }
 

@@ -112,6 +112,26 @@ function jsonLdAvailability($, startDate) {
   };
 }
 
+// PuntoTicket declara el estado de cada función en su selector:
+// getDiaFuncion('AAAA-MM-DDTHH:MM:SS') y getTextoDisponible('True'|'False' == 'True', motivo),
+// donde motivo 1 es agotado. Otros motivos (no disponible, día siguiente) no prueban nada.
+function puntoticketAvailability($, startDate) {
+  if (!startDate) return { status: "unknown", evidence: [] };
+  const states = $("#accordion .card").map((_, element) => {
+    const card = $.html(element).replace(/&#(?:x27|39);|&apos;/g, "'");
+    const when = card.match(/getDiaFuncion\('(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/);
+    if (!when || when[1] !== String(startDate).slice(0, 16)) return null;
+    const flags = [...card.matchAll(/getTextoDisponible\('(True|False)' == 'True', (\d+)\)/g)];
+    if (flags.length !== 1) return "unknown";
+    if (flags[0][1] === "False") return "instock";
+    return flags[0][2] === "1" ? "soldout" : "unknown";
+  }).get();
+  return {
+    status: classifySignals(states),
+    evidence: [...new Set(states)].filter((s) => s !== "unknown").map((s) => `puntoticket:function_status:${s}`),
+  };
+}
+
 function htmlAvailability($, provider) {
   const normalizedProvider = clean(provider).toLowerCase();
   const stockText = clean($("p.stock, .stock, [class*='stock']").first().text()).toLowerCase();
@@ -212,7 +232,10 @@ export function extractAvailability(html, options = {}) {
   const $ = cheerio.load(html);
   const isComedyPass = clean(options.provider).toLowerCase().includes("comedy pass");
   const structured = isComedyPass ? { status: "unknown", evidence: [] } : jsonLdAvailability($, options.startDate);
-  const fallback = isComedyPass ? comedyPassAvailability($, options.startDate, options) : htmlAvailability($, options.provider);
+  const isPuntoTicket = clean(options.provider).toLowerCase().includes("puntoticket");
+  const fallback = isComedyPass ? comedyPassAvailability($, options.startDate, options)
+    : isPuntoTicket ? puntoticketAvailability($, options.startDate)
+      : htmlAvailability($, options.provider);
   const selected = structured.status !== "unknown" ? structured : fallback;
   // Señales confirmadas opuestas (agotado frente a disponible) en la misma
   // página: se conserva el comportamiento anterior, pero se marca la
