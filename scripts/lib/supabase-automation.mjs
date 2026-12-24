@@ -18,6 +18,11 @@ function automationConfiguration() {
     );
   }
 
+  const expectedProject = process.env.RADARRISAS_EXPECTED_SUPABASE_PROJECT;
+  if (expectedProject && url !== `https://${expectedProject}.supabase.co`) {
+    throw new Error('El destino Supabase no coincide con el proyecto autorizado.');
+  }
+
   return { url, apiKey, email, password };
 }
 
@@ -117,6 +122,7 @@ export async function callAutomationRpc(name, body = {}, options = {}) {
         `RPC ${name} falló con HTTP ${response.status}: ${payload?.message ?? "sin detalle"}`
       );
       error.status = response.status;
+      if (typeof payload?.code === 'string') error.code = payload.code;
 
       if (response.status < 500 || attempt === retries) throw error;
       lastError = error;

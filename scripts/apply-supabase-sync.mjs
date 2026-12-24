@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import {
   automationWritesEnabled,
@@ -5,62 +6,24 @@ import {
   candidateRpcPayload,
   observationRpcPayload,
 } from "./lib/supabase-automation.mjs";
+import { applySync } from "./lib/apply-sync.mjs";
+import { OUTCOME } from "./lib/ingest-outcome.mjs";
 
 const dataUrl = new URL("../data/", import.meta.url);
 const plan = JSON.parse(
   await readFile(new URL("supabase-sync-plan.json", dataUrl), "utf8")
 );
 const writeEnabled = automationWritesEnabled();
-const results = [];
-const errors = [];
 
-async function execute(kind, key, rpc, body) {
-  if (!writeEnabled) {
-    results.push({ kind, key, status: "dry_run" });
-    return;
-  }
+const { report, exitCode } = await applySync({
+  plan,
+  writeEnabled,
+  env: process.env,
+  deps: { callRpc: callAutomationRpc, candidateRpcPayload, observationRpcPayload },
+});
 
-  try {
-    const result = await callAutomationRpc(rpc, body);
-    results.push({ kind, key, status: "completed", result });
-  } catch (error) {
-    errors.push({ kind, key, message: error.message });
-  }
-}
-
-for (const action of plan.candidateActions ?? []) {
-  if (action.action !== "candidate_pending") continue;
-  await execute(
-    "candidate",
-    action.idempotencyKey,
-    "radarrisas_ingest_candidate_v1",
-    { p_candidate: candidateRpcPayload(action) }
-  );
-}
-
-for (const observation of plan.historyObservations ?? []) {
-  await execute(
-    "commercial_observation",
-    observation.observationKey,
-    "radarrisas_apply_commercial_observation_v1",
-    { p_observation: observationRpcPayload(observation) }
-  );
-}
-
-const report = {
-  generatedAt: new Date().toISOString(),
-  mode: writeEnabled ? "write" : "dry-run",
-  writesEnabled: writeEnabled,
-  summary: {
-    planned: results.length + errors.length,
-    completed: results.filter((item) => item.status === "completed").length,
-    dryRun: results.filter((item) => item.status === "dry_run").length,
-    errors: errors.length,
-  },
-  results,
-  errors,
-};
-
+// El resultado se escribe siempre (también con parada o fallo): los pasos
+// posteriores de guardado de artefactos dependen de este archivo.
 await writeFile(
   new URL("supabase-sync-result.json", dataUrl),
   `${JSON.stringify(report, null, 2)}\n`,
@@ -68,8 +31,17 @@ await writeFile(
 );
 
 console.table(report.summary);
-console.log(`Modo: ${report.mode}.`);
-
-if (errors.length > 0) {
-  process.exitCode = 1;
+console.log(report.outcome ? `Modo: ${report.mode}. Resultado: ${report.outcome}.` : `Modo: ${report.mode}.`);
+if (report.outcome === OUTCOME.WARNINGS) {
+  console.log(`::warning title=Completada con advertencias::${report.retained.length} retención(es) preventiva(s) de identidad; ver supabase-sync-result.json (retained).`);
 }
+if (process.env.GITHUB_OUTPUT && report.outcome) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `outcome=${report.outcome}\nretained=${report.retained.length}\n`);
+}
+if (process.env.GITHUB_STEP_SUMMARY && report.mode === "write" && report.outcome) {
+  const label = report.outcome === OUTCOME.WARNINGS ? "completada con advertencias" : report.outcome;
+  const reasons = Object.entries(report.retained.reduce((a, r) => ({ ...a, [r.reason]: (a[r.reason] ?? 0) + 1 }), {})).map(([k, v]) => `${k}=${v}`).join(", ");
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Ingesta: ${label}\n\n- retenciones: ${report.retained.length}${reasons ? ` (${reasons})` : ""} · errores: ${report.summary.errors} · violaciones: ${report.summary.violations}\n`);
+}
+
+process.exitCode = exitCode;

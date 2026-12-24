@@ -5,6 +5,7 @@ import { fetchJson, fetchPage } from "./lib/http-client.mjs";
 import { extractPrice } from "./lib/price-extractor.mjs";
 import { extractAvailability } from "./lib/availability-extractor.mjs";
 import { normalizeProvider } from "./lib/event-normalization.mjs";
+import { structuredPerformerNames } from "./lib/performer-identification.mjs";
 
 const sources = JSON.parse(
   await readFile(
@@ -188,6 +189,8 @@ function recordFromJsonLd(event, source, url, page) {
     startDate: event.startDate ?? null,
     location: place.name,
     venueAddress: place.address,
+    // Intérpretes declarados por la propia ficha (JSON-LD `performer`).
+    performers: structuredPerformerNames(event.performer),
     extractionMethod: "jsonld",
     ...extractPrice(page.html, page.finalUrl, {
       provider,

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import EventJsonLd from "@/components/EventJsonLd";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { supabase } from "@/lib/supabase";
+import { loadPublicEventSummary } from "@/lib/public-event";
+import { isPerformanceFinished } from "@/lib/performance-schedule.mjs";
 
 type Props = {
   children: ReactNode;
@@ -14,16 +15,9 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
   const { slug } = await params;
 
-  const { data: event, error } = await supabase
-    .from("events")
-    .select(
-      "comedian, show, event_date, venue, comuna, verified"
-    )
-    .eq("slug", slug)
-    .eq("verified", true)
-    .maybeSingle();
+  const event = await loadPublicEventSummary(slug);
 
-  if (error || !event) {
+  if (!event) {
     return {
       title: "Evento no encontrado",
       robots: { index: false, follow: false },
@@ -37,7 +31,10 @@ export async function generateMetadata({
     timeZone: "America/Santiago",
   }).format(new Date(`${event.event_date}T12:00:00-03:00`));
 
-  const title = `${event.comedian} en ${event.comuna} | ${event.show}`;
+  // Una función finalizada conserva su URL, pero no se ofrece en buscadores
+  // como próxima función.
+  const finished = Boolean(event.archived_at) || isPerformanceFinished(event);
+  const title = `${finished ? "Función finalizada: " : ""}${event.comedian} en ${event.comuna} | ${event.show}`;
 
   const description =
     `${event.comedian} presenta ${event.show} ` +
@@ -52,6 +49,7 @@ export async function generateMetadata({
     alternates: {
       canonical,
     },
+    ...(finished ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${title} | RadarRisas`,
       description,

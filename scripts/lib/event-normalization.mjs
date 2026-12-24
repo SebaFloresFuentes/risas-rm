@@ -5,6 +5,7 @@ const PROVIDERS = new Map([
   ["punto ticket", "PuntoTicket"],
   ["comedypass", "Comedy Pass"],
   ["comedy pass", "Comedy Pass"],
+  ["ticketealo", "Ticketealo"],
   ["ticketmaster", "Ticketmaster Chile"],
   ["ticketmaster chile", "Ticketmaster Chile"],
   ["passline", "Passline"],

@@ -112,3 +112,6 @@ Acción inmediata:
 La migración `005` conserva la firma heredada de archivado pero ya no elimina
 eventos. Un rollback de aplicación puede volver al despliegue anterior sin
 revertir el esquema; las columnas nuevas son compatibles con `sold_out`.
+
+## 8. Requisito obligatorio de promoción (v1.0): comprobación del cerrojo del motor
+Ninguna promoción (migración, despliegue de Vercel o fusión a `main`) se da por completada sin ejecutar y registrar, **después** del despliegue, `npm run check:engine-lock` con las credenciales técnicas del entorno (resultado esperado: salida 0, «Cerrojo del motor: OK»), más la verificación visual de `/admin/control` (aviso «bloqueada en v1.0», sin formulario de activación). Cualquier otra salida (2 desviación, 3 indeterminado) detiene la promoción y los ciclos hasta revisar el motivo. Detalle en `docs/comprobacion-posterior-despliegue.md`. En v1.0 no hay workflow adicional de Vercel: las comprobaciones previas de los cuatro workflows cubren cada ciclo y esta es la comprobación de despliegue.

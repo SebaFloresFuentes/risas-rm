@@ -76,3 +76,20 @@ test('entradas sin imagen o con id inválido se ignoran (respaldo visual)', () =
   assert.equal(resolveCaricature(idx, { comedian: 'Sin Imagen' }), null);
   assert.equal(resolveCaricature(idx, { comedian: 'Malo' }), null);
 });
+
+test('catálogo completo: cada comediante recibe su propia caricatura o ninguna, nunca la de otro', async () => {
+  const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/comedians.json'), 'utf8'));
+  const names = (catalogue.comedians ?? catalogue).map((c) => c.name);
+  // Cada archivo lleva el id de su comediante y ninguno se comparte.
+  for (const entry of manifest.comedians) assert.ok(entry.image.src.startsWith(`/caricaturas/${entry.id}-`), entry.name);
+  assert.equal(new Set(manifest.comedians.map((e) => e.image.src)).size, manifest.comedians.length);
+  const owners = new Map(manifest.comedians.map((e) => [normalizeComedianName(e.name), e.id]));
+  for (const name of names) {
+    assert.equal(resolveCaricature(index, { comedian: name })?.id ?? null, owners.get(normalizeComedianName(name)) ?? null, name);
+  }
+  // Parejas de nombres del catálogo: un show compartido no toma la imagen de uno solo.
+  for (const a of names) for (const b of owners.keys()) {
+    if (normalizeComedianName(a) === b) continue;
+    for (const comedian of [`${a} + ${b}`, `${b} y ${a}`]) assert.equal(resolveCaricature(index, { comedian }), null, comedian);
+  }
+});

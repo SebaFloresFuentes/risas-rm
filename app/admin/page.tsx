@@ -6,10 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "@/components/admin/LogoutButton";
 import {
   reviewCandidate,
-  saveCandidate,
+  resolveWeakIdentity,
+  createWeakIdentityCandidate,
 } from "./actions";
+import CandidateEditForm from "@/components/admin/CandidateEditForm";
 import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
+import { hasInferredYear } from "@/lib/inferred-year.mjs";
 import AutomationFreshness from "@/components/admin/AutomationFreshness";
 
 type Candidate = {
@@ -44,6 +47,16 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
+      {hasInferredYear(candidate.editorial_notes) && (
+        <p className="w-full text-sm text-warning" role="alert">
+          Año inferido: confírmalo en la fuente antes de aprobar.
+        </p>
+      )}
+      {/posible (duplicado|coincidencia)|possible_match/i.test(candidate.editorial_notes ?? "") && (
+        <p className="w-full text-sm text-warning" role="alert">
+          Posible coincidencia: revisa las notas editoriales y la cartelera antes de aprobar.
+        </p>
+      )}
       <form action={reviewCandidate}>
         <input type="hidden" name="id" value={candidate.id} />
         <input type="hidden" name="status" value="rejected" />
@@ -88,6 +101,13 @@ function CandidateActions({ candidate }: { candidate: Candidate }) {
 function CandidateEditor({ candidate }: { candidate: Candidate }) {
   if (candidate.review_status !== "pending") return null;
 
+  const missing = [
+    ["comediante", candidate.comedian], ["espectáculo", candidate.show],
+    ["fecha", candidate.event_date], ["hora", candidate.event_time],
+    ["recinto", candidate.venue], ["comuna", candidate.comuna],
+    ["fuente", candidate.source_url], ["entradas", candidate.ticket_url],
+  ].filter(([, value]) => !value).map(([label]) => label);
+
   const inputClass =
     "mt-2 w-full rounded-xl border border-line bg-canvas px-4 py-3 text-foreground outline-none focus:border-brand-soft";
 
@@ -97,17 +117,11 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
         Editar información
       </summary>
 
-      <form
-        action={saveCandidate}
-        className="mt-5 grid gap-4 md:grid-cols-2"
-      >
-        <input type="hidden" name="id" value={candidate.id} />
-
+      <CandidateEditForm candidateId={candidate.id} missing={missing}>
         <label className="text-sm text-soft">
           Comediante *
           <input
             name="comedian"
-            required
             maxLength={200}
             defaultValue={candidate.comedian ?? ""}
             className={inputClass}
@@ -118,7 +132,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Espectáculo *
           <input
             name="show"
-            required
             maxLength={200}
             defaultValue={candidate.show ?? ""}
             className={inputClass}
@@ -149,7 +162,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Recinto *
           <input
             name="venue"
-            required
             maxLength={200}
             defaultValue={candidate.venue ?? ""}
             className={inputClass}
@@ -160,7 +172,6 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
           Comuna *
           <input
             name="comuna"
-            required
             maxLength={120}
             defaultValue={candidate.comuna ?? ""}
             className={inputClass}
@@ -226,16 +237,7 @@ function CandidateEditor({ candidate }: { candidate: Candidate }) {
             className={inputClass}
           />
         </label>
-
-        <div className="md:col-span-2">
-          <button
-            type="submit"
-            className="rounded-xl bg-brand-strong px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-deep"
-          >
-            Guardar cambios
-          </button>
-        </div>
-      </form>
+      </CandidateEditForm>
     </details>
   );
 }
@@ -346,6 +348,13 @@ async function AdminDashboard({
     (result) => result.error !== null
   );
 
+  const { data: identityReviews, error: identityReviewError } = await supabase
+    .from('candidate_identity_review')
+    .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
+    .eq('review_status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(50);
+
 
   let query = supabase
     .from("event_candidates")
@@ -421,10 +430,36 @@ return (
           </p>
         </div>
 
-        <LogoutButton />
+        <div className="flex flex-wrap items-center gap-3">
+          <a href="/admin/control" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Centro de control</a>
+          <a href="/admin/suggestions" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Sugerencias</a>
+          <LogoutButton />
+        </div>
       </header>
 
       <AutomationFreshness />
+
+{identityReviewError && <p className="mt-6 text-sm text-warning">No se pudo consultar la revisión de identidades ambiguas.</p>}
+{!identityReviewError && (identityReviews?.length ?? 0) > 0 && (
+  <section className="mt-8 rounded-2xl border border-amber-400/30 bg-card p-6">
+    <h2 className="text-xl font-bold text-foreground">Identidades por verificar</h2>
+    <p className="mt-2 text-sm text-muted">Estas observaciones no son candidatos publicados. Contrasta la fuente y el historial; si corresponde, crea o completa la ficha manualmente antes de marcar la revisión.</p>
+    <ul className="mt-4 space-y-4">
+      {(identityReviews ?? []).map(item => <li key={item.id} className="rounded-xl border border-line p-4 text-sm text-soft">
+        <p className="font-bold text-foreground">{item.original_title}</p>
+        <p>{item.source_namespace} · {item.event_date ?? 'Fecha por confirmar'} · {item.event_time?.slice(0, 5) ?? 'Hora por confirmar'} · {item.venue ?? 'Recinto por confirmar'}</p>
+        {item.source_record_id && <p className="mt-1 text-muted">ID de origen: {item.source_record_id}</p>}
+        <p className="mt-2 text-warning">{item.reason}</p>
+        <a className="mt-2 inline-block text-brand-soft underline" href={item.source_url} target="_blank" rel="noopener noreferrer">Revisar fuente ↗</a>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <form action={createWeakIdentityCandidate}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl bg-brand-strong px-3 py-2 font-bold text-white hover:bg-brand-deep" type="submit">Crear candidata pendiente</button></form>
+          <form action={resolveWeakIdentity}><input type="hidden" name="id" value={item.id} /><button className="rounded-xl border border-line px-3 py-2 font-bold hover:bg-tint-strong" type="submit">Marcar revisión realizada</button></form>
+        </div>
+      </li>)}
+    </ul>
+  </section>
+)}
+
 
 <section className="mt-10">
   <h2 className="mb-5 text-xl font-bold text-foreground">

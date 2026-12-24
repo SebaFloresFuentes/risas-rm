@@ -1,0 +1,739 @@
+
+name: "[staging] RadarRisas - Descubrimiento de eventos"
+
+on:
+  # Registration only: GitHub cannot dispatch a workflow absent from the
+  # default branch until an event has registered it. Every job requires
+  # workflow_dispatch, so this push runs no step, reads no secret, requests
+  # no environment approval and writes nothing.
+  push:
+    branches:
+      - codex/fase2-p0
+    paths:
+      - .github/workflows/staging-discover-events.yml
+  workflow_dispatch:
+    inputs:
+      write_enabled:
+        description: "Ejecutar RPC de ingesta (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
+      c2_synthetic_run:
+        description: "C.2: ejecutar solo la fixture sintética exacta con escrituras en staging (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
+      shadow_mode:
+        description: "Modo sombra: con write_enabled, registra y asocia observaciones reales y las verifica por lotes en staging, sin publicar (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
+      source_id_transition:
+        description: "D5: identidad por ID de producto (Comedy Pass, Ticketplus) solo en modo sombra del propietario (requiere autorización previa)"
+        required: false
+        type: boolean
+        default: false
+      trigger:
+        description: "Origen del despacho (external_schedule: ensayo del programador externo, sin escrituras)"
+        required: false
+        type: choice
+        options: [manual, external_schedule]
+        default: manual
+      slot:
+        description: "Franja del programador externo (discovery@AAAA-MM-DDTHH:MMZ); vacío en despachos manuales"
+        required: false
+        type: string
+        default: ""
+      verify_only_run_id:
+        description: "Recuperación R4: solo verificación sobre una corrida ya ingerida (sin descubrir ni ingerir); solo vale el id autorizado en el código (requiere autorización previa)"
+        required: false
+        type: string
+        default: ""
+      verify_only_confirmation:
+        description: "Confirmación literal de la recuperación (VERIFICAR-SIN-INGESTA-<id de la corrida>)"
+        required: false
+        type: string
+        default: ""
+      solo_cerrojo:
+        description: "Solo comprobar el cerrojo del motor (lectura): autentica al usuario técnico de staging y llama a la RPC de estado; sin descubrimiento, ingesta, verificación ni pings (requiere autorización previa). Incompatible con cualquier otra entrada."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Mismo título de ciclo que en producción (registro de coordinación).
+run-name: ${{ inputs.trigger == 'external_schedule' && format('external_schedule {0}', inputs.slot) || github.workflow }}
+
+concurrency:
+  group: risas-rm-discovery-staging
+  cancel-in-progress: false
+
+jobs:
+  coordinate:
+    name: Coordinar ciclo
+    # Sin entorno ni secretos: valida identidad del bot, franja y duplicados.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.verify_only_run_id == '' && !inputs.solo_cerrojo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.decide.outputs.proceed }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: Descargar coordinador
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scheduler
+      - name: Decidir
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADARRISAS_EXTERNAL_PRIMARY: "false"
+          INPUT_TRIGGER: ${{ inputs.trigger }}
+          INPUT_SLOT: ${{ inputs.slot }}
+          INPUT_WRITE_ENABLED: ${{ inputs.write_enabled || inputs.c2_synthetic_run }}
+        run: node scheduler/coordinate-run.mjs
+
+  solo-cerrojo-validar:
+    name: Solo cerrojo - validar entradas (sin entorno ni secretos)
+    # Rechaza cualquier combinación antes de autenticar o tocar la red.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.solo_cerrojo
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    env:
+      IN_WRITE_ENABLED: ${{ inputs.write_enabled }}
+      IN_C2_SYNTHETIC_RUN: ${{ inputs.c2_synthetic_run }}
+      IN_SHADOW_MODE: ${{ inputs.shadow_mode }}
+      IN_SOURCE_ID_TRANSITION: ${{ inputs.source_id_transition }}
+      IN_TRIGGER: ${{ inputs.trigger }}
+      IN_SLOT: ${{ inputs.slot }}
+      IN_VERIFY_ONLY_RUN_ID: ${{ inputs.verify_only_run_id }}
+      IN_VERIFY_ONLY_CONFIRMATION: ${{ inputs.verify_only_confirmation }}
+    steps:
+      - name: Rechazar combinaciones incompatibles
+        run: |
+          bad=""
+          [ "$IN_WRITE_ENABLED" = "false" ] || bad="$bad write_enabled"
+          [ "$IN_C2_SYNTHETIC_RUN" = "false" ] || bad="$bad c2_synthetic_run"
+          [ "$IN_SHADOW_MODE" = "false" ] || bad="$bad shadow_mode"
+          [ "$IN_SOURCE_ID_TRANSITION" = "false" ] || bad="$bad source_id_transition"
+          [ "$IN_TRIGGER" = "manual" ] || bad="$bad trigger"
+          [ -z "$IN_SLOT" ] || bad="$bad slot"
+          [ -z "$IN_VERIFY_ONLY_RUN_ID" ] || bad="$bad verify_only_run_id"
+          [ -z "$IN_VERIFY_ONLY_CONFIRMATION" ] || bad="$bad verify_only_confirmation"
+          if [ -n "$bad" ]; then
+            echo "::error::solo_cerrojo no admite otras entradas:$bad"
+            exit 1
+          fi
+          echo "Entradas válidas: solo_cerrojo sin otras entradas."
+
+  solo-cerrojo:
+    name: Solo cerrojo - comprobar el cerrojo del motor (solo lectura)
+    # Único trabajo de esta modalidad: sin coordinación, descubrimiento,
+    # ingesta, verificación, renovación de credenciales ni Healthchecks. Solo
+    # una autenticación del usuario técnico de staging y la RPC de estado.
+    needs: solo-cerrojo-validar
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && inputs.solo_cerrojo
+    environment: staging
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Validar destino y credenciales de staging
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          STAGING_SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          [ "$STAGING_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || { echo 'Destino staging inválido'; exit 1; }
+          [ -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_EMAIL" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_PASSWORD" ] || { echo 'Faltan credenciales de staging'; exit 1; }
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Comprobar cerrojo del motor (solo lectura; código distinto de cero ante desviación o duda)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/check-engine-locked.mjs
+
+  discover:
+    name: Buscar funciones de comedia
+    needs: coordinate
+    # Programador externo (bot 366163256): solo ensayo, primer intento, sin
+    # write_enabled ni C.2 sintética; la franja la valida coordinate.
+    if: github.ref == 'refs/heads/codex/fase2-p0' && github.event_name == 'workflow_dispatch' && needs.coordinate.outputs.proceed == 'true' && (inputs.trigger != 'external_schedule' || (github.actor_id == '366163256' && github.triggering_actor == github.actor && github.run_attempt == '1' && !inputs.write_enabled && !inputs.c2_synthetic_run)) && !inputs.solo_cerrojo
+    environment: staging
+    # Propuesta C: alcance de verificación por cobertura de fuente. Son salidas
+    # del trabajo (no del artefacto): `shadow-verify` las contrasta con los archivos.
+    outputs:
+      coverage_state: ${{ steps.scope.outputs.coverage_state }}
+      ingest_ok: ${{ steps.scope.outputs.ingest_ok }}
+      scope_digest: ${{ steps.scope.outputs.scope_digest }}
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      # Bloqueo de registro y asociación de observaciones reales. Solo se
+      # levanta en modo sombra: despacho manual del propietario, primer
+      # intento o relanzado por él mismo, con write_enabled y sin C.2
+      # sintética ni programador externo. Nunca publica.
+      RADARRISAS_C2_REMOTE_WRITES_BLOCKED: ${{ (inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor) && 'false' || 'true' }}
+      # Only the exact synthetic fixture may be written; every stage fails
+      # closed on any other item and the database allowlist stays decisive.
+      RADARRISAS_C2_SYNTHETIC_ONLY: ${{ inputs.c2_synthetic_run && 'true' || 'false' }}
+      # D5: apagada salvo despacho del propietario en modo sombra con la
+      # entrada explícita; afecta al plan de ingesta y a las observaciones.
+      RADARRISAS_SOURCE_ID_TRANSITION: ${{ (inputs.source_id_transition && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor) && 'true' || 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Validar destino y credenciales de staging
+        id: validate_target
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          STAGING_SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          [ "$STAGING_SUPABASE_URL" = 'https://stckxqupsgcaifpwpshv.supabase.co' ] || { echo 'Destino staging inválido'; exit 1; }
+          [ -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_EMAIL" ] && [ -n "$STAGING_SUPABASE_AUTOMATION_PASSWORD" ] || { echo 'Faltan credenciales de staging'; exit 1; }
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Comprobar cerrojo del motor (solo lectura; detiene el ciclo ante desviación)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/check-engine-locked.mjs
+
+      - name: Ejecutar pruebas de extractores
+        id: tests
+        env:
+          RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
+        run: npm test
+
+      - name: Descubrir fuentes de manera independiente
+        id: discover_sources
+        env:
+          TICKETMASTER_API_KEY: ''
+        run: node scripts/run-discovery-sources.mjs
+
+      - name: Unificar cartelera
+        id: build_feed
+        env:
+          RADARRISAS_REQUIRE_SOURCE_MANIFEST: 'true'
+        run: node scripts/build-review-feed.mjs
+
+      - name: Comprobar acceso público de Supabase
+        id: supabase
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Supabase no configurado: se conservará el artefacto de descubrimiento sin plan de ingesta."
+          fi
+
+      - name: Auditar y normalizar candidatos
+        id: normalize
+        if: steps.supabase.outputs.available == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run automation:normalize
+
+      - name: Preparar sincronización dry-run
+        id: plan_sync
+        if: steps.supabase.outputs.available == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run automation:plan-sync
+
+      - name: Ingestar candidatos mediante RPC protegida
+        id: ingest_plan
+        if: steps.supabase.outputs.available == 'true' && !inputs.c2_synthetic_run
+        env:
+          # Until an independently verified synthetic-only path exists, the
+          # dispatch input must never ingest the public discovery feed.
+          RADARRISAS_WRITE_ENABLED: 'false'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
+      - name: Ingestar fixture sintética C.2
+        id: ingest_c2
+        if: steps.supabase.outputs.available == 'true' && inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
+      # Modo sombra: las funciones reales nuevas entran como candidatas
+      # PENDIENTES por la misma vía idempotente de producción (puertas de
+      # historial incluidas), sin observaciones comerciales ni cambios en
+      # eventos. Nunca publica: el motor sigue MANUAL y apagado.
+      # R3b: con la transición D5 (variable del propio job, único punto de activación)
+      # el script clasifica las retenciones preventivas de identidad: quedan
+      # «completadas con advertencias» (salida 0) con su motivo; el máximo
+      # (por defecto y techo: 10) y los demás casos siguen deteniendo el flujo.
+      # Sin D5 todo sigue como antes: cualquier retención es un error.
+      - name: Ingestar candidatas reales pendientes (modo sombra)
+        id: shadow_ingest
+        if: steps.supabase.outputs.available == 'true' && env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          RADARRISAS_CANDIDATES_ONLY: 'true'
+          RADARRISAS_SHADOW_MODE: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: npm run automation:apply-sync
+
+      - name: Construir observaciones con procedencia de la ejecución
+        id: build_evidence
+        env:
+          RADARRISAS_REQUIRE_PIPELINE_RUN: 'true'
+        run: node scripts/build-source-evidence.mjs
+
+      - name: Planificar registro de observaciones sin escrituras
+        id: plan_evidence
+        env:
+          RADARRISAS_WRITE_ENABLED: 'false'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      # The write branches are wired but intentionally unreachable until a
+      # separately reviewed change authorizes remote C.2 testing.
+      - name: Registrar observaciones persistentes (bloqueado)
+        id: record_evidence
+        if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      - name: Asociar observaciones persistidas (bloqueado)
+        id: associate_evidence
+        if: env.RADARRISAS_C2_REMOTE_WRITES_BLOCKED == 'false' && inputs.write_enabled
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
+
+      - name: Registrar observación sintética C.2
+        id: record_c2
+        if: inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: node scripts/record-source-evidence-staging.mjs
+
+      - name: Asociar observación sintética C.2
+        id: associate_c2
+        if: inputs.c2_synthetic_run
+        env:
+          RADARRISAS_WRITE_ENABLED: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_AUTOMATION_EMAIL: ${{ secrets.STAGING_SUPABASE_AUTOMATION_EMAIL }}
+          SUPABASE_AUTOMATION_PASSWORD: ${{ secrets.STAGING_SUPABASE_AUTOMATION_PASSWORD }}
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/associate-evidence-staging.mjs
+
+      - name: Mostrar resumen
+        id: show_summary
+        run: |
+          node -e '
+          const d = require("./data/unified-review-feed.json");
+          console.log("Resumen de RadarRisas:", d.summary);
+          '
+
+      - name: Generar informe estructurado
+        if: always()
+        id: structured_report
+        run: node scripts/automation-report.mjs discovery
+
+      # Propuesta C: calcula el alcance de verificación. Solo escribe un archivo y
+      # salidas; NO cambia el estado del trabajo (el paso de cobertura de abajo
+      # sigue fallando) ni se tolera el fallo de ningún paso.
+      - name: Calcular alcance de verificación por cobertura
+        if: always()
+        id: scope
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: node scripts/compute-coverage-scope.mjs
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: |
+            data/ticketplus-discovered.json
+            data/multisource-discovered.json
+            data/comedypass-discovered.json
+            data/club-san-miguel-discovered.json
+            data/ticketealo-discovered.json
+            data/palermo-discovered.json
+            data/unified-review-feed.json
+            data/audited-review-feed.json
+            data/normalized-candidates.json
+            data/supabase-sync-plan.json
+            data/supabase-sync-result.json
+            data/discovery-source-manifest.json
+            data/event-evidence-observations.json
+            data/persisted-evidence-current.json
+            data/evidence-association-current.json
+            data/automation-report.json
+            data/coverage-scope.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Señalar cobertura incompleta
+        if: always()
+        run: |
+          node -e 'const fs=require("fs"); if(!fs.existsSync("./data/discovery-source-manifest.json")) { console.error("No se ejecutó el descubrimiento."); process.exitCode=1; } else { const m=require("./data/discovery-source-manifest.json"); if(m.sources.some(s => ["error", "incomplete", "empty_unverified"].includes(s.status))) { console.error("Una o más fuentes no tienen cobertura verificada."); process.exitCode=1; } }'
+
+      - name: Publicar resumen de la ejecución
+        if: always()
+        env:
+          RADARRISAS_WRITE_ENABLED: ${{ (inputs.write_enabled || inputs.c2_synthetic_run) && 'true' || 'false' }}
+          RADARRISAS_SUMMARY_FILES: data/unified-review-feed.json data/normalized-candidates.json data/supabase-sync-plan.json data/supabase-sync-result.json
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # C.3: historial legible en la ejecución. Solo conteos y modos, nunca
+          # datos de eventos ni credenciales (el repositorio es público).
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          const env = process.env;
+          const write = env.RADARRISAS_WRITE_ENABLED?.trim().toLowerCase() === "true";
+          const lines = [`### ${env.GITHUB_WORKFLOW}`, "", `- Evento: ${env.GITHUB_EVENT_NAME} · Modo: ${write ? "escritura" : "ensayo"} · Estado del job: ${env.JOB_STATUS}`];
+          for (const file of (env.RADARRISAS_SUMMARY_FILES ?? "").split(/\s+/).filter(Boolean)) {
+            let data;
+            try { data = JSON.parse(readFileSync(file, "utf8")); } catch { lines.push(`- ${file}: no generado`); continue; }
+            const source = data?.summary && typeof data.summary === "object" ? data.summary : { total: data?.total, failures: Array.isArray(data?.failures) ? data.failures.length : undefined };
+            const counts = Object.entries(source).filter(([, v]) => typeof v === "number" || typeof v === "boolean").map(([k, v]) => `${k}=${v}`);
+            lines.push(`- ${file}: ${counts.join(", ") || "sin conteos"}`);
+          }
+          appendFileSync(env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+          console.log(lines.join("\n"));
+          JS
+
+      - name: Notificar a Healthchecks (staging)
+        # C.3: el monitor de staging está pausado; con «reanudar solo
+        # manualmente» los pings quedan registrados sin generar alertas.
+        if: always()
+        env:
+          HEALTHCHECKS_PING_URL: ${{ secrets.STAGING_HEALTHCHECKS_DISCOVERY_PING_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          # Sin valor o con formato inesperado no se envía nada. Un fallo de red
+          # no altera el job. La URL va por la entrada estándar de curl.
+          if [ -z "$HEALTHCHECKS_PING_URL" ]; then
+            echo "::notice::Monitorización de staging sin configurar: falta STAGING_HEALTHCHECKS_DISCOVERY_PING_URL."
+            exit 0
+          fi
+          if ! printf '%s' "$HEALTHCHECKS_PING_URL" | grep -Eq '^https://hc-ping\.com/[A-Za-z0-9][A-Za-z0-9_/-]*$'; then
+            echo "::warning::STAGING_HEALTHCHECKS_DISCOVERY_PING_URL no tiene el formato https://hc-ping.com/…; no se envía."
+            exit 0
+          fi
+          suffix=""
+          [ "$JOB_STATUS" = "success" ] || suffix="/fail"
+          if printf 'url = "%s%s"\n' "$HEALTHCHECKS_PING_URL" "$suffix" | curl -fsS -m 10 --retry 3 --retry-all-errors -o /dev/null -K -; then
+            echo "Healthchecks (staging) notificado (${JOB_STATUS})."
+          else
+            echo "::warning::No se pudo notificar a Healthchecks (staging)."
+          fi
+
+  verify-associated:
+    name: Verificar y evaluar observaciones asociadas (solo C.2 sintética)
+    needs: discover
+    # Real observations stay unverifiable remotely. A re-run or a new runner
+    # reconciles through persistent database claims and never resends a pair.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.c2_synthetic_run && !inputs.solo_cerrojo
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'true'
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar artefactos de esta ejecución
+        uses: actions/download-artifact@v7
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: data
+      - name: Verificar procedencia y evaluar mediante el coordinador
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_PIPELINE_VERIFIER_WRITE_ENABLED: 'true'
+        run: |
+          node -e 'const m=require("./data/discovery-source-manifest.json"), o=require("./data/event-evidence-observations.json"), p=require("./data/persisted-evidence-current.json"), a=require("./data/evidence-association-current.json"); if (!m.pipelineRun || m.pipelineRun.runId!==o.runId || p.runId!==o.runId || a.runId!==o.runId || !p.complete || !a.complete || a.dryRun || a.errors || !Array.isArray(o.observations) || !Array.isArray(p.observations) || !Array.isArray(a.results) || o.observations.length!==p.observations.length) throw Error("Procedencia o asociación inválida"); const ids=p.observations.map(x=>x.id).sort(), linked=a.results.map(x=>x.observationId).sort(); if (ids.length!==linked.length || new Set(ids).size!==ids.length || ids.some((id,i)=>id!==linked[i])) throw Error("Identificadores de observación no coinciden");'
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-and-evaluate-associated-staging.mjs
+      - name: Conservar resumen y checkpoint
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-verifier-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/verifier-pipeline-current.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  verify-guard:
+    name: Recuperación - validar corrida y artefacto autorizados (solo lectura)
+    # Sin entorno ni secretos: solo GITHUB_TOKEN de lectura. Valida el despacho
+    # y la corrida original contra la constante autorizada en el código. Con
+    # verify_only_run_id vacío no corre nada; coordinate y discover se omiten
+    # cuando se usa la recuperación, así que no hay descubrimiento ni ingesta.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run_id: ${{ steps.guard.outputs.run_id }}
+      artifact_name: ${{ steps.guard.outputs.artifact_name }}
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            lib
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Validar corrida original, artefacto y despacho
+        id: guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_VERIFY_ONLY_RUN_ID: ${{ inputs.verify_only_run_id }}
+          INPUT_VERIFY_ONLY_CONFIRMATION: ${{ inputs.verify_only_confirmation }}
+          INPUT_SHADOW_MODE: ${{ inputs.shadow_mode }}
+          INPUT_WRITE_ENABLED: ${{ inputs.write_enabled }}
+          INPUT_C2_SYNTHETIC_RUN: ${{ inputs.c2_synthetic_run }}
+          INPUT_TRIGGER: ${{ inputs.trigger }}
+        run: node scripts/verify-source-run-guard.mjs remote
+
+  verify-only:
+    name: Recuperación - verificación independiente por lotes de la corrida autorizada (sin ingesta ni publicación)
+    needs: verify-guard
+    # Mismo lote y mismos límites que el modo sombra (25 pares, 10 por fuente,
+    # 15 min), restringido a las fuentes con cobertura completa de la corrida
+    # autorizada. Requiere la aprobación del entorno staging-verifier; no
+    # llama a ningún RPC de publicación ni a la identidad de automatización.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && inputs.verify_only_run_id != '' && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.run_attempt == '1' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar el artefacto de la corrida autorizada
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.verify-guard.outputs.artifact_name }}
+          run-id: ${{ needs.verify-guard.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: data
+      - name: Validar archivos del artefacto y fijar el alcance
+        run: node scripts/verify-source-run-guard.mjs files
+      - name: Verificar por lotes las observaciones asociadas
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_VERIFIER_WRITE_ENABLED: 'true'
+          RADARRISAS_VERIFY_ONLY: 'true'
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-independent-batch-staging.mjs
+      - name: Conservar evidencia y resumen del lote
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-recovery-verifier-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/independent-batch/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Propuesta C: resultado global honesto. La ejecución sigue en rojo mientras
+  # `discover` no sea exitoso (p. ej. cobertura incompleta), aunque las fuentes
+  # completas se hayan verificado. No usa secretos ni entornos.
+  resultado-global:
+    name: Resultado global (cobertura y verificación)
+    needs: [discover, shadow-verify]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && needs.discover.result != 'skipped' && !inputs.solo_cerrojo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resumir y fijar el resultado
+        env:
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          VERIFY_RESULT: ${{ needs.shadow-verify.result }}
+          COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
+          INGEST_OK: ${{ needs.discover.outputs.ingest_ok }}
+        run: |
+          {
+            echo "### Resultado global"
+            echo "- discover: ${DISCOVER_RESULT} · cobertura: ${COVERAGE_STATE:-sin dato} · ingesta y controles correctos: ${INGEST_OK:-sin dato}"
+            echo "- verificación independiente: ${VERIFY_RESULT}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          if [ "$DISCOVER_RESULT" != "success" ]; then
+            echo "::error::Resultado global fallido: discover terminó en '${DISCOVER_RESULT}' (cobertura '${COVERAGE_STATE:-sin dato}'). Una verificación parcial no lo convierte en éxito."
+            status=1
+          fi
+          if [ "$VERIFY_RESULT" = "failure" ] || [ "$VERIFY_RESULT" = "cancelled" ]; then
+            echo "::error::La verificación independiente terminó en '${VERIFY_RESULT}'."
+            status=1
+          fi
+          exit "$status"
+
+  shadow-verify:
+    name: Modo sombra - verificación independiente por lotes (sin publicación)
+    needs: discover
+    # Solo con el bloqueo levantado por el mismo criterio que discover. El
+    # lote registra verificaciones en staging; no llama a ningún RPC de
+    # publicación y la configuración del motor sigue MANUAL y apagada.
+    # Propuesta C: corre con `discover` exitoso o, únicamente, con `discover`
+    # fallido SOLO por cobertura parcial (ingesta y controles correctos, al menos
+    # una fuente completa y otra incompleta). Cualquier otro fallo la omite.
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/fase2-p0' && (needs.discover.result == 'success' || (needs.discover.result == 'failure' && needs.discover.outputs.ingest_ok == 'true' && needs.discover.outputs.coverage_state == 'partial')) && inputs.shadow_mode && inputs.write_enabled && !inputs.c2_synthetic_run && inputs.trigger != 'external_schedule' && github.actor_id == '49701603' && github.triggering_actor == github.actor && !inputs.solo_cerrojo
+    environment: staging-verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RADARRISAS_EXPECTED_SUPABASE_PROJECT: stckxqupsgcaifpwpshv
+      RADARRISAS_VERIFIER_EXPECTED_SUB: d0c13514-ed46-4c6d-bd33-4432271e2c75
+      RADARRISAS_C2_SYNTHETIC_ONLY: 'false'
+    steps:
+      - name: Descargar código de la ejecución
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Recuperar artefactos de esta ejecución
+        uses: actions/download-artifact@v7
+        with:
+          name: risas-rm-discovery-${{ github.run_number }}
+          path: data
+      # Propuesta C: sin alcance válido (ausente, alterado o de otra corrida) no se hace ninguna petición.
+      - name: Validar alcance de cobertura de esta corrida
+        env:
+          RADARRISAS_COVERAGE_DIGEST: ${{ needs.discover.outputs.scope_digest }}
+          RADARRISAS_COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
+        run: node scripts/validate-coverage-scope.mjs
+      - name: Verificar por lotes las observaciones asociadas
+        env:
+          RADARRISAS_COVERAGE_SCOPE_REQUIRED: 'true'
+          RADARRISAS_COVERAGE_DIGEST: ${{ needs.discover.outputs.scope_digest }}
+          RADARRISAS_COVERAGE_STATE: ${{ needs.discover.outputs.coverage_state }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_VERIFIER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_VERIFIER_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_VERIFIER_EMAIL: ${{ secrets.STAGING_VERIFIER_EMAIL }}
+          SUPABASE_VERIFIER_PASSWORD: ${{ secrets.STAGING_VERIFIER_PASSWORD }}
+          RADARRISAS_VERIFIER_WRITE_ENABLED: 'true'
+        run: |
+          RADARRISAS_PIPELINE_RUN_ID="$(node -p 'require("./data/event-evidence-observations.json").runId')" node scripts/verify-independent-batch-staging.mjs
+      - name: Conservar evidencia y resumen del lote
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: risas-rm-shadow-verifier-${{ github.run_number }}-${{ github.run_attempt }}
+          path: data/independent-batch/
+          if-no-files-found: warn
+          retention-days: 14

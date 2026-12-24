@@ -46,6 +46,35 @@ next-env.d.ts
 /data/rm-candidate-review.json
 /data/multisource-discovered.json
 /data/comedypass-discovered.json
+/data/comedypass-checkpoint.json
+/data/comedypass-checkpoint *.json
+/data/comedypass-checkpoint.tmp
+/data/comedypass-checkpoint.json.tmp
+/data/comedypass-refresh-checkpoint.json
+/data/comedypass-refresh-checkpoint.json.tmp
+/data/comedypass-audit-checkpoint.json
+/data/comedypass-audit-checkpoint.json.tmp
+/data/comedypass-audit.json
+/data/club-san-miguel-discovered.json
+/data/ticketealo-discovered.json
+/data/ticketealo-checkpoint.json
+/data/ticketealo-checkpoint.json.tmp
+/data/palermo-discovered.json
+/data/discovery-source-manifest.json
+/data/automation-report.json
+/data/event-evidence-observations.json
+/data/event-evidence-observations.json.tmp
+/data/persisted-evidence-current.json
+/data/persisted-evidence-current.json.tmp
+/data/evidence-association-current.json
+/data/evidence-association-current.json.tmp
+/data/verifier-pipeline-current.json
+/data/verifier-pipeline-current.json.tmp
+/data/verifier-pipeline-current.lock
+/data/independent-verifier-checkpoint.json
+/data/independent-verifier-checkpoint.json.tmp
+/data/independent-verifier-checkpoint.lock
+/data/independent-batch/
 /data/unified-review-feed.json
 /data/audited-review-feed.json
 /data/import-batch-puntoticket.json
@@ -56,9 +85,20 @@ next-env.d.ts
 /data/normalized-candidates.json
 /data/supabase-sync-plan.json
 /data/supabase-sync-result.json
+/data/candidate-suggestions-plan.json
+/data/candidate-suggestions-result.json
 /data/commercial-verification.json
 /data/commercial-sync-result.json
 
-# Programador externo (Cloudflare Worker): configuración local, nunca versionada
+# Programador externo: configuración local de Wrangler (puede contener account_id)
 scheduler/cloudflare-worker/wrangler.toml
 scheduler/cloudflare-worker/.wrangler/
+*.pem
+
+# respaldos y material de recuperación (nunca versionar)
+*.p7m
+*.mac
+*.dump
+*.key
+backup.conf
+radarrisas-recovery-kit/

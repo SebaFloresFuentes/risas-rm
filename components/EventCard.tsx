@@ -2,6 +2,7 @@ import type { Event } from "@/types/event";
 import EventArtwork from "@/components/EventArtwork";
 import ComedianCaricature from "@/components/ComedianCaricature";
 import { getCaricatureForEvent } from "@/lib/caricatures";
+import TicketLink from "@/components/analytics/TicketLink";
 
 type EventCardProps = {
   event: Event;
@@ -96,6 +97,10 @@ export default function EventCard({ event }: EventCardProps) {
           </h3>
         </a>
 
+        <p className="mt-1 line-clamp-2 text-sm font-semibold text-soft">
+          {event.show}
+        </p>
+
         <div className="mt-5 space-y-3 text-sm text-muted">
           <p className="flex items-start gap-3">
             <span>📅</span>
@@ -137,14 +142,15 @@ export default function EventCard({ event }: EventCardProps) {
           </div>
 
           {event.ticketUrl && !event.soldOut ? (
-            <a
+            <TicketLink
               href={event.ticketUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              eventId={event.id}
+              provider={event.ticketProvider}
+              placement="card"
               className="shrink-0 rounded-xl bg-brand-strong px-5 py-3 text-sm font-black text-white transition hover:bg-brand-deep"
             >
               Comprar →
-            </a>
+            </TicketLink>
           ) : (
             <button
               disabled

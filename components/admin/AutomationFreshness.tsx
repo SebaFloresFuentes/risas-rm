@@ -53,12 +53,15 @@ export default async function AutomationFreshness() {
       <p className="mt-2">{status.message}</p>
       <p className="mt-1 text-muted">
         Última confirmación de disponibilidad:{" "}
-        {status.hoursSinceVerified === null ? "sin registro" : `hace ${status.hoursSinceVerified} h`}
+        {status.verifiedLabel ?? "sin registro"}
         {status.upcomingEvents !== null &&
           ` · Funciones próximas: ${status.upcomingEvents}, sin disponibilidad confirmada (unknown): ${status.upcomingUnknown ?? "?"}`}
       </p>
       <p className="mt-1 text-xs text-muted">
-        Los cron de GitHub pueden retrasarse varias horas; Healthchecks avisa por correo si un ciclo no llega.
+        Los ciclos programados de GitHub pueden retrasarse varias horas. Se confirmó la recepción de avisos por
+        correo de Healthchecks (UP y DOWN) solo para Producción-Discovery, Producción-Commercial y Staging-Discovery;
+        el monitor del Scheduler de Cloudflare sigue sin confirmar. Un correo recibido no prueba que toda la
+        automatización funcione: si la tarjeta no está en verde, revisa GitHub Actions.
       </p>
     </section>
   );

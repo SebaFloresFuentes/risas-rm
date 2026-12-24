@@ -95,7 +95,7 @@ for (let from = 0; ; from += pageSize) {
 }
 
 const candidates = (feed.events ?? []).filter(
-  (event) => event.status === "review_candidate"
+  (event) => event.status === "review_candidate" || (event.status === "needs_verification" && event.region === "rm")
 );
 
 const results = [];
@@ -120,11 +120,10 @@ for (const event of candidates) {
 
   let auditStatus = "needs_manual_review";
 
-  if (event.date < today) {
+  if (event.date && event.date < today) {
     auditStatus = "past";
-  } else if (exact) {
-    auditStatus = "already_published";
-  } else if (possible.length > 0) {
+  } else if (exact || possible.length > 0) {
+    // Una URL y horario compartidos no confirman por sí solos la identidad.
     auditStatus = "possible_duplicate";
   }
 

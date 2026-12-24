@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/contact.mjs";
 
 export const metadata: Metadata = {
   title: "Contacto",
@@ -34,7 +35,7 @@ export default function ContactoPage() {
         <p className="mt-8 text-lg leading-8 text-muted">
           Si eres comediante, productor, representante de un local o quieres
           informarnos sobre una función que debería aparecer en RadarRisas,
-          podrás contactarnos desde aquí.
+          escríbenos a nuestro correo.
         </p>
 
         <div className="mt-12 rounded-3xl border border-line bg-card p-8">
@@ -43,9 +44,17 @@ export default function ContactoPage() {
           </h2>
 
           <p className="mt-4 leading-7 text-muted">
-            Próximamente habilitaremos nuestro canal oficial de contacto para
-            recibir nuevas funciones, correcciones y consultas.
+            Envíanos nuevas funciones, correcciones y consultas. Indica el
+            nombre del espectáculo, la fecha, el lugar y el enlace oficial de
+            entradas.
           </p>
+
+          <a
+            href={CONTACT_MAILTO}
+            className="mt-6 inline-block break-all rounded-xl bg-brand-strong px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-deep"
+          >
+            {CONTACT_EMAIL}
+          </a>
         </div>
 
         <div className="mt-6 rounded-3xl border border-line bg-card p-8">

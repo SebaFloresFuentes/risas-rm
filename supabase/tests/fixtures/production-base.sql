@@ -91,6 +91,10 @@ create table public.event_candidates (
   updated_at timestamptz not null default now()
 );
 
+create unique index event_candidates_unique_ticket_datetime_idx
+  on public.event_candidates (lower(rtrim(split_part(btrim(ticket_url),'?',1),'/')), event_date, event_time)
+  where ticket_url is not null and btrim(ticket_url) <> '' and event_date is not null and event_time is not null;
+
 create table public.events_archive (
   like public.events including defaults including constraints,
   archived_at timestamptz not null default now()

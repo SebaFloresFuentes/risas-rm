@@ -65,7 +65,7 @@ export default function Home() {
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted">
         <span>📍 Región Metropolitana</span>
         <span>🎟️ Entradas oficiales</span>
-        <span>🔄 Actualización semanal</span>
+        <span>🔄 Fuentes revisadas a diario</span>
       </div>
     </div>
 
@@ -187,19 +187,6 @@ export default function Home() {
 >
   <EventsGrid />
 </Suspense>
-      </section>
-
-      {/* Publicidad */}
-      <section className="mx-auto max-w-7xl px-6 pb-20">
-        <div className="rounded-2xl border border-dashed border-line bg-tint p-8 text-center">
-          <p className="text-xs font-bold tracking-[0.2em] text-muted">
-            PUBLICIDAD
-          </p>
-
-          <p className="mt-3 text-sm text-muted">
-            Espacio preparado para Google AdSense
-          </p>
-        </div>
       </section>
 
       {/* Footer */}

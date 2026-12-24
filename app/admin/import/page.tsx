@@ -5,76 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import CandidateImportForm from "./CandidateImportForm";
 
-async function testIngestion() {
-  "use server";
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    redirect("/admin/login");
-  }
-
-  const { data: admin, error: adminError } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (adminError || !admin) {
-    redirect("/admin");
-  }
-
-  // Prueba con un evento que ya sabemos que está publicado.
-  // No debería insertar ningún candidato.
-  const candidate = {
-    comedian: "Los Disociados",
-    show: "Show de stand-up",
-    event_date: "2026-11-27",
-    event_time: "20:30",
-    venue: "TEATRO CACHAFAZ",
-    comuna: "Ñuñoa",
-    ticket_provider: "Ticketplus",
-    ticket_url:
-      "https://ticketplus.cl/events/show-de-stand-up-los-disociados-viernes-27-noviembre-20-30hrs",
-    source_url:
-      "https://ticketplus.cl/events/show-de-stand-up-los-disociados-viernes-27-noviembre-20-30hrs",
-    editorial_notes: "Prueba de detección de duplicados.",
-  };
-
-  const { data, error } = await supabase.rpc(
-    "ingest_detected_candidate",
-    { p_candidate: candidate }
-  );
-
-  if (error) {
-    console.error("Error de ingesta:", error.message);
-
-    redirect(
-      "/admin/import?result=error&message=" +
-        encodeURIComponent(error.message.slice(0, 180))
-    );
-  }
-
-  const status =
-    typeof data?.status === "string"
-      ? data.status
-      : "unknown";
-
-  redirect(
-    "/admin/import?result=" + encodeURIComponent(status)
-  );
-}
-
-
 type PageProps = {
   searchParams: Promise<{
-    result?: string;
-    message?: string;
     importResult?: string;
     inserted?: string;
     skipped?: string;
@@ -109,24 +41,6 @@ async function ImportDashboard({
 
   const params = await searchParams;
 
-  const messages: Record<string, string> = {
-    existing_published:
-      "Correcto: Los Disociados ya está publicado. No se insertó un duplicado.",
-    existing_candidate:
-      "El candidato ya existe en la bandeja administrativa.",
-    inserted:
-      "ATENCIÓN: se insertó un candidato pendiente. Revisar la bandeja administrativa.",
-    conflict:
-      "La base de datos bloqueó una inserción duplicada.",
-    error:
-      "Ocurrió un error al ejecutar la función.",
-    unknown:
-      "La función devolvió una respuesta inesperada.",
-  };
-
-  const result = params.result ?? "";
-  const message = messages[result];
-
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-6 py-16 text-foreground">
       <a
@@ -145,39 +59,6 @@ async function ImportDashboard({
         como candidatos pendientes de revisión.
       </p>
 
-      <div className="mt-8 rounded-2xl border border-line bg-card p-6">
-        <h2 className="text-xl font-bold">
-          Los Disociados
-        </h2>
-
-        <p className="mt-2 text-sm text-muted">
-          27 de noviembre de 2026 · 20:30 · Teatro Cachafaz
-        </p>
-
-        <form action={testIngestion} className="mt-6">
-          <button
-            type="submit"
-            className="rounded-xl bg-brand-strong px-5 py-3 font-bold text-white hover:bg-brand-deep"
-          >
-            Probar detección de duplicado
-          </button>
-        </form>
-      </div>
-
-      {message && (
-        <div
-          role="status"
-          className="mt-6 rounded-xl border border-line bg-tint p-5"
-        >
-          <p className="font-medium">{message}</p>
-
-          {result === "error" && params.message && (
-            <p className="mt-2 break-words text-sm text-danger">
-              {params.message}
-            </p>
-          )}
-        </div>
-      )}
 
 
   <CandidateImportForm />

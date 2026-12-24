@@ -1,10 +1,21 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { normalizeProvider } from "./lib/event-normalization.mjs";
+import { hypothesizeDate } from "./lib/date-hypothesis.mjs";
+import { discoveryObservationKey } from './lib/discovery-observation-key.mjs';
 
 const base = new URL("../data/", import.meta.url);
+let manifest = null;
+if (process.env.RADARRISAS_REQUIRE_SOURCE_MANIFEST === 'true') {
+  manifest = JSON.parse(await readFile(new URL('discovery-source-manifest.json', base), 'utf8'));
+  if (!Array.isArray(manifest.sources)) throw new Error('Manifiesto de fuentes inválido');
+}
 
 async function readOptional(filename) {
+  if (manifest && !manifest.sources.some(source => source.file === filename && source.usable === true)) {
+    console.warn(`Fuente no disponible en esta ejecución: ${filename}`);
+    return { events: [] };
+  }
   try {
     return JSON.parse(
       await readFile(new URL(filename, base), "utf8")
@@ -27,7 +38,7 @@ function normalize(value) {
     .trim();
 }
 
-const geography = await readOptional("rm-communes.json");
+const geography = JSON.parse(await readFile(new URL('rm-communes.json', base), 'utf8'));
 
 const rmComunas = [
   ...Object.values(geography.provinces).flat(),
@@ -76,6 +87,7 @@ const part = (type) =>
   parts.find((p) => p.type === type)?.value;
 
 const today = `${part("year")}-${part("month")}-${part("day")}`;
+const currentTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 
 const ticketplus = await readOptional(
   "ticketplus-discovered.json"
@@ -86,12 +98,19 @@ const multisource = await readOptional(
 const comedypass = await readOptional(
   "comedypass-discovered.json"
 );
+const club = await readOptional("club-san-miguel-discovered.json");
+const ticketealo = await readOptional("ticketealo-discovered.json");
+const palermo = await readOptional("palermo-discovered.json");
 
 const entries = [];
 
 for (const event of ticketplus.events ?? []) {
   entries.push({
     source: normalizeProvider("Ticketplus"),
+    sourceProductId: event.sourceProductId ?? null,
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: 'json_ld', categoryContext: 'stand-up-y-shows' },
     name: event.name,
     date: event.startDate?.slice(0, 10) ?? null,
     time: event.startDate?.slice(11, 16) ?? null,
@@ -114,6 +133,9 @@ for (const event of ticketplus.events ?? []) {
 for (const event of multisource.events ?? []) {
   entries.push({
     source: normalizeProvider(event.source ?? event.sourceId),
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.startDate ?? null, extractionMethod: event.extractionMethod ?? null, categoryContext: null, ...(Array.isArray(event.performers) && event.performers.length ? { artists: event.performers } : {}) },
     name: event.name,
     date: event.startDate?.slice(0, 10) ?? null,
     time: event.startDate?.slice(11, 16) ?? null,
@@ -133,11 +155,36 @@ for (const event of multisource.events ?? []) {
   });
 }
 
+for (const event of club.events ?? []) {
+  if (normalize(event.category) !== 'stand up') continue;
+  entries.push({ ...event, source: 'Club San Miguel', sourceUrl: event.sourceUrl, observedAt: club.generatedAt, sourceEvidence: { originalDate: event.evidence?.fechaHoraISO ?? null, originalTime: event.evidence?.hora ?? null, categoryContext: event.category ?? null }, priceIssues: [], availabilitySource: null, availabilityCheckedAt: club.generatedAt, availabilityVerifiedAt: null });
+}
+
+for (const event of ticketealo.events ?? []) {
+  if (!event.comedy) continue;
+  entries.push({ ...event, source: 'Ticketealo', sourceEvidence: { originalDate: event.evidence?.listingDate ?? null, categoryContext: event.evidence?.category ?? null }, priceIssues: [], availabilitySource: null, availabilityCheckedAt: ticketealo.generatedAt, availabilityVerifiedAt: null });
+}
+
+for (const event of palermo.events ?? []) {
+  if (!event.comedy) continue;
+  entries.push({ ...event, source: 'Palermo Teatro Bar', sourceEvidence: { originalDate: event.evidence?.sourceDate ?? null, originalTime: event.evidence?.sourceTime ?? null, categoryContext: event.category ?? null, artists: event.evidence?.artists ?? [] }, availabilitySource: null, availabilityCheckedAt: palermo.generatedAt, availabilityVerifiedAt: null });
+}
+
 for (const event of comedypass.events ?? []) {
+  const inferred = event.date?.date ? { date: event.date.date, status: "confirmed" } : hypothesizeDate({
+    day: event.date?.day,
+    month: event.date?.month,
+    currentListing: Boolean(comedypass.coverage?.paginationComplete && comedypass.generatedAt && Date.now() - Date.parse(comedypass.generatedAt) < 24 * 60 * 60 * 1000),
+  });
   entries.push({
     source: normalizeProvider("Comedy Pass"),
+    sourceProductId: event.sourceProductId ?? null,
+    sourceUrl: event.sourceUrl ?? event.url,
+    observedAt: event.availabilityCheckedAt ?? null,
+    sourceEvidence: { originalDate: event.date ?? null, originalTime: event.eventTime ?? null, extractionMethod: event.extractionMethod ?? null, activeCityListing: inferred.status === "inferred" && typeof event.activeCityListing === "string" ? event.activeCityListing : null },
     name: event.name,
-    date: event.date?.date ?? null,
+    date: inferred.date,
+    dateStatus: inferred.status,
     day: event.date?.day ?? null,
     month: event.date?.month ?? null,
     time: event.eventTime ?? null,
@@ -153,7 +200,7 @@ for (const event of comedypass.events ?? []) {
     availabilityEvidence: event.availabilityEvidence ?? [],
     availabilityCheckedAt: event.availabilityCheckedAt ?? null,
     availabilityVerifiedAt: event.availabilityVerifiedAt ?? null,
-    issues: [...(event.issues ?? [])],
+    issues: (event.issues ?? []).filter((issue) => !(issue === "year_not_confirmed" && inferred.status === "inferred")),
   });
 }
 
@@ -161,19 +208,14 @@ for (const event of comedypass.events ?? []) {
 const unique = [
   ...new Map(
     entries.map((event) => [
-      [
-        normalize(event.source),
-        event.url,
-        event.date ?? `${event.day}-${event.month}`,
-        event.time,
-      ].join("|"),
+      discoveryObservationKey(event),
       event,
     ])
   ).values(),
 ];
 
 const results = unique.map((event) => {
-  const region = regionStatus(event.address);
+  const region = regionStatus(event.source === 'Ticketealo' ? `${event.address ?? ''} ${event.name ?? ''}` : event.address);
   const issues = [...event.issues];
 
   if (!event.date && !issues.includes("year_not_confirmed")) {
@@ -191,7 +233,7 @@ const results = unique.map((event) => {
   const status =
     region === "outside_rm"
       ? "excluded"
-      : event.date && event.date < today
+      : event.date && (event.date < today || (event.source === 'Palermo Teatro Bar' && event.date === today && event.time && event.time <= currentTime))
         ? "past"
         : issues.length > 0
           ? "needs_verification"
@@ -218,6 +260,7 @@ const summary = {
 
 const output = {
   generatedAt: new Date().toISOString(),
+  pipelineRunId: manifest?.pipelineRun?.runId ?? null,
   todayChile: today,
   summary,
   events: results,

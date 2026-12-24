@@ -1,0 +1,145 @@
+{
+  "fichas": 119,
+  "antes_feed_comedy": {
+    "unknown": 119
+  },
+  "antes_verificador_pasa": {
+    "pasa": 119
+  },
+  "despues_estado": {
+    "inferred": 64,
+    "confirmed": 53,
+    "unknown": 2
+  },
+  "despues_termino_confirmado": {
+    "-": 66,
+    "comedia": 37,
+    "stand-up": 16
+  },
+  "despues_origen_confirmado": {
+    "-": 66,
+    "description": 48,
+    "title": 5
+  },
+  "verificador_antes_pasa_y_ahora_no": 66,
+  "extractos_con_url_o_marca": 0
+}
+inferred  risas                  NICO PONTIGO Y ROBERTO DELGADO 1 DICIEMBRE 2 | no te pierdas esta tarde llena de risas junto a y ¡te esperamos!😄 🎫🎫 . 📍en ubicado en princ
+confirmed comedia                GON TRUJILLO 2 DICIEMBRE 22:00 HRS. COMEDY R | no te pierdas una noche llena de comedia junto a gon trujillo que viene con su show «la absurda
+confirmed comedia                CARLITA 2 DE DICIEMBRE 22:00 HRS. DISTRITO 0 | con una nueva funcion llena de risas en una experiencia de comedia imperdible🎤😂 🎫🎫asegura t
+confirmed comedia                CHIQUI AGUAYO 3 DE DICIEMBRE 19:30 HRS. PALE | ven a disfrutar de una divertida jornada de comedia junto a la gran chiqui aguayo en palermo 😄
+inferred  risas                  «PONTE TÚ» PALOMA ELGUETA 3 DE DICIEMBRE 20: | 🎤paloma elgueta , llega al con «ponte tu», una jornada de risas imperdible en el corazon de la
+confirmed stand-up               NEISSER BANOUT 4 DE DICIEMBRE 19:30 HRS. PAL | ¡neisser banout regresa a chile con su show de stand up comedy! 🎤😂 preparate para una noche d
+confirmed stand-up               CHISTES DEL PI… STAND UP PARA PAREJAS MR FER | chistes del pi… stand up para parejas mr feromonas 4 de diciembre 21:00 hrs. – san m
+confirmed stand-up               NEISSER BANOUT 4 DE DICIEMBRE 22:00 HRS. PAL | ¡neisser banout regresa a chile con su show de stand up comedy! 🎤😂 preparate para una noche d
+confirmed stand-up               CHISTES DEL PI… STAND UP PARA PAREJAS MR FER | chistes del pi… stand up para parejas mr feromonas 5 de diciembre 21:00 hrs. good re
+inferred  risas                  BARBARIDADES 5 DE DICIEMBRE 21:00 HRS. CLUB  | 🎤barbaridades llega con una nueva jornada de risas imperdible en la cisterna ¡no te quedes sin
+confirmed comedia                PELAO RODRIGO 5 DE DICIEMBRE 22:00 HRS. DIST | con toda su experiencia de humor 🎤😂. una nueva jornada de comedia te espera en san miguel. ¡n
+inferred  risas                  «PONTE TÚ» PALOMA ELGUETA 8 DE DICIEMBRE 20: | 🎤paloma elgueta , llega al con «ponte tu», una jornada de risas imperdible en el corazon de la
+inferred  risas                  MATIAS HERNANDEZ «MI CHANCHITO Y YO» 11 DE D | no te pierdas esta tarde llena de risas junto a en bar donde la chipi ¡te esperamos! 🤭 🎫🎫 . 
+confirmed stand-up               ODIOSO!!! QUE VUELVAN LOS 90» MR FEROMONAS 1 | e olmue 🌻, te espera para una divertida noche de comedia y stand up 😂🙌. 🎟️ . 📅 la cita es 
+confirmed stand-up               MEY ZAMORA 11 DICIEMBRE 22:30 HRS. CLUB SAN  | semana riendo de buena gana con «intensamente yo» , el show stand up comedy de mey zamora que l
+inferred  risas                  «CONSUMO PROBLEMATICO» IVAN CABELLO 11 DE DI | ivan cabello llega a llenar de risas el bar con una nueva funcion llena de risas en el corazon 
+inferred  risas                  «CONSUMO PROBLEMATICO» IVAN CABELLO 12 DE DI | ivan cabello llega a llenar de risas el bar con una nueva funcion llena de risas en el corazon 
+inferred  risas                  «CONSUMO PROBLEMATICO» IVAN CABELLO 4 DE DIC | ivan cabello llega a llenar de risas el bar con una nueva funcion llena de risas en el corazon 
+inferred  risas                  «CONSUMO PROBLEMATICO» IVAN CABELLO 5 DICIEM | ivan cabello llega a llenar de risas el bar con una nueva funcion en el corazon de coronel 🎫🎫
+inferred  comedy                 «HOY ES HOY, ESPECIAL FIN DE AÑO» 30 DICIEMB | ultima presentacion, pamela diaz y chiqui aguayo vuelven al comedy! esta vez con un especial de
+inferred  comedy                 «HOY ES HOY, ESPECIAL FIN DE AÑO» 30 DICIEMB | exito de su ultima presentacion en vivo, la dupla vuelve al comedy para despedir el 2026, repas
+inferred  risas                  «PONTE TÚ» PALOMA ELGUETA 22 DE DICIEMBRE 20 | 🎤paloma elgueta , llega al con «ponte tu», una jornada de risas imperdible en el corazon de la
+inferred  risas                  «SE ME CHISPOTEÓ» RICARDO EL MEXICANO 22 DE  | una jornada de risas imperdible en gales 6030 junto a ricardo el mexicano ¡no te
+inferred  humor                  ALEX ORTIZ 12 DICIEMBRE 22:30 HRS. COMEDY RE | oda su energia para hacerte disfrutar de una noche llena de humor y risas. 🎤 🎫🎫 .30 hrs. 📍 
+inferred  humor                  ALEX ORTIZ 26 DICIEMBRE 22:30 HRS. COMEDY RE | oda su energia para hacerte disfrutar de una noche llena de humor y risas. 🎤 🎫🎫 .30 hrs. 📍 
+confirmed comedia                ALEX Y COTO «SECRETO EN EL SUR» 4 DICIEMBRE  | lex y coto, en una de esas clasicas jornadas imperdibles de comedia🎤😂 🎫🎫 .📍 en casa birra 
+confirmed comedia                ALEX Y COTO «SECRETO EN EL SUR» 5 DICIEMBRE  | lex y coto, en una de esas clasicas jornadas imperdibles de comedia🎤😂 🎫🎫 .📍 en la bota cer
+inferred  comedy                 ALISON MANDEL 10 DICIEMBRE 19:30 HRS. COMEDY | alison mandel en una jornada de risas inigualable en el comedy ¡asegura tus entradas que se ago
+inferred  humor                  ALTOYOYO 12 DICIEMBRE 20:00 HRS. COMEDY REST | yoyo, llega al con todo preparado para una noche cargada de humor y muchas risas. 🎫🎫 . 📍 en 
+inferred  chistes                BEBESAURIAS 17 DICIEMBRE 20:30 HRS. BAR LOS  | e el podcast y programa de youtube mas excentrico, absurdo, chistoso y lleno de datos duros inv
+inferred  chistes                BEBESAURIAS 18 DICIEMBRE 20:00 HRS. CASA BIR | ! el podcast y programa de youtube mas excentrico, absurdo, chistoso y lleno de datos duros inv
+inferred  chistes                BEBESAURIAS 19 DICIEMBRE 21:00 HRS. LA BOTA  | e el podcast y programa de youtube mas excentrico, absurdo, chistoso y lleno de datos duros inv
+inferred  comedy                 BEBESAURIAS 23 DICIEMBRE 20:00 HRS. BARBONES | bebesaurias 23 diciembre 20:00 hrs. barbones comedy
+confirmed stand-up               BENO ESPINOSA 17 DE DICIEMBRE 22:00 HRS. COM | nuevo mundo es el nuevo show de stand-up de beno espinosa. un espectaculo de material completam
+confirmed stand-up               CHIQUI AGUAYO 11 DE DICIEMBRE 19:30 HRS. COM | chiqui aguayo llega al comedy con un show de stand up comedy sin filtro, cargado de anecdotas, 
+confirmed stand-up               CHIQUI AGUAYO 11 DE DICIEMBRE 22:00 HRS. COM | chiqui aguayo llega al comedy con un show de stand up comedy sin filtro, cargado de anecdotas, 
+confirmed comedia                CHIQUI AGUAYO 17 DE DICIEMBRE 19:30 HRS. PAL | ven a disfrutar de una divertida jornada de comedia junto a la gran chiqui aguayo en palermo 😄
+confirmed stand-up               CHIQUI AGUAYO 4 DE DICIEMBRE 19:30 HRS. COME | chiqui aguayo llega al comedy con un show de stand up comedy sin filtro, cargado de anecdotas, 
+confirmed stand-up               CHIQUI AGUAYO 4 DE DICIEMBRE 22:00 HRS. COME | chiqui aguayo llega al comedy con un show de stand up comedy sin filtro, cargado de anecdotas, 
+confirmed stand-up               CHISTES DEL PI… STAND UP PARA PAREJAS MR FER | chistes del pi… stand up para parejas mr feromonas 15 de enero 22:00 hrs. club de sa
+confirmed stand-up               CHISTES DEL PI… STAND UP PARA PAREJAS MR FER | chistes del pi… stand up para parejas mr feromonas 19 de diciembre 21:00 hrs. la bar
+unknown   -                      CLAUDIO MICHAUX 16 DICIEMBRE 19:30 HRS. COME | Otro show imperdible del gran Claudio Michaux en Comedy Restobar ¡No te lo pierdas! 😄🎤 🎫🎫 C
+inferred  risas                  CORONEL VALVERDE 15 DE DICIEMBRE 20:00 HRS.  | una jornada de risas imperdible en gales 6030 junto al gran coronel valverde ¡no
+inferred  risas                  CYNTHIA GALLARDO «TODO BIEN» 18 DICIEMBRE 20 | on su show «todo bien» no te pierdas de esta noche llena de risas, ¡te esperamos! 😄 🎫🎫 . 📍 
+confirmed comedia                DALIA GUTMANN «NO ME CALMO NADA» 30 ENERO 20 | w unipersonal que convierte la vida cotidiana en un show de comedia. fiel a su estilo verborrag
+confirmed stand-up               DAVID PEREZ 3 DE DICIEMBRE 21:00 HRS. TERRAZ | primera vez, david perez llega a valparaiso con un show de stand up donde las experiencias pers
+confirmed stand-up               DAVID PEREZ 5 DICIEMBRE 20:30 HRS. GAMBERETT | por primera vez, david perez llega a chillan con un show de stand up cargado de historias, expe
+inferred  comedy                 DEBUT SOÑAO 5 DE DICIEMBRE 18:00 HRS. COMEDY | reparate para vivir una nueva jornada de debut sonao! en el comedy! ¡ven a reir con los nuevos 
+inferred  comedy                 DON CARTER 22 DE DICIEMBRE 22:00 HRS. COMEDY | de los chistes sin censura, un vez mas llenando de risas el comedy 🎫🎫 . 📍 en el ubicado en s
+confirmed comedia                EXAGERALDO «CELEBRANDO 10 AÑOS DE COMEDIA» 1 | exageraldo «celebrando 10 anos de comedia» 15 de enero 20:00 hrs. club de san miguel
+inferred  humor                  GOTH INTIMO «15 AÑOS» 12 DICIEMBRE 18:00 HRS | cenario en su formato mas cercano y sin filtros. un show de humor donde las historias, anecdota
+inferred  comedy                 IGNACIO SOCIAS 1 DICIEMBRE 19:30 HRS. COMEDY | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+inferred  comedy                 IGNACIO SOCIAS 1 DICIEMBRE 22:00 HRS. COMEDY | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+inferred  comedy                 IGNACIO SOCIAS 15 DICIEMBRE 19:30 HRS. COMED | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+inferred  comedy                 IGNACIO SOCIAS 22 DICIEMBRE 19:30 HRS. COMED | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+confirmed stand-up               ODIOSO!!! QUE VUELVAN LOS 90» MR FEROMONAS 1 | e olmue 🌻, te espera para una divertida noche de comedia y stand up 😂🙌. 🎟️ descarga ya tus 
+inferred  comedy                 PALOMA ELGUETA 18 DE DICIEMBRE 22:00 HRS. CO | la cartelera nacional tiene una funcion muy especial en el comedy ¡no te quedes sin tu entrada!
+inferred  comedy                 PALOMA SALAS 14 DE DICIEMBRE 21:30 HRS. COME | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 21 DE DICIEMBRE 21:30 HRS. COME | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 21 DICIEMBRE 19:30 HRS. COMEDY  | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 30 DE NOVIEMBRE 19:30 HRS. COME | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 30 DE NOVIEMBRE 21:30 HRS. COME | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 7 DE DICIEMBRE 21:30 HRS. COMED | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  comedy                 PALOMA SALAS 7 DICIEMBRE 19:30 HRS. COMEDY R | encias y situaciones inesperadas junto a paloma salas en el comedy. si quieres comenzar la sema
+inferred  risas                  PASTOR ROCHA 2 DICIEMBRE 19:30 HRS. COMEDY R | no te pierdas esta jornada llena de risas junto al pastor rocha y su show «rocha school» ¡te es
+confirmed comedia                PEDRO RUMINOT 10 DICIEMBRE 22:30 HRS. COMEDY | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 . 📍 en el ubicado en
+confirmed comedia                PEDRO RUMINOT 16 ENERO 18:00 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 16 ENERO 20:00 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 16 ENERO 22:30 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 21 ENERO 19:30 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 21 ENERO 22:30 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 28 ENERO 19:30 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 28 ENERO 22:30 HRS. COMEDY RES | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 .📍 en el ubicado en 
+confirmed comedia                PEDRO RUMINOT 3 DICIEMBRE 19:30 HRS. COMEDY  | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 . 📍 en el ubicado en
+confirmed comedia                PEDRO RUMINOT 3 DICIEMBRE 22:30 HRS. COMEDY  | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 . 📍 en el ubicado en
+confirmed comedia                PEDRO RUMINOT 7 ENERO 22:30 HRS. COMEDY REST | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 . segunda funcion 📍 
+confirmed comedia                PEDRO RUMINOT PEDRO RUMINOT 7 ENERO 19:30 HR | as en el comedy ¡no te quedes fuera de esta gran jornada de comedia! 🎫🎫 . 📍 en el ubicado en
+confirmed comedia                PELAO RODRIGO 14 DE ENERO 21:00 HRS. PATIO 7 | con toda su experiencia de humor 🎤😂. una nueva jornada de comedia te espera en la ligua. ¡no 
+inferred  comedy                 PIARE CON PE 29 DE DICIEMBRE 22:00 HRS. COME | ano con las mejores risas! vive la previa de fin de ano en comedy junto a piare con pe, en una 
+inferred  comedy                 RODRIGO VILLEGAS 18 DE DICIEMBRE 19:30 COMED | rodrigo villegas vuelve al comedy con una nueva funcion cargada de risas ¡no te quedes fuera!
+inferred  risas                  STEFAN KRAMER 27 DE ENERO 21:00 HRS. DISTRIT | omentarios a ese amigo que no se puede perder esta noche de risas garantizadas. ¡nos vemos alla
+confirmed comedia                TIROTALLAS 16 DICIEMBRE 20:00 HRS. CHEDDARS  | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+confirmed comedia                TIROTALLAS 18 DICIEMBRE 20:00 HRS. HAPPY PEO | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+confirmed comedia                TIROTALLAS 19 DICIEMBRE 20:00 HRS. BARBONES  | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+confirmed comedia                TIROTALLAS 3 DICIEMBRE 20:00 HRS. MATUREO BA | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+confirmed comedia                TIROTALLAS 4 DICIEMBRE 20:00 HRS. LOS 3 PLAT | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+confirmed comedia                TIROTALLAS 5 DE DICIEMBRE 20:00 HRS. LA BOTA | el tirotallas llega con lo mejor de la comedia al after office que estabas esperando. 🎫🎫 . 📍
+inferred  risas                  VICHO VICIANI 10 DE DICIEMBRE 21:00 HRS. GAM | eir junto al gran vicho viciani en una noche inolvidable de risas en el gamberetto de chillan. 
+inferred  reir                   IGNACIO SOCIAS 25 FEBRERO 20:00 HRS. BAR REP | ignacio socias tiene nuevos chistecitos que puedes ver, reir y disfrutar en bar republicano😄🎤
+inferred  reir                   IGNACIO SOCIAS 27 FEBRERO 20:00 HRS. ARAUKAS | ignacio socias tiene nuevos chistecitos que puedes ver, reir y disfrutar en araukasa😄🎤 ¡ ! 🎫
+inferred  comedy                 IGNACIO SOCIAS 29 DICIEMBRE 19:30 HRS. COMED | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+inferred  reir                   IGNACIO SOCIAS 4 DICIEMBRE 20:00 HRS. LA BOT | ignacio socias tiene nuevos chistecitos que puedes ver, reir y disfrutar en bota cervecera😄🎤 
+inferred  comedy                 IGNACIO SOCIAS 8 DICIEMBRE 19:30 HRS. COMEDY | nueva jornada de risas junto a ignacio socias que llega al comedy con su nuevo show🎤😂 ¡ ! 🎫�
+inferred  comedy                 IVAN ARENAS 26 DE DICIEMBRE 20:00 HRS. COMED | con el humor sin censura del profe rosa, ivan arenas, en el comedy ¡asegura tus entradas! 🎫🎫 
+inferred  chistes                LA WILO 11 DICIEMBRE 22:00 HRS. BAR PLAZA –  | ovimiento: un espacio para probar nuevas historias, ideas y chistes mientras va tomando forma e
+inferred  chistes                LA WILO 12 DICIEMBRE 20:30 HRS. BAR GATOLOCO | ovimiento: un espacio para probar nuevas historias, ideas y chistes mientras va tomando forma e
+inferred  chistes                LA WILO 18 DICIEMBRE 21:00 HRS. GUSTO RESTOB | ovimiento: un espacio para probar nuevas historias, ideas y chistes mientras va tomando forma e
+inferred  chistes                LA WILO 4 DICIEMBRE 20:00 HRS. BAR REPUBLICA | ovimiento: un espacio para probar nuevas historias, ideas y chistes mientras va tomando forma e
+inferred  reir                   LA WILO 9 DICIEMBRE 22:00 HRS. COMEDY RESTOB | ven a reir en una jornada unica con la wilo 😄¡no te quedes sin tus en
+confirmed comedia                LEON MURILLO 19 DICIEMBRE 20:00 HRS. COMEDY  | leon murillo es un maestro de la comedia, y llega al comedy con uno de los shows imperdibles de
+confirmed comedia                LUCAS ESPINOZA 16 DICIEMBRE 22:00 HRS. COMED | lucas sabe de risas y buena comedia ¡no te quedes fuera de esta nueva funcion en el comedy! 😄�
+inferred  comedy                 LUCHO MIRANDA 9 DE DICIEMBRE 19:30 HRS. COME | 😂 lucho miranda, , vuelve al comedy con una nueva sesion imperdible de risas y mucho humor. 🎫
+inferred  comedy                 LUIS SLIMMING 15 DE DICIEMBRE 22:00 HRS. COM | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 LUIS SLIMMING 23 DE DICIEMBRE 19:30 HRS. COM | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 LUIS SLIMMING 23 DE DICIEMBRE 22:00 HRS. COM | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 LUIS SLIMMING 28 DE DICIEMBRE 19:30 HRS. COM | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 LUIS SLIMMING 28 DE DICIEMBRE 22:00 HRS. COM | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 LUIS SLIMMING 8 DE DICIEMBRE 22:00 HRS. COME | luis slimming en una nueva jornada de armando chistes en el comedy ¡no te lo puedes perder! 🎫�
+inferred  comedy                 MALY JORQUIERA 17 DE DICIEMBRE 19:30 HRS. CO | maly vuelve al comedy con una funcion cargada de risas que no te puedes perder ¡n
+confirmed comedia                MAURICIO PALMA 17 DE DICIEMBRE 21:00 BAR LIL | y muchas risas. una jornada imperdible para disfrutar de la comedia en un ambiente unico. ¡no t
+unknown   -                      MAURICIO PALMA 19 DICIEMBRE 22:30 HRS. COMED | Mauricio Palma @mauriciopalmahuntt es uno de los imperdibles de la cartelera nacional, y que me
+confirmed comedia                MIKE CHOUHY 8 MAYO 20:00 HRS. COMEDY RESTOBA | todo mal. una hora donde el caos cotidiano se convierte en comedia, sin moralejas, sin mensajes
+confirmed comedia                NATALIA VALDEBENITO 12 DICIEMBRE 21:00 HRS.  | e la ha convertido en una de las voces mas destacadas de la comedia chilena. 😎🔥 🎫🎫 . 📍 pat
+confirmed comedia                NATALIA VALDEBENITO 17 DICIEMBRE 19:30 HRS.  | e la ha convertido en una de las voces mas destacadas de la comedia chilena. 😎🔥 🎫🎫 . 📍 bar
+confirmed comedia                NATALIA VALDEBENITO 17 DICIEMBRE 22:00 HRS.  | e la ha convertido en una de las voces mas destacadas de la comedia chilena. 😎🔥 🎫🎫 . segund
+confirmed comedia                NATALIA VALDEBENITO 5 DICIEMBRE 20:00 HRS. C | e la ha convertido en una de las voces mas destacadas de la comedia chilena. 😎🔥 🎫🎫 . 📍 ubi
+confirmed comedia                NATALIA VALDEBENITO 5 DICIEMBRE 22:30 HRS. C | e la ha convertido en una de las voces mas destacadas de la comedia chilena. 😎🔥 🎫🎫 . segund
+inferred  risas                  NICO PONTIGO Y ROBERTO DELGADO 11 DICIEMBRE  | no te pierdas esta tarde llena de risas junto a y ¡te esperamos!😄 🎫🎫 . 📍 en inkubiertos res
+inferred  comedy                 NICO PONTIGO Y ROBERTO DELGADO 19 DE DICIEMB | el show de nico pontigo y roberto delgado llega al comedy en una de esas jornadas imperdibles d

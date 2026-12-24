@@ -1,0 +1,263 @@
+{
+  "generatedAt": "2026-12-06T20:14:22.039Z",
+  "source": "Atrápalo",
+  "url": "https://www.atrapalo.cl/entradas/",
+  "status": "ok",
+  "mode": "offline",
+  "leads": 28,
+  "comedyLeads": 8,
+  "events": [
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957477",
+      "url": "https://www.atrapalo.cl/entradas/los-duendes-y-un-regalo-para-santa_e4957477/",
+      "linkText": "Los duendes y un regalo para santa Metropolitana de Santiago � Teatro Familiar/Infantil desde $ 8.000 $ 6.850 Descuento -14%",
+      "slug": "los-duendes-y-un-regalo-para-santa",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4955331",
+      "url": "https://www.atrapalo.cl/entradas/parque-safari-rancagua_e4955331/",
+      "linkText": "Parque Safari Rancagua O Higgins � Zool�gicos desde $ 95.000 $ 65.000 Descuento -32%",
+      "slug": "parque-safari-rancagua",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957211",
+      "url": "https://www.atrapalo.cl/entradas/stalkear-es-sapear_e4957211/",
+      "linkText": "�Stalkear es Sapear! Metropolitana de Santiago � Stand Up Comedy desde $ 10.000 $ 8.000 Descuento -20%",
+      "slug": "stalkear-es-sapear",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4945197",
+      "url": "https://www.atrapalo.cl/entradas/sergio-freire-en-vivo-stand-up-comedy-en-santiago_e4945197/",
+      "linkText": "Sergio Freire en Vivo Stand Up Comedy en Santiago Metropolitana de Santiago � Stand Up Comedy 10 Extraordinario desde $ 15.000 $ 10.000 Descuento -33%",
+      "slug": "sergio-freire-en-vivo-stand-up-comedy-en-santiago",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4912443",
+      "url": "https://www.atrapalo.cl/entradas/la-magia-de-la-imaginacion_e4912443/",
+      "linkText": "La Magia de la Imaginaci�n Metropolitana de Santiago � Conferencias 9.3 Extraordinario desde $ 25.000 $ 20.000 Descuento -20%",
+      "slug": "la-magia-de-la-imaginacion",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957605",
+      "url": "https://www.atrapalo.cl/entradas/cerati-xperience-bocanada-tour_e4957605/",
+      "linkText": "Cerati Xperience- Bocanada Tour Metropolitana de Santiago � Comedia desde $ 15.120 $ 11.340 Descuento -25%",
+      "slug": "cerati-xperience-bocanada-tour",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957165",
+      "url": "https://www.atrapalo.cl/entradas/la-fantastica-vida-de-los-martinolio_e4957165/",
+      "linkText": "La Fant�stica Vida de Los Martinolio Metropolitana de Santiago � Comedia desde $ 10.000 $ 6.000 Descuento -40%",
+      "slug": "la-fantastica-vida-de-los-martinolio",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957212",
+      "url": "https://www.atrapalo.cl/entradas/malon-diciembre_e4957212/",
+      "linkText": "MALON-Diciembre Metropolitana de Santiago � Comedia desde $ 22.000 $ 14.990 Descuento -32%",
+      "slug": "malon-diciembre",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4956500",
+      "url": "https://www.atrapalo.cl/entradas/mejor-no-decirlo-en-mori-vitacura_e4956500/",
+      "linkText": "Mejor no decirlo en Mori Vitacura Metropolitana de Santiago � Comedia desde $ 25.520 $ 17.050 Descuento -33%",
+      "slug": "mejor-no-decirlo-en-mori-vitacura",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4917996",
+      "url": "https://www.atrapalo.cl/entradas/malas-madres-en-mori-parque-arauco_e4917996/",
+      "linkText": "Malas Madres en Mori Parque Arauco Metropolitana de Santiago � Comedia desde $ 25.520 $ 17.050 Descuento -33%",
+      "slug": "malas-madres-en-mori-parque-arauco",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4943601",
+      "url": "https://www.atrapalo.cl/entradas/odioso-que-vuelvan-los-90s-mrferomonas-zermatt-restaurant_e4943601/",
+      "linkText": "Odioso que vuelvan los 90s - MrFeromonas - Zermatt Restaurant Metropolitana de Santiago � Stand Up Comedy 9.4 Extraordinario desde $ 17.000 $ 8.000 Descuento -53%",
+      "slug": "odioso-que-vuelvan-los-90s-mrferomonas-zermatt-restaurant",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4876488",
+      "url": "https://www.atrapalo.cl/entradas/felipe-izquierdo-stand-up-comedy-soy-el-unico-que-no-me-conozco_e4876488/",
+      "linkText": "Felipe Izquierdo stand up comedy: Soy el �nico que no me conozco Metropolitana de Santiago � Stand Up Comedy 9.2 Extraordinario desde $ 20.880 $ 15.900 Descuento -24%",
+      "slug": "felipe-izquierdo-stand-up-comedy-soy-el-unico-que-no-me-conozco",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957606",
+      "url": "https://www.atrapalo.cl/entradas/buena-vista-social-club_e4957606/",
+      "linkText": "BUENA VISTA SOCIAL CLUB Metropolitana de Santiago � Conciertos desde $ 20.160 $ 15.160 Descuento -25%",
+      "slug": "buena-vista-social-club",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4948803",
+      "url": "https://www.atrapalo.cl/entradas/guaton-salinas-en-happy-people-todos-los-jueves-a-las-22-hrs_e4948803/",
+      "linkText": "Guat�n Salinas en Happy People todos los jueves a las 22 hrs Metropolitana de Santiago � Stand Up Comedy 7.2 Bueno desde $ 10.000 $ 7.000 Descuento -30%",
+      "slug": "guaton-salinas-en-happy-people-todos-los-jueves-a-las-22-hrs",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4896888",
+      "url": "https://www.atrapalo.cl/entradas/gaby-del-rio-en-espacio-palermo_e4896888/",
+      "linkText": "Gaby del Rio en Espacio Palermo Metropolitana de Santiago � Stand Up Comedy 9.5 Extraordinario desde $ 10.000 $ 8.000 Descuento -20%",
+      "slug": "gaby-del-rio-en-espacio-palermo",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4807258",
+      "url": "https://www.atrapalo.cl/entradas/roberto-nicolini-en-jodida-pero-soy-tu-madre_e4807258/",
+      "linkText": "#2 Roberto Nicolini en: Jodida pero soy tu madre Santiago � Comedia 9.8 Extraordinario desde $ 20.000 $ 15.000 Descuento -25%",
+      "slug": "roberto-nicolini-en-jodida-pero-soy-tu-madre",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4956358",
+      "url": "https://www.atrapalo.cl/entradas/fiebre-de-impro-ii-noviembre_e4956358/",
+      "linkText": "#5 Fiebre de Impro II Noviembre Santiago � Comedia desde $ 11.000 $ 5.980 Descuento -46%",
+      "slug": "fiebre-de-impro-ii-noviembre",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957599",
+      "url": "https://www.atrapalo.cl/entradas/bombo-fica-40-anos-de-historia-y-no-me-di-cuenta_e4957599/",
+      "linkText": "#9 BOMBO FICA, 40 a�os de historia y no me di cuenta Santiago � Comedia desde $ 22.400 $ 15.000 Descuento -33%",
+      "slug": "bombo-fica-40-anos-de-historia-y-no-me-di-cuenta",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4943915",
+      "url": "https://www.atrapalo.cl/entradas/pank-stand-up-comedy_e4943915/",
+      "linkText": "#10 Pank - Stand Up Comedy Santiago � Stand Up Comedy 10 Extraordinario desde $ 12.000 $ 8.000 Descuento -33%",
+      "slug": "pank-stand-up-comedy",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4921886",
+      "url": "https://www.atrapalo.cl/entradas/roberto-nicolini-en-toc-toc_e4921886/",
+      "linkText": "#1 Roberto Nicolini en TOC TOC Santiago � Comedia 9.9 Extraordinario desde $ 16.000 $ 12.000 Descuento -25%",
+      "slug": "roberto-nicolini-en-toc-toc",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4930538",
+      "url": "https://www.atrapalo.cl/entradas/la-sociedad-de-los-poetas-muertos_e4930538/",
+      "linkText": "#3 La Sociedad De Los Poetas Muertos Santiago � Drama 9.8 Extraordinario desde $ 26.800 $ 16.000 Descuento -40%",
+      "slug": "la-sociedad-de-los-poetas-muertos",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4949564",
+      "url": "https://www.atrapalo.cl/entradas/odioso-que-vuelvan-los-90s-mrferomonas-en-quilicura_e4949564/",
+      "linkText": "#5 Odioso que vuelvan los 90s - MrFeromonas en Quilicura Santiago � Stand Up Comedy 9.4 Extraordinario desde $ 30.000 $ 15.000 Descuento -50%",
+      "slug": "odioso-que-vuelvan-los-90s-mrferomonas-en-quilicura",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4955029",
+      "url": "https://www.atrapalo.cl/entradas/chistes-del-pi-stand-up-comedy-parejas-con-mrferomonas-providencia_e4955029/",
+      "linkText": "#2 Chistes del Pi Stand Up Comedy Parejas con MrFeromonas Providencia Santiago � Stand Up Comedy 9.4 Extraordinario desde $ 30.000 $ 15.000 Descuento -50%",
+      "slug": "chistes-del-pi-stand-up-comedy-parejas-con-mrferomonas-providencia",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957214",
+      "url": "https://www.atrapalo.cl/entradas/ciclo-de-teatro-dracula_e4957214/",
+      "linkText": "#4 Ciclo de Teatro-Dr�cula Santiago � Teatro Familiar/Infantil desde $ 11.000 $ 5.980 Descuento -46%",
+      "slug": "ciclo-de-teatro-dracula",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4948867",
+      "url": "https://www.atrapalo.cl/entradas/miguel-sandoval-en-happy-people_e4948867/",
+      "linkText": "#8 Miguel Sandoval en Happy People Santiago � Stand Up Comedy 8.9 Excelente desde $ 8.000 $ 5.000 Descuento -38%",
+      "slug": "miguel-sandoval-en-happy-people",
+      "comedyHint": true,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "4957497",
+      "url": "https://www.atrapalo.cl/entradas/elfas-de-navidad-y-la-estrella-de-los-deseos_e4957497/",
+      "linkText": "#9 Elfas de navidad y la estrella de los deseos Santiago � Teatro Familiar/Infantil desde $ 12.000 $ 7.950 Descuento -34%",
+      "slug": "elfas-de-navidad-y-la-estrella-de-los-deseos",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "287048",
+      "url": "https://www.atrapalo.cl/entradas/cine-hoyts-para-todos_e287048/",
+      "linkText": "Cine Hoyts",
+      "slug": "cine-hoyts-para-todos",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    },
+    {
+      "source": "Atrápalo",
+      "sourceEventId": "71791",
+      "url": "https://www.atrapalo.cl/entradas/cineplanet-los-mejores-estrenos-cada-semana_e71791/",
+      "linkText": "Cineplanet",
+      "slug": "cineplanet-los-mejores-estrenos-cada-semana",
+      "comedyHint": false,
+      "kind": "coverage_lead"
+    }
+  ]
+}

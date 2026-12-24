@@ -1,0 +1,49 @@
+-- R4 / controles de SOLO LECTURA sobre staging (stckxqupsgcaifpwpshv). Salida: una fila «clave|valor» por métrica.
+-- Se ejecuta ANTES (línea base) y DESPUÉS de R4 con el mismo texto. Parámetro: T0 = instante previo al despacho (UTC).
+-- Uso por el Supabase MCP (execute_sql) o con psql -qAt dentro de `begin read only`. No escribe ni persiste nada.
+with p as (select timestamptz '2026-12-17 00:00:00+00' t0),
+lastrun as (select run_id from public.event_evidence_observations order by observed_at desc limit 1),
+ctx as (select c.id, c.event_date, c.review_status, private.radarrisas_evaluation_context_v1(c.id, now()) x from public.event_candidates c where c.review_status='pending'),
+inf as (select id, event_date, x->>'identity' ident, private.radarrisas_informational_v1(x,'HYBRID',now())->>'classification' h, private.radarrisas_informational_v1(x,'EXTENDED',now())->>'classification' e from ctx)
+select k||'|'||v from (
+select 'a_engine' k, (select mode||'|'||enabled||'|'||authorized_sources::text||'|rev'||revision from public.automatic_publishing_config) v
+union all select 'a_decisions', (select count(*)||'|published:'||count(*) filter (where result='published') from public.automatic_publishing_decisions)
+union all select 'a_events', (select count(*)::text from public.events)
+union all select 'a_status', (select string_agg(review_status||'='||n, ',' order by review_status) from (select review_status, count(*) n from public.event_candidates group by 1) q)
+union all select 'b_candidates_new_since_t0', (select count(*)::text from public.event_candidates, p where created_at >= p.t0)
+union all select 'b_candidates_with_identity', (select count(*)::text from public.event_candidates where source_record_id is not null)
+union all select 'b_links_total_active_revoked', (select count(*)||'|'||count(*) filter (where revoked_at is null)||'|'||count(*) filter (where revoked_at is not null) from public.event_candidate_identity_links)
+union all select 'b_links_new_since_t0', (select count(*)::text from public.event_candidate_identity_links, p where created_at >= p.t0)
+union all select 'b_syncs_total_active_by_origin', (select coalesce(string_agg(origin||':'||tot||'/'||act, ','),'-') from (select origin, count(*) tot, count(*) filter (where rolled_back_at is null) act from public.event_candidate_identity_syncs group by 1) q)
+union all select 'b_syncs_new_since_t0_trigger', (select count(*)::text from public.event_candidate_identity_syncs s, p where s.applied_at >= p.t0 and s.origin='trigger')
+union all select 'b_active_links_pending_unsynced', (select count(*)::text from public.event_candidate_identity_links l join public.event_candidates c on c.id=l.candidate_id where l.revoked_at is null and c.review_status='pending' and c.published_event_id is null and (c.source_namespace, c.source_record_id, c.source_event_date, c.source_event_time) is distinct from (l.source_namespace, l.source_record_id, l.source_event_date, l.source_event_time))
+union all select 'c_observations_total', (select count(*)::text from public.event_evidence_observations)
+union all select 'c_observations_new_since_t0', (select count(*)::text from public.event_evidence_observations, p where observed_at >= p.t0)
+union all select 'c_last_run_observations_linked_unlinked', (select count(*)||'|linked:'||count(*) filter (where exists (select 1 from public.event_evidence_links l where l.observation_id=o.id))||'|unlinked:'||count(*) filter (where not exists (select 1 from public.event_evidence_links l where l.observation_id=o.id)) from public.event_evidence_observations o where o.run_id=(select run_id from lastrun))
+union all select 'c_evidence_links_by_relation', (select coalesce(string_agg(relation||'='||n, ',' order by relation),'-') from (select relation, count(*) n from public.event_evidence_links group by 1) q)
+union all select 'c_evidence_links_new_since_t0', (select count(*)::text from public.event_evidence_links, p where created_at >= p.t0)
+union all select 'c_cross_function_links', (select count(*)::text from public.event_evidence_links l join public.event_evidence_observations o on o.id=l.observation_id join public.event_candidates c on c.id=l.candidate_id where l.relation='same_source_record' and (o.source is distinct from c.ticket_provider or o.source_record_id is distinct from c.source_record_id or o.normalized_date is distinct from c.source_event_date or o.normalized_time is distinct from c.source_event_time))
+union all select 'c_orphan_evidence_links', (select count(*)::text from public.event_evidence_links l join public.event_candidates c on c.id=l.candidate_id where l.relation='same_source_record' and c.source_record_id is null)
+union all select 'c_revoked_identity_accepted', (select count(*)::text from public.event_candidate_identity_syncs where link_revoked_at is not null and rolled_back_at is null)
+union all select 'c_revoked_links_with_active_sync', (select count(*)::text from public.event_candidate_identity_links l join public.event_candidate_identity_syncs s on s.link_id=l.id and s.rolled_back_at is null where l.revoked_at is not null)
+union all select 'd_identity_class_pending_all', (select string_agg(ident||'='||n, ',' order by ident) from (select ident, count(*) n from inf group by 1) q)
+union all select 'd_identity_class_pending_future', (select string_agg(ident||'='||n, ',' order by ident) from (select ident, count(*) n from inf where event_date>=current_date group by 1) q)
+union all select 'e_verifications_total_verified_valid', (select count(*)||'|verified:'||count(*) filter (where result='verified')||'|valid_now:'||count(*) filter (where result='verified' and expires_at>now()) from public.event_source_verifications)
+union all select 'e_verifications_new_since_t0', (select count(*)::text from public.event_source_verifications, p where created_at >= p.t0)
+union all select 'e_pending_with_evidence_and_valid_verification', (select count(distinct l.candidate_id)::text from public.event_evidence_links l join public.event_source_verifications v on v.observation_id=l.observation_id and v.result='verified' and v.expires_at>now() join public.event_candidates c on c.id=l.candidate_id where c.review_status='pending')
+union all select 'f_elig_all_hybrid', (select string_agg(h||'='||n, ',' order by h) from (select h, count(*) n from inf group by 1) q)
+union all select 'f_elig_all_extended', (select string_agg(e||'='||n, ',' order by e) from (select e, count(*) n from inf group by 1) q)
+union all select 'f_elig_future_hybrid', (select string_agg(h||'='||n, ',' order by h) from (select h, count(*) n from inf where event_date>=current_date group by 1) q)
+union all select 'f_elig_future_extended', (select string_agg(e||'='||n, ',' order by e) from (select e, count(*) n from inf where event_date>=current_date group by 1) q)
+union all select 'g_last_run_date_status', (select coalesce(string_agg(coalesce(date_status,'unknown')||'='||n, ',' order by 1),'-') from (select date_status, count(*) n from public.event_evidence_observations where run_id=(select run_id from lastrun) group by 1) q)
+union all select 'h_dup_pending_performance', (select count(*)::text from (select 1 from public.event_candidates where review_status='pending' and event_date is not null group by lower(btrim(coalesce(comedian,''))), event_date, event_time, lower(btrim(coalesce(venue,''))) having count(*)>1) d)
+union all select 'h_duplicate_identities', (select count(*)::text from (select 1 from public.event_candidates where source_record_id is not null and review_status='pending' group by source_namespace, source_record_id, source_event_date, source_event_time having count(*)>1) d)
+union all select 'h_dup_source_id_active_links', (select count(*)::text from (select 1 from public.event_candidate_identity_links where revoked_at is null group by source_namespace, source_record_id having count(distinct candidate_id)>1) d)
+union all select 'i_fp_events', (select count(*)||'|'||md5(coalesce(string_agg(concat_ws('|',id,comedian,show,event_date,event_time,venue,venue_address,comuna,ticket_provider,ticket_url,source_url,slug,image_url,featured,verified,archived_at,organizer),chr(10) order by id),'')) from public.events)
+union all select 'i_fp_decided_candidates', (select count(*)||'|'||md5(coalesce(string_agg(concat_ws('|',id,review_status,comedian,show,event_date,event_time,venue,comuna,ticket_url,source_url,editorial_notes,published_event_id,source_namespace,source_record_id,source_event_date,source_event_time),chr(10) order by id),'')) from public.event_candidates where review_status<>'pending')
+union all select 'i_fp_decided_candidates_nonidentity', (select md5(coalesce(string_agg(concat_ws('|',id,review_status,comedian,show,event_date,event_time,venue,comuna,ticket_url,source_url,editorial_notes,published_event_id),chr(10) order by id),'')) from public.event_candidates where review_status<>'pending')
+union all select 'i_fp_links_immutable_cols', (select md5(coalesce(string_agg(concat_ws('|',id,candidate_id,source_namespace,source_record_id,source_event_date,source_event_time,created_at),chr(10) order by id),'')) from public.event_candidate_identity_links)
+union all select 'i_b3_defs', (select string_agg(p.proname||':'||md5(pg_get_functiondef(p.oid)), ',' order by p.proname) from pg_proc p where p.proname in ('radarrisas_b3_guard_candidate_approval','radarrisas_b3_guard_event_insert'))
+union all select 'i_e1_guards', (select count(*)||'|'||string_agg(tgname||':'||tgenabled::text, ',' order by tgname) from pg_trigger where tgname in ('event_candidate_identity_links_sync_ins','event_candidate_identity_links_sync_rev','event_candidate_identity_syncs_immutable','event_evidence_links_identity_guard') and not tgisinternal)
+union all select 'i_allowlist', (select count(*)::text from private.radarrisas_b3_synthetic_allowlist)
+) z order by 1;

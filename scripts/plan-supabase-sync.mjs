@@ -1,6 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { sourceRecordIdentity } from "./lib/source-record-identity.mjs";
+import { transitionAction } from "./lib/source-identity-transition.mjs";
 import {
   eventIdentity,
   normalizePrice,
@@ -35,6 +37,7 @@ for (let from = 0; ; from += pageSize) {
       "id,event_date,event_time,ticket_url,price_from,sold_out,source_checked_at"
     )
     .eq("verified", true)
+    .is("archived_at", null)
     .order("id")
     .range(from, from + pageSize - 1);
 
@@ -51,7 +54,29 @@ const publishedByIdentity = new Map(
 
 const candidateActions = [];
 
+for (const candidate of normalized.needsVerification ?? []) {
+  if (candidate.region_status !== "rm" || !candidate.source_url || !candidate.original_title) continue;
+  const transitioned = transitionAction(candidate, { incomplete: true });
+  if (transitioned) { candidateActions.push(transitioned); continue; }
+  if (candidate.source_id_verified) {
+    const source = sourceRecordIdentity(candidate);
+    if (!source) throw new Error('Identidad de origen verificada inválida');
+    candidateActions.push({ action: 'source_incomplete_history_check_required', idempotencyKey: `${source.originKey}|${source.performanceKey ?? 'incomplete'}`, candidate });
+    continue;
+  }
+  const identity = eventIdentity(candidate) ?? `incomplete|${createHash("sha256").update([candidate.source_url, candidate.event_date ?? "", candidate.event_time ?? ""].join("|")).digest("hex")}`;
+  candidateActions.push({ action: "incomplete_history_check_required", idempotencyKey: identity, candidate });
+}
+
 for (const candidate of normalized.candidates ?? []) {
+  const transitioned = transitionAction(candidate);
+  if (transitioned) { candidateActions.push(transitioned); continue; }
+  if (candidate.source_id_verified) {
+    const source = sourceRecordIdentity(candidate);
+    if (!source) throw new Error('Identidad de origen verificada inválida');
+    candidateActions.push({ action: 'source_history_check_required', idempotencyKey: `${source.originKey}|${source.performanceKey ?? 'incomplete'}`, candidate });
+    continue;
+  }
   const identity = eventIdentity(candidate);
 
   if (!identity) {
@@ -63,20 +88,17 @@ for (const candidate of normalized.candidates ?? []) {
     continue;
   }
 
-  const existing = publishedByIdentity.get(identity);
-
-  candidateActions.push({
-    action: existing ? "skip_existing_published" : "candidate_pending",
-    idempotencyKey: identity,
-    existingEventId: existing?.id ?? null,
-    candidate,
-  });
+  // Ninguna fuente decide identidad histórica por URL pública únicamente.
+  candidateActions.push({ action: "history_check_required", idempotencyKey: identity, candidate });
 }
 
 const commercialUpdates = [];
 const historyObservations = [];
 
 for (const observation of feed.events ?? []) {
+  if (['Club San Miguel', 'Ticketealo', 'Palermo Teatro Bar'].includes(observation.source)) continue; // Verificación comercial independiente requerida.
+  // Una hipótesis de fecha no debe asociar datos comerciales a un evento publicado.
+  if (observation.dateStatus === "inferred") continue;
   const identity = eventIdentity(observation);
   const existing = identity ? publishedByIdentity.get(identity) : null;
   if (!existing) continue;
@@ -152,6 +174,9 @@ const output = {
     publishedRead: published.length,
     candidatesPending: candidateActions.filter(
       (item) => item.action === "candidate_pending"
+    ).length,
+    candidatesNeedHistory: candidateActions.filter(
+      (item) => item.action === 'history_check_required' || item.action.endsWith('_history_check_required')
     ).length,
     candidatesSkipped: candidateActions.filter(
       (item) => item.action === "skip_existing_published"

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Event } from "@/types/event";
+import { activeListingFromDate } from "@/lib/performance-schedule.mjs";
+import { loadHighlights } from "@/lib/featured-events.mjs";
 
 type SupabaseEvent = {
   id: string;
@@ -73,29 +75,32 @@ export default function FeaturedEvents() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadFeaturedEvents() {
-      const today = new Date().toLocaleDateString("en-CA", {
-        timeZone: "America/Santiago",
-      });
-
-      const { data, error } = await supabase
+    async function fetchRows(featuredOnly: boolean): Promise<Event[]> {
+      let query = supabase
         .from("events")
         .select("*")
         .eq("verified", true)
-        .eq("featured", true)
-        .gte("event_date", today)
+        .gte("event_date", activeListingFromDate());
+
+      if (featuredOnly) query = query.eq("featured", true);
+
+      const { data, error } = await query
         .order("event_date", { ascending: true })
         .order("event_time", { ascending: true })
-        .limit(2);
+        // Margen para las funciones del día anterior que ya terminaron.
+        .limit(50);
 
-      if (error) {
+      if (error) throw error;
+      return ((data ?? []) as SupabaseEvent[]).map(mapEvent);
+    }
+
+    async function loadFeaturedEvents() {
+      try {
+        setEvents(await loadHighlights(fetchRows));
+      } catch (error) {
         console.error("Error cargando destacados:", error);
         setEvents([]);
-        setLoading(false);
-        return;
       }
-
-      setEvents(((data ?? []) as SupabaseEvent[]).map(mapEvent));
       setLoading(false);
     }
 

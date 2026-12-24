@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "comentario": "Política (no evidencia) del criterio (f). Describe QUÉ se exige; la evidencia real vive en supabase/production-evidence/ y solo la crea el propietario tras ejecutar. Este archivo no declara nada como aplicado.",
+  "project": {
+    "ref": "jfvvawackvodlvhrcndl",
+    "forbiddenRefs": [
+      "stckxqupsgcaifpwpshv"
+    ]
+  },
+  "consolidation": {
+    "registryVersion": "202612080001",
+    "file": "supabase/consolidated/202612080001_production_consolidation.sql"
+  },
+  "individual": [
+    {
+      "version": "202612190001",
+      "file": "supabase/migrations/202612190001_archive_finished_cron.sql",
+      "rollback": "supabase/rollback/202612190001_archive_finished_cron_rollback.sql"
+    },
+    {
+      "version": "202612200001",
+      "file": "supabase/migrations/202612200001_engine_lock_v1.sql",
+      "rollback": "supabase/rollback/202612200001_engine_lock_v1_rollback.sql"
+    },
+    {
+      "version": "202612200002",
+      "file": "supabase/migrations/202612200002_identity_sync_d5_e02.sql",
+      "rollback": "supabase/rollback/202612200002_identity_sync_d5_e02_rollback.sql"
+    },
+    {
+      "version": "202612200003",
+      "file": "supabase/migrations/202612200003_revoke_direct_config_setter.sql",
+      "rollback": "supabase/rollback/202612200003_revoke_direct_config_setter_rollback.sql"
+    }
+  ],
+  "procedureManifest": "supabase/drafts/production-application/prod-sha256.txt",
+  "evidenceDir": "supabase/production-evidence",
+  "maxAgeHours": {
+    "rehearsal": 168,
+    "backup": 72,
+    "postcheck": 72,
+    "archive": 168
+  },
+  "minRehearsalChecks": 80,
+  "archive": {
+    "jobname": "radarrisas-archive-expired-events",
+    "schedule": "*/15 * * * *",
+    "commandContains": "radarrisas_archive_finished_v1",
+    "minutesAfterEnd": 120,
+    "maxLagMinutes": 20
+  },
+  "procedureRequires": [
+    "scripts/check-production-promotion.mjs",
+    "scripts/lib/promotion-gates.mjs",
+    "supabase/production-promotion-gates.json",
+    "supabase/drafts/production-application/prod-phase.sh",
+    "supabase/drafts/production-application/prod-lib.sh",
+    "supabase/drafts/production-application/prod-preflight.sql",
+    "supabase/drafts/production-application/prod-fp-guard.sql",
+    "supabase/drafts/production-application/prod-delta-export.sql",
+    "supabase/drafts/production-application/prod-archive-evidence.sql",
+    "supabase/drafts/production-application/prod-postcheck.sql",
+    "supabase/drafts/production-application/prod-catalogue.sql",
+    "supabase/drafts/production-application/prod-expected-catalogue.txt",
+    "supabase/drafts/staging-application/p0-catalogue-check.sql",
+    "supabase/drafts/production-application/prod-restore-local.sh"
+  ],
+  "maxEvidenceBytes": 1048576
+}

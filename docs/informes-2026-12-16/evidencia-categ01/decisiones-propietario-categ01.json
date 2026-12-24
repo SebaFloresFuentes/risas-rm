@@ -1,0 +1,218 @@
+{
+  "kind": "radarrisas-categ01-editorial-decisions",
+  "sampleSha256": "e6d998782e722307192e2eca215b7413fe01045baa430b1f3597c2e88d53403c",
+  "exportedAt": "2026-12-16T20:07:36.418Z",
+  "revealedBeforeExport": false,
+  "items": [
+    {
+      "id": "cp-01-83467381",
+      "title": "ALISON MANDEL 10 DICIEMBRE 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/alison-mandel-10-diciembre-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "Alison mandel es comediante "
+    },
+    {
+      "id": "cp-02-3543e533",
+      "title": "MAURICIO PALMA 17 DE DICIEMBRE 21:00 BAR LILITH – BUIN",
+      "link": "https://comedypass.online/tienda/mauricio-palma-17-de-diciembre-2100-bar-lilith-buin/",
+      "decision": "comedia_explicita",
+      "notes": "mauricio palma es comediante"
+    },
+    {
+      "id": "cp-03-df848f53",
+      "title": "IGNACIO SOCIAS 1 DICIEMBRE 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/ignacio-socias-1-diciembre-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "Ignacio socias es comediante"
+    },
+    {
+      "id": "cp-04-e475c3c8",
+      "title": "GOTH INTIMO «15 AÑOS» 12 DICIEMBRE 18:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/goth-intimo-15-anos-12-diciembre-1800-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "en el texto dice HUMOR"
+    },
+    {
+      "id": "cp-05-17e136c9",
+      "title": "LUCHO MIRANDA 9 DE DICIEMBRE 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/lucho-miranda-9-de-diciembre-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "menciona la palabra humor y lucho miranda es comediante"
+    },
+    {
+      "id": "cp-06-01bf55b3",
+      "title": "NATALIA VALDEBENITO 5 DICIEMBRE 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/natalia-valdebenito-5-diciembre-2000-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "Natalia Valdebenito es comediante"
+    },
+    {
+      "id": "cp-07-3e0625be",
+      "title": "BENO ESPINOSA 17 DE DICIEMBRE 22:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/beno-espinosa-17-de-diciembre-2200-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "Beno Espinosa es comediante"
+    },
+    {
+      "id": "cp-08-df1234bf",
+      "title": "CHISTES DEL PI… STAND UP PARA PAREJAS MR FEROMONAS 15 DE ENERO 22:00 HRS. CLUB DE SAN MIGUEL",
+      "link": "https://comedypass.online/tienda/chistes-del-pi-stand-up-para-parejas-mr-feromonas-15-de-enero-2200-hrs-club-de-san-miguel/",
+      "decision": "comedia_explicita",
+      "notes": "el texto dice chistes "
+    },
+    {
+      "id": "cp-09-e05b16cd",
+      "title": "CHIQUI AGUAYO 17 DE DICIEMBRE 19:30 HRS. PALERMO TEATRO BAR",
+      "link": "https://comedypass.online/tienda/chiqui-aguayo-17-de-diciembre-1930-hrs-palermo-teatro-bar/",
+      "decision": "comedia_explicita",
+      "notes": "Chiqui Aguayo es comediante"
+    },
+    {
+      "id": "cp-10-38f5bc6b",
+      "title": "MEY ZAMORA 11 DICIEMBRE 22:30 HRS. CLUB SAN MIGUEL",
+      "link": "https://comedypass.online/tienda/mey-zamora-11-diciembre-2230-hrs-club-san-miguel/",
+      "decision": "comedia_explicita",
+      "notes": "show stand up comedy de Mey Zamora "
+    },
+    {
+      "id": "cp-11-09ca95cc",
+      "title": "DEBUT SOÑAO 5 DE DICIEMBRE 18:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/debut-sonao-5-de-diciembre-1800-hrs-comedy-restobar/",
+      "decision": "comedia_probable",
+      "notes": null
+    },
+    {
+      "id": "cp-12-e09655c1",
+      "title": "NEISSER BANOUT 4 DE DICIEMBRE 19:30 HRS. PALERMO TEATRO BAR",
+      "link": "https://comedypass.online/tienda/neisser-banout-4-de-diciembre-1930-hrs-palermo-teatro-bar/",
+      "decision": "comedia_explicita",
+      "notes": "Neisser Banout regresa a Chile con su show de Stand Up Comedy"
+    },
+    {
+      "id": "cp-13-0bd5f1bf",
+      "title": "DALIA GUTMANN «NO ME CALMO NADA» 30 ENERO 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/dalia-gutmann-no-me-calmo-nada-30-enero-2000-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "show de comedia"
+    },
+    {
+      "id": "cp-14-2e3ee9ce",
+      "title": "DON CARTER 22 DE DICIEMBRE 22:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/don-carter-22-de-diciembre-2200-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "el maestro de los chistes sin censura"
+    },
+    {
+      "id": "cp-15-26af7d88",
+      "title": "PEDRO RUMINOT PEDRO RUMINOT 7 ENERO 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/pedro-ruminot-pedro-ruminot-7-enero-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "¡No te quedes fuera de esta gran jornada de comedia!"
+    },
+    {
+      "id": "cp-16-97c945d4",
+      "title": "ALEX ORTIZ 12 DICIEMBRE 22:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/alex-ortiz-12-diciembre-2230-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "na noche llena de humor y risas"
+    },
+    {
+      "id": "cp-17-4bfaacdc",
+      "title": "LUCAS ESPINOZA 16 DICIEMBRE 22:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/lucas-espinoza-16-diciembre-2200-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "sabe de risas y buena comedia "
+    },
+    {
+      "id": "cp-18-5d9bb004",
+      "title": "EXAGERALDO «CELEBRANDO 10 AÑOS DE COMEDIA» 15 DE ENERO 20:00 HRS. CLUB DE SAN MIGUEL",
+      "link": "https://comedypass.online/tienda/exageraldo-celebrando-10-anos-de-comedia-15-de-enero-2000-hrs-club-de-san-miguel/",
+      "decision": "comedia_explicita",
+      "notes": "viene a celebrar sus 10 años en la comedia "
+    },
+    {
+      "id": "cp-19-455880c1",
+      "title": "CLAUDIO MICHAUX 16 DICIEMBRE 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/claudio-michaux-16-diciembre-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "es comediante"
+    },
+    {
+      "id": "cp-20-8926e8bd",
+      "title": "GON TRUJILLO 2 DICIEMBRE 22:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/gon-trujillo-2-diciembre-2200-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "una noche llena de comedia"
+    },
+    {
+      "id": "cp-21-1b1ba8e7",
+      "title": "BEBESAURIAS 23 DICIEMBRE 20:00 HRS. BARBONES COMEDY",
+      "link": "https://comedypass.online/tienda/bebesaurias-23-diciembre-2000-hrs-barbones-comedy/",
+      "decision": "comedia_probable",
+      "notes": null
+    },
+    {
+      "id": "cp-22-1b501e71",
+      "title": "IVAN ARENAS 26 DE DICIEMBRE 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/ivan-arenas-26-de-diciembre-2000-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "cita con el humor sin censura del Profe Rosa"
+    },
+    {
+      "id": "cp-23-46eb7732",
+      "title": "MAURICIO PALMA 19 DICIEMBRE 22:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/mauricio-palma-19-diciembre-2230-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": null
+    },
+    {
+      "id": "cp-24-86e34304",
+      "title": "ALTOYOYO 12 DICIEMBRE 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/altoyoyo-12-diciembre-2000-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "noche cargada de humor y muchas risas."
+    },
+    {
+      "id": "cp-25-cde6d89b",
+      "title": "MALY JORQUIERA 17 DE DICIEMBRE 19:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/maly-jorquiera-17-de-diciembre-1930-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "función cargada de risas"
+    },
+    {
+      "id": "cp-26-b717e305",
+      "title": "LEON MURILLO 19 DICIEMBRE 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/leon-murillo-19-diciembre-2000-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "maestro de la comedia"
+    },
+    {
+      "id": "cp-27-ede8d3bd",
+      "title": "PEDRO RUMINOT 10 DICIEMBRE 22:30 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/pedro-ruminot-10-diciembre-2230-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": "nueva jornada de risas en el Comedy"
+    },
+    {
+      "id": "cp-28-49e6e6c5",
+      "title": "MIKE CHOUHY 8 MAYO 20:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/mike-chouhy-8-mayo-2000-hrs-comedy-restobar/",
+      "decision": "comedia_probable",
+      "notes": null
+    },
+    {
+      "id": "cp-29-1542c65e",
+      "title": "LUIS SLIMMING 15 DE DICIEMBRE 22:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/luis-slimming-15-de-diciembre-2200-hrs-comedy-restobar/",
+      "decision": "comedia_explicita",
+      "notes": null
+    },
+    {
+      "id": "cp-30-30a3ccab",
+      "title": "«HOY ES HOY, ESPECIAL FIN DE AÑO» 30 DICIEMBRE 19:00 HRS. COMEDY RESTOBAR",
+      "link": "https://comedypass.online/tienda/hoy-es-hoy-especial-fin-de-ano-30-diciembre-1900-hrs-comedy-restobar/",
+      "decision": "comedia_probable",
+      "notes": null
+    }
+  ]
+}

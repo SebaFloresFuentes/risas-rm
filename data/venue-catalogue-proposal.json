@@ -1,0 +1,5 @@
+{
+  "status": "superseded",
+  "note": "Propuesta D4 resuelta el 2026-12-06: los recintos con evidencia suficiente pasaron a data/venue-catalogue.json (entries) con su procedencia, y los demás quedaron en su lista «pending» con el motivo. Se conserva vacía para la opción --with-proposal de los informes.",
+  "entries": []
+}
