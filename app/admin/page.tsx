@@ -648,12 +648,11 @@ return (
                       <input type="checkbox" form="bulk-publish" name="id" value={candidate.id} />
                       Incluir en el lote
                     </label>
-                    {needsReview(candidate) && (
-                      <label className="flex items-center gap-2 text-warning">
-                        <input type="checkbox" form="bulk-publish" name="reviewed" value={candidate.id} />
-                        Revisé la coincidencia o contradicción
-                      </label>
-                    )}
+                    {/* Siempre disponible: la base puede detectar coincidencias que las notas no mencionan. */}
+                    <label className={`flex items-center gap-2 ${needsReview(candidate) ? "text-warning" : "text-muted"}`}>
+                      <input type="checkbox" form="bulk-publish" name="reviewed" value={candidate.id} />
+                      Revisé coincidencias y contradicciones
+                    </label>
                   </div>
                 )}
 
@@ -665,7 +664,7 @@ return (
         )}
       </section>
 
-      {!error && candidates.some((candidate) => candidate.review_status === "pending") && <BulkPublishForm />}
+      {!error && (status === "pending" || status === "all") && <BulkPublishForm />}
 
       {!error && (
         <nav

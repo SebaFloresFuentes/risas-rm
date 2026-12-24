@@ -19,6 +19,8 @@ export async function updateEvent(_previous: EventFormState, formData: FormData)
   let changes: Record<string, unknown>;
   if (intent === "hide" || intent === "restore") {
     changes = { verified: intent === "restore" };
+  } else if (intent === "cancel" || intent === "uncancel") {
+    changes = { cancelled: intent === "cancel" };
   } else {
     const built = buildEventChanges(formData, original);
     if (built.error || !built.changes) return { ok: false, message: built.error ?? "Datos inválidos." };

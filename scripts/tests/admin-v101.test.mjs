@@ -21,3 +21,10 @@ test("solo viaja lo modificado", () => assert.deepEqual(buildEventChanges(form({
 test("rechaza datos inválidos", () => {
   for (const over of [{ venue: "" }, { price_from: "-1" }, { ticket_url: "http://x.cl" }, { availability_status: "no" }]) assert.ok(buildEventChanges(form(over), original).error);
 });
+
+test("una función cancelada no se destaca", async () => {
+  const { loadHighlights } = await import("../../lib/featured-events.mjs");
+  const row = (id, cancelled) => ({ id, cancelled, date: "2030-01-01", time: "20:00" });
+  const rows = await loadHighlights(async (featured) => (featured ? [row("a", true)] : [row("a", true), row("b", false)]), new Date("2029-12-31T12:00:00Z"));
+  assert.deepEqual(rows.map((r) => r.id), ["b"]);
+});

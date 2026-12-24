@@ -11,12 +11,16 @@ const REASONS: Record<string, string> = {
 };
 
 // Sin fuentes verificadas de forma independiente casi nada pasa la regla completa;
-// esta lectura permite comparar el resto de las condiciones con tus decisiones.
+// estas lecturas permiten comparar el resto de las condiciones con tus decisiones.
 const PENDING_PROOF = new Set(["not_independently_verified", "year_inferred"]);
+// Regla propuesta «ticketera oficial» (sin decidir): además admite un show genérico
+// cuando el comediante está identificado. La lectura independiente sigue siendo obligatoria.
+const OFFICIAL_SOURCE = new Set([...PENDING_PROOF, "show_not_identified"]);
 function verdict(row: Row) {
   if (row.would_publish) return "Se habría publicado.";
   if (row.would_publish_if_year_accepted) return "Se habría publicado si se aceptara el año inferido.";
   if (row.reasons.every((reason) => PENDING_PROOF.has(reason))) return "Cumple el resto de las condiciones; falta verificación independiente.";
+  if (row.comedian && row.reasons.every((reason) => OFFICIAL_SOURCE.has(reason))) return "Cumpliría la regla propuesta de ticketera oficial (show genérico); falta verificación independiente.";
   return "No se habría publicado.";
 }
 
@@ -24,6 +28,8 @@ async function ShadowReport() {
   const supabase = await requireAdmin();
   const { data, error } = await supabase.rpc("radarrisas_admin_shadow_report_v1");
   const rows = (data ?? []) as Row[];
+  const summary = new Map<string, number>();
+  for (const row of rows) summary.set(verdict(row), (summary.get(verdict(row)) ?? 0) + 1);
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-14">
@@ -36,6 +42,11 @@ async function ShadowReport() {
       {error ? (
         <p className="mt-6 text-danger">No se pudo consultar. Verifica que la migración v1.0.1 esté aplicada.</p>
       ) : (
+        <>
+        <p className="mt-6 text-sm text-muted">Últimas {rows.length} evaluaciones{rows.length === 500 ? " (máximo mostrado)" : ""}.</p>
+        <ul className="mt-2 list-disc pl-5 text-sm text-soft">
+          {[...summary].map(([label, total]) => <li key={label}><strong className="text-foreground">{total}</strong> — {label}</li>)}
+        </ul>
         <ul className="mt-6 space-y-2 text-sm">
           {rows.map((row, index) => (
             <li key={index} className="rounded-xl border border-line bg-card p-4 text-soft">
@@ -47,6 +58,7 @@ async function ShadowReport() {
             </li>
           ))}
         </ul>
+        </>
       )}
     </main>
   );

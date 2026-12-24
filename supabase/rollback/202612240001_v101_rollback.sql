@@ -1,6 +1,22 @@
--- Reversión de 202612240001. Elimina columnas y tablas nuevas: exportar antes radarrisas_event_admin_history
--- y radarrisas_shadow_decisions si tienen filas. No toca eventos ni candidatos existentes.
+-- Reversión de 202612240001. Antes de eliminar columnas y tablas guarda sus datos en
+-- radarrisas_v101_backup_* (sin acceso público); la migración los restaura si se vuelve a aplicar.
+-- Las funciones canceladas se ocultan: v1.0 no conoce «cancelada» y ofrecería comprarlas.
 begin;
+drop table if exists public.radarrisas_v101_backup_candidates, public.radarrisas_v101_backup_events,
+  public.radarrisas_v101_backup_history, public.radarrisas_v101_backup_shadow;
+create table public.radarrisas_v101_backup_candidates as
+  select id, original_title, source_product_id from public.event_candidates;
+create table public.radarrisas_v101_backup_events as
+  select id, manual_fields, cancelled_at, verified from public.events where manual_fields <> '{}' or cancelled_at is not null;
+create table public.radarrisas_v101_backup_history as select * from public.radarrisas_event_admin_history;
+create table public.radarrisas_v101_backup_shadow as select * from public.radarrisas_shadow_decisions;
+alter table public.radarrisas_v101_backup_candidates enable row level security;
+alter table public.radarrisas_v101_backup_events enable row level security;
+alter table public.radarrisas_v101_backup_history enable row level security;
+alter table public.radarrisas_v101_backup_shadow enable row level security;
+revoke all on table public.radarrisas_v101_backup_candidates, public.radarrisas_v101_backup_events,
+  public.radarrisas_v101_backup_history, public.radarrisas_v101_backup_shadow from public, anon, authenticated, service_role;
+update public.events set verified = false where cancelled_at is not null;
 CREATE OR REPLACE FUNCTION public.publish_event_candidate_reviewed_v1(p_candidate_id uuid, p_duplicate_reviewed boolean DEFAULT false)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -76,7 +92,7 @@ drop function if exists public.radarrisas_shadow_evaluate_v1();
 drop function if exists public.radarrisas_admin_shadow_report_v1();
 drop table if exists public.radarrisas_shadow_decisions;
 drop table if exists public.radarrisas_event_admin_history;
-alter table public.events drop column if exists manual_fields;
+alter table public.events drop column if exists manual_fields, drop column if exists cancelled_at;
 alter table public.event_candidates drop column if exists original_title, drop column if exists source_product_id,
   drop column if exists year_inferred, drop column if exists history_classification, drop column if exists review_flags;
 commit;

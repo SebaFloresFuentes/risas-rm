@@ -18,6 +18,7 @@ export type Event = {
   
     featured: boolean;
     soldOut: boolean;
+    cancelled: boolean;
     availabilityStatus: "available" | "sold_out" | "limited" | "unknown";
     availabilityVerifiedAt: string | null;
   

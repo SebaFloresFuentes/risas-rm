@@ -18,14 +18,13 @@ export type PublicEventSummary = {
   venue: string;
   comuna: string;
   archived_at?: string | null;
+  cancelled_at?: string | null;
 };
-
-const SUMMARY_COLUMNS = "slug, comedian, show, event_date, event_time, venue, comuna, archived_at";
 
 export async function loadPublicEventSummary(slug: string): Promise<PublicEventSummary | null> {
   const { data, error } = await supabase
     .from("events")
-    .select(SUMMARY_COLUMNS)
+    .select("*")
     .eq("slug", slug)
     .eq("verified", true)
     .maybeSingle();

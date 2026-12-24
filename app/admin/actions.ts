@@ -381,9 +381,18 @@ export async function publishCandidates(_previous: BulkPublishState, formData: F
   const results = data as { id: string; ok: boolean; message?: string }[];
   const failed = results.filter((item) => !item.ok);
   const { data: names } = failed.length
-    ? await supabase.from("event_candidates").select("id, comedian, event_date").in("id", failed.map((item) => item.id))
+    ? await supabase.from("event_candidates").select("id, comedian, event_date, event_time").in("id", failed.map((item) => item.id))
     : { data: [] };
   const label = new Map((names ?? []).map((row) => [row.id, `${row.comedian ?? "Sin nombre"} ${row.event_date ?? ""}`.trim()]));
+  // Para decidir hace falta saber con qué función publicada podría coincidir.
+  const similar = new Map<string, string>();
+  for (const row of names ?? []) {
+    if (!row.comedian || !row.event_date || !row.event_time) continue;
+    const { data: sameDay } = await supabase.from("events").select("venue, event_time").eq("comedian", row.comedian).eq("event_date", row.event_date).order("event_time").limit(5);
+    const exact = sameDay?.find((event) => event.event_time === row.event_time);
+    if (exact) similar.set(row.id, ` — ya publicada ese día y hora en ${exact.venue}`);
+    else if (sameDay?.length) similar.set(row.id, ` — publicada otra función ese día a las ${sameDay.map((event) => event.event_time.slice(0, 5)).join(", ")}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/");
@@ -391,6 +400,6 @@ export async function publishCandidates(_previous: BulkPublishState, formData: F
   revalidatePath("/sitemap.xml");
   return {
     message: `${results.length - failed.length} publicadas, ${failed.length} sin publicar.`,
-    failures: failed.map((item) => `${label.get(item.id) ?? item.id}: ${item.message}`),
+    failures: failed.map((item) => `${label.get(item.id) ?? item.id}: ${item.message}${similar.get(item.id) ?? ""}`),
   };
 }

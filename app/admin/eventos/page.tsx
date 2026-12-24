@@ -4,7 +4,7 @@ import PublishedEventForm, { type PublishedEvent } from "@/components/admin/Publ
 import { sanitizeSearch } from "@/lib/admin-search.mjs";
 
 type Filters = { q?: string; filtro?: string; page?: string };
-const FILTERS = [["active", "Vigentes"], ["sold_out", "Agotadas"], ["hidden", "Retiradas"], ["archived", "Archivadas"]] as const;
+const FILTERS = [["active", "Vigentes"], ["sold_out", "Agotadas"], ["cancelled", "Canceladas"], ["hidden", "Retiradas"], ["archived", "Archivadas"]] as const;
 const PAGE_SIZE = 20;
 
 async function PublishedEvents({ searchParams }: { searchParams: Promise<Filters> }) {
@@ -43,6 +43,7 @@ async function PublishedEvents({ searchParams }: { searchParams: Promise<Filters
                   <summary className="cursor-pointer text-sm text-soft">
                     <strong className="text-foreground">{event.comedian}</strong> · {event.event_date} {event.event_time.slice(0, 5)} · {event.venue}
                     {event.availability_status === "sold_out" && " · AGOTADO"}
+                    {event.cancelled_at && " · CANCELADA"}
                   </summary>
                   <PublishedEventForm event={event} />
                 </details>

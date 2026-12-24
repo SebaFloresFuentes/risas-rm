@@ -7,6 +7,7 @@ export type PublishedEvent = {
   id: string; slug: string; updated_at: string; comedian: string; show: string; event_date: string; event_time: string;
   venue: string; venue_address: string | null; comuna: string; price_from: number | null; ticket_url: string | null;
   image_url: string | null; availability_status: string; featured: boolean; verified: boolean; archived_at: string | null;
+  cancelled_at: string | null;
   manual_fields: string[];
 };
 
@@ -53,6 +54,9 @@ export default function PublishedEventForm({ event }: { event: PublishedEvent })
         </button>
         <button type="submit" name="intent" value={event.verified ? "hide" : "restore"} disabled={pending} className="rounded-xl border border-line px-5 py-3 text-sm font-bold hover:bg-tint-strong disabled:opacity-50">
           {event.verified ? "Retirar de la web" : "Restaurar en la web"}
+        </button>
+        <button type="submit" name="intent" value={event.cancelled_at ? "uncancel" : "cancel"} disabled={pending} className="rounded-xl border border-line px-5 py-3 text-sm font-bold text-warning hover:bg-tint-strong disabled:opacity-50">
+          {event.cancelled_at ? "Quitar cancelación" : "Marcar como cancelada"}
         </button>
         {state.message && <p role="status" className={`text-sm ${state.ok ? "text-success" : "text-danger"}`}>{state.message}</p>}
       </div>

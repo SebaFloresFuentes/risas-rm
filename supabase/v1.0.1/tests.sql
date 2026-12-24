@@ -64,10 +64,17 @@ select pg_temp.ok(not public.radarrisas_set_candidate_identifiers_v1('10000000-0
 set local role authenticated; select pg_temp.as_admin();
 update e set v = (select updated_at from public.events where events.id = e.id);
 reset role; update e set v = (select updated_at from public.events where events.id = e.id); set local role authenticated; select pg_temp.as_admin();
+update e set v = public.radarrisas_admin_update_event_v1(id, v, '{"cancelled":true}');
+select pg_temp.ok((select count(*) from public.radarrisas_admin_list_events_v1('aná ÚNO', 'cancelled')) = 1, 'cancelada y búsqueda sin tildes');
+set local role anon; select set_config('request.jwt.claims', '{}', true);
+select pg_temp.ok((select cancelled_at is not null from public.events where comedian = 'Ana Uno'), 'el público ve la cancelación');
+reset role; set local role authenticated; select pg_temp.as_admin();
+update e set v = public.radarrisas_admin_update_event_v1(id, v, '{"cancelled":false}');
+select pg_temp.ok((select count(*) from public.radarrisas_admin_list_events_v1(null, 'cancelled')) = 0, 'cancelación reversible');
 update e set v = public.radarrisas_admin_update_event_v1(id, v, '{"verified":false}');
 select pg_temp.ok((select count(*) from public.radarrisas_admin_list_events_v1(null, 'hidden')) = 1, 'retirada visible solo en el panel');
 set local role anon; select set_config('request.jwt.claims', '{}', true);
 select pg_temp.ok((select count(*) from public.events) = 1, 'anónimo no ve la retirada');
 reset role;
-select pg_temp.ok((select count(*) from public.radarrisas_event_admin_history) = 2, 'historial');
+select pg_temp.ok((select count(*) from public.radarrisas_event_admin_history) = 4, 'historial');
 rollback;

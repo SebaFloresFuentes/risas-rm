@@ -30,6 +30,7 @@ type SupabaseEvent = {
   image_url: string | null;
   featured: boolean;
   sold_out: boolean;
+  cancelled_at?: string | null;
   availability_status?: Event["availabilityStatus"] | null;
   availability_verified_at?: string | null;
   verified: boolean;
@@ -51,6 +52,7 @@ function mapEvent(item: SupabaseEvent): Event {
     ticketUrl: item.ticket_url,
     imageUrl: item.image_url,
     featured: item.featured,
+    cancelled: Boolean(item.cancelled_at),
     soldOut:
       item.sold_out || item.availability_status === "sold_out",
     availabilityStatus:
@@ -258,19 +260,25 @@ export default function EventPage({ params }: PageProps) {
             {formatPrice(event.priceFrom)}
           </p>
 
-          {!finished && event.soldOut && (
+          {!finished && event.cancelled && (
+            <p role="status" className="mt-4 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-bold text-foreground">
+              Función cancelada. No compres entradas para esta fecha.
+            </p>
+          )}
+
+          {!finished && !event.cancelled && event.soldOut && (
             <p role="status" className="mt-4 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-bold text-foreground">
               Función agotada según la ticketera.
             </p>
           )}
 
-          {!finished && event.availabilityStatus === "limited" && (
+          {!finished && !event.cancelled && event.availabilityStatus === "limited" && (
             <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-bold text-warning">
               Últimas entradas informadas por la ticketera.
             </p>
           )}
 
-          {event.ticketUrl && !event.soldOut && !finished ? (
+          {event.ticketUrl && !event.soldOut && !finished && !event.cancelled ? (
             <TicketLink
               href={event.ticketUrl}
               eventId={event.id}
@@ -287,7 +295,9 @@ export default function EventPage({ params }: PageProps) {
             >
               {finished
                 ? "Función finalizada"
-                : event.soldOut
+                : event.cancelled
+                  ? "Función cancelada"
+                  : event.soldOut
                   ? "Entradas agotadas"
                   : "Entradas por confirmar"}
             </button>

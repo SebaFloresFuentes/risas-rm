@@ -56,6 +56,8 @@ grant execute on function public.radarrisas_set_candidate_identifiers_v1(uuid, j
 
 -- Administración de publicadas --------------------------------------------------------------
 alter table public.events add column if not exists manual_fields text[] not null default '{}';
+-- Función cancelada: sigue visible, sin botón de compra. Nunca se borra.
+alter table public.events add column if not exists cancelled_at timestamptz;
 
 create table if not exists public.radarrisas_event_admin_history (
   id bigint generated always as identity primary key,
@@ -98,11 +100,12 @@ begin
   end if;
   return query
   select count(*) over (), to_jsonb(e) from public.events e
-  where (v_search is null or strpos(lower(e.comedian || ' ' || e.show || ' ' || e.venue), lower(v_search)) > 0)
+  where (v_search is null or strpos(public.radarrisas_match_text_v1(e.comedian || ' ' || e.show || ' ' || e.venue), public.radarrisas_match_text_v1(v_search)) > 0)
     and case p_filter
           when 'active' then e.verified and e.archived_at is null
           when 'sold_out' then e.sold_out and e.archived_at is null
           when 'hidden' then not e.verified
+          when 'cancelled' then e.cancelled_at is not null and e.archived_at is null
           when 'archived' then e.archived_at is not null
           else true end
   order by e.event_date, e.event_time, e.id
@@ -114,7 +117,7 @@ create or replace function public.radarrisas_admin_update_event_v1(p_event_id uu
 returns timestamptz language plpgsql security definer set search_path = '' as $$
 declare
   o public.events%rowtype; n public.events%rowtype; v_locks text[]; v_now timestamptz := clock_timestamp();
-  v_allowed constant text[] := array['comedian','show','event_date','event_time','venue','venue_address','comuna','price_from','ticket_url','image_url','featured','availability_status','verified','release_automation'];
+  v_allowed constant text[] := array['comedian','show','event_date','event_time','venue','venue_address','comuna','price_from','ticket_url','image_url','featured','availability_status','verified','release_automation','cancelled'];
 begin
   if auth.uid() is null or not exists (select 1 from public.admin_users a where a.user_id = auth.uid()) then
     raise exception 'Acceso administrativo no autorizado' using errcode = '42501';
@@ -128,7 +131,10 @@ begin
   if o.updated_at is distinct from p_expected_updated_at then
     raise exception 'La ficha cambió mientras la editabas' using errcode = 'PT409';
   end if;
-  n := jsonb_populate_record(o, p_changes - 'release_automation');
+  n := jsonb_populate_record(o, p_changes - 'release_automation' - 'cancelled');
+  if p_changes ? 'cancelled' then
+    n.cancelled_at := case when (p_changes->>'cancelled')::boolean then coalesce(o.cancelled_at, v_now) end;
+  end if;
   v_locks := o.manual_fields;
   if nullif(btrim(n.comedian), '') is null or nullif(btrim(n.show), '') is null or nullif(btrim(n.venue), '') is null
      or nullif(btrim(n.comuna), '') is null or n.event_date is null or n.event_time is null or n.verified is null or n.featured is null then
@@ -157,7 +163,7 @@ begin
     venue = btrim(n.venue), venue_address = n.venue_address, comuna = btrim(n.comuna), price_from = n.price_from, ticket_url = n.ticket_url,
     image_url = n.image_url, featured = n.featured, verified = n.verified, availability_status = n.availability_status,
     availability_source = n.availability_source, availability_evidence = n.availability_evidence,
-    availability_verified_at = n.availability_verified_at, manual_fields = v_locks, updated_at = v_now
+    availability_verified_at = n.availability_verified_at, manual_fields = v_locks, cancelled_at = n.cancelled_at, updated_at = v_now
   where id = o.id returning * into n;
   insert into public.radarrisas_event_admin_history (event_id, actor, before_data, after_data)
     values (o.id, auth.uid(), to_jsonb(o), to_jsonb(n));
@@ -334,5 +340,23 @@ begin
   end if;
   return public.radarrisas_publish_candidate_internal_v1(p_candidate_id);
 end $function$;
+
+-- Restaura lo que guardó una reversión anterior y retira las copias. Sin reversión no hace nada.
+do $restore$
+begin
+  if to_regclass('public.radarrisas_v101_backup_events') is null then return; end if;
+  update public.event_candidates c set original_title = coalesce(b.original_title, c.original_title),
+    source_product_id = coalesce(c.source_product_id, b.source_product_id)
+    from public.radarrisas_v101_backup_candidates b where b.id = c.id;
+  update public.events e set manual_fields = b.manual_fields, cancelled_at = b.cancelled_at,
+    verified = case when b.cancelled_at is not null then b.verified else e.verified end
+    from public.radarrisas_v101_backup_events b where b.id = e.id;
+  insert into public.radarrisas_event_admin_history (event_id, actor, before_data, after_data, created_at)
+    select event_id, actor, before_data, after_data, created_at from public.radarrisas_v101_backup_history order by id;
+  insert into public.radarrisas_shadow_decisions
+    select * from public.radarrisas_v101_backup_shadow on conflict do nothing;
+  drop table public.radarrisas_v101_backup_candidates, public.radarrisas_v101_backup_events,
+    public.radarrisas_v101_backup_history, public.radarrisas_v101_backup_shadow;
+end $restore$;
 
 commit;

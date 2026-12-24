@@ -12,6 +12,16 @@ export default function BulkPublishForm() {
   return (
     <form id="bulk-publish" action={action} className="mt-6 rounded-2xl border border-line bg-card p-5">
       <h2 className="text-lg font-bold text-foreground">Aprobación por lote</h2>
+      <label className="mt-3 flex items-center gap-2 text-sm text-soft">
+        <input
+          type="checkbox"
+          onChange={(change) => {
+            const boxes = document.querySelectorAll<HTMLInputElement>('input[type=checkbox][form="bulk-publish"][name="id"]');
+            Array.from(boxes).slice(0, 25).forEach((box) => { box.checked = change.target.checked; });
+          }}
+        />
+        Seleccionar las fichas de esta página (máximo 25)
+      </label>
       <label className="mt-3 flex items-start gap-2 text-sm text-soft">
         <input type="checkbox" name="confirmed" value="yes" className="mt-1" />
         Revisé las fuentes de las fichas seleccionadas, incluidas las de año inferido.
