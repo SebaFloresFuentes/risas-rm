@@ -362,3 +362,35 @@ export async function createCandidate(
     message: "Espectáculo guardado como pendiente de revisión.",
   };
 }
+
+export type BulkPublishState = { message: string; failures: string[] };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// La autorización la decide la base: la RPC exige un administrador.
+export async function publishCandidates(_previous: BulkPublishState, formData: FormData): Promise<BulkPublishState> {
+  const ids = formData.getAll("id").filter((value): value is string => typeof value === "string" && UUID.test(value));
+  const reviewed = formData.getAll("reviewed").filter((value): value is string => typeof value === "string" && UUID.test(value));
+  if (formData.get("confirmed") !== "yes") return { message: "Confirma que revisaste las fuentes.", failures: [] };
+  if (ids.length < 1 || ids.length > 25) return { message: "Selecciona entre 1 y 25 candidatos.", failures: [] };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("radarrisas_admin_publish_candidates_v1", { p_ids: ids, p_reviewed_ids: reviewed });
+  if (error) return { message: "No se pudo publicar el lote. Verifica que la migración v1.0.1 esté aplicada.", failures: [] };
+
+  const results = data as { id: string; ok: boolean; message?: string }[];
+  const failed = results.filter((item) => !item.ok);
+  const { data: names } = failed.length
+    ? await supabase.from("event_candidates").select("id, comedian, event_date").in("id", failed.map((item) => item.id))
+    : { data: [] };
+  const label = new Map((names ?? []).map((row) => [row.id, `${row.comedian ?? "Sin nombre"} ${row.event_date ?? ""}`.trim()]));
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/locales");
+  revalidatePath("/sitemap.xml");
+  return {
+    message: `${results.length - failed.length} publicadas, ${failed.length} sin publicar.`,
+    failures: failed.map((item) => `${label.get(item.id) ?? item.id}: ${item.message}`),
+  };
+}

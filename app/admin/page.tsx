@@ -14,6 +14,8 @@ import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
 import { hasInferredYear } from "@/lib/inferred-year.mjs";
 import AutomationFreshness from "@/components/admin/AutomationFreshness";
+import BulkPublishForm from "@/components/admin/BulkPublishForm";
+import { sanitizeSearch, candidateSearchFilter } from "@/lib/admin-search.mjs";
 
 type Candidate = {
   id: string;
@@ -40,6 +42,10 @@ function formatPrice(price: number | null) {
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(price);
+}
+
+function needsReview(candidate: Candidate) {
+  return /posible (duplicado|coincidencia)|possible_match|contradicci[óo]n de (hora|horario|fecha)/i.test(candidate.editorial_notes ?? "");
 }
 
 function CandidateActions({ candidate }: { candidate: Candidate }) {
@@ -277,10 +283,7 @@ async function AdminDashboard({
   const rawSearch =
     typeof params.q === "string" ? params.q : "";
 
-  const search = rawSearch
-    .slice(0, 80)
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .trim();
+  const search = sanitizeSearch(rawSearch);
 
 
   const rawPage =
@@ -295,7 +298,8 @@ async function AdminDashboard({
     ? rawPage
     : 1;
 
-  const pageSize = 10;
+  // Los pendientes se revisan y aprueban por lote: hasta 25 por página.
+  const pageSize = status === "pending" ? 25 : 10;
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
@@ -380,9 +384,7 @@ async function AdminDashboard({
   }
 
   if (search) {
-    query = query.or(
-      `comedian.ilike.%${search}%,show.ilike.%${search}%`
-    );
+    query = query.or(candidateSearchFilter(search));
   }
 
 
@@ -431,6 +433,8 @@ return (
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <a href="/admin/eventos" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Publicados</a>
+          <a href="/admin/sombra" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Modo sombra</a>
           <a href="/admin/control" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Centro de control</a>
           <a href="/admin/suggestions" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Sugerencias</a>
           <LogoutButton />
@@ -636,6 +640,21 @@ return (
                   </a>
                 )}
 
+                {candidate.review_status === "pending" && (
+                  <div className="mt-4 flex flex-wrap gap-5 text-sm text-soft">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" form="bulk-publish" name="id" value={candidate.id} />
+                      Incluir en el lote
+                    </label>
+                    {needsReview(candidate) && (
+                      <label className="flex items-center gap-2 text-warning">
+                        <input type="checkbox" form="bulk-publish" name="reviewed" value={candidate.id} />
+                        Revisé la coincidencia o contradicción
+                      </label>
+                    )}
+                  </div>
+                )}
+
                 <CandidateActions candidate={candidate} />
                 <CandidateEditor candidate={candidate} />
               </article>
@@ -643,6 +662,8 @@ return (
           </div>
         )}
       </section>
+
+      {!error && candidates.some((candidate) => candidate.review_status === "pending") && <BulkPublishForm />}
 
       {!error && (
         <nav
