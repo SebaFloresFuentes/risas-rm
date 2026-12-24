@@ -75,7 +75,7 @@ Con esos puntos, hasta 53 de 99 candidatos de la muestra serían publicables; es
 ## Comprobaciones automáticas
 
 - Node 24: 740/740. `tsc --noEmit` sin errores, lint sin errores (15 advertencias), `next build --webpack` correcto contra la API local.
-- Node 22 (contenedor sin red, el de los workflows): NODE22.
+- Node 22 (contenedor sin red, el de los workflows): 738 correctas, 2 omitidas, 0 fallos.
 - `supabase/v1.0.1/tests.sql` correcto en Postgres 17 desechable.
 - `check-production-promotion.mjs`: bloqueado, igual que `main`; la única diferencia son las 6 funciones nuevas, aún no aplicadas.
 
