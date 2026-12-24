@@ -52,7 +52,7 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
       handleFailure(kind, key, error);
       return;
     }
-    const verdict = kind === 'shadow_evaluation' ? { class: 'processed' } : classifyRpcResult(result, tolerance);
+    const verdict = classifyRpcResult(result, tolerance);
     if (verdict.class === 'processed') {
       results.push({ kind, key, status: "completed", result });
       const source = candidatesByKey.get(key);
@@ -186,8 +186,14 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
   }
 
   // Publicación automática en sombra: solo registra qué se habría publicado.
+  // Es informativa: si falla se anota, pero no invalida la ingesta ya hecha.
   if (env.RADARRISAS_SHADOW_PUBLISH === 'true' && writeEnabled && !state.halted) {
-    await execute('shadow_evaluation', 'shadow_evaluation', 'radarrisas_shadow_evaluate_v1', {});
+    try {
+      const result = await callRpc('radarrisas_shadow_evaluate_v1', {});
+      results.push({ kind: 'shadow_evaluation', key: 'shadow_evaluation', status: 'completed', result });
+    } catch (error) {
+      results.push({ kind: 'shadow_evaluation', key: 'shadow_evaluation', status: 'failed', message: String(error.message).slice(0, 300) });
+    }
   }
 
   const { outcome, exitCode } = decideOutcome({ errors, retained, halted: state.halted });
