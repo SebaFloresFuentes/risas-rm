@@ -10,6 +10,16 @@ const REASONS: Record<string, string> = {
   possible_duplicate: "posible duplicado", slot_already_published: "horario ya publicado", not_independently_verified: "sin verificación independiente",
 };
 
+// Sin fuentes verificadas de forma independiente casi nada pasa la regla completa;
+// esta lectura permite comparar el resto de las condiciones con tus decisiones.
+const PENDING_PROOF = new Set(["not_independently_verified", "year_inferred"]);
+function verdict(row: Row) {
+  if (row.would_publish) return "Se habría publicado.";
+  if (row.would_publish_if_year_accepted) return "Se habría publicado si se aceptara el año inferido.";
+  if (row.reasons.every((reason) => PENDING_PROOF.has(reason))) return "Cumple el resto de las condiciones; falta verificación independiente.";
+  return "No se habría publicado.";
+}
+
 async function ShadowReport() {
   const supabase = await requireAdmin();
   const { data, error } = await supabase.rpc("radarrisas_admin_shadow_report_v1");
@@ -31,7 +41,7 @@ async function ShadowReport() {
             <li key={index} className="rounded-xl border border-line bg-card p-4 text-soft">
               <strong className="text-foreground">{row.comedian ?? "Sin nombre"}</strong> · {row.event_date} · evaluada {row.evaluated_on} · decisión actual: {row.review_status}
               <p className="mt-1 text-muted">
-                {row.would_publish ? "Se habría publicado." : row.would_publish_if_year_accepted ? "Se habría publicado si se aceptara el año inferido." : "No se habría publicado."}
+                {verdict(row)}
                 {row.reasons.length > 0 && ` Motivos: ${row.reasons.map((reason) => REASONS[reason] ?? reason).join(", ")}.`}
               </p>
             </li>
