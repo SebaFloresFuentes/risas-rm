@@ -92,10 +92,13 @@ for (const [url, performances] of groups) {
         provider,
         startDate,
       });
+      // Año inferido solo si la ficha no redirige a otro producto: el enlace
+      // publicado es parte de la identidad de la función.
       const availability = ticketData ?? extractAvailability(html, {
         provider,
         startDate,
         checkedAt: verifiedAt,
+        inferYear: normalizeEventUrl(finalUrl) === normalizeEventUrl(event.ticket_url),
       });
       if (provider === "Comedy Pass") price = protectComedyPassPublishedPrice(price, availability);
       return { provider, startDate, price, availability };

@@ -273,6 +273,8 @@ for (const [index, url] of urls.entries()) {
       ...extractAvailability(html, {
         provider: "Comedy Pass",
         checkedAt: page.verifiedAt,
+        // Sin año solo se asocia el stock a fichas de la cartelera vigente.
+        inferYear: cityListed.has(url),
       }),
     };
 

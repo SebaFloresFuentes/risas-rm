@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { santiagoEventInstant } from "./event-normalization.mjs";
 
 const CONFIRMED_STATES = new Set(["available", "limited", "sold_out"]);
 
@@ -153,23 +154,42 @@ function htmlAvailability($, provider) {
   return { status: "unknown", evidence: [] };
 }
 
-function comedyPassAvailability($, startDate) {
+// Próxima ocurrencia (America/Santiago) de un día, mes y hora sin año. Una
+// función que ya empezó pasa al año siguiente, así que nunca coincide con la
+// publicada de hoy: queda sin verificar.
+function nextOccurrenceDate(day, month, time, now) {
+  const year = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric" }).format(now));
+  for (const candidate of [year, year + 1]) {
+    const date = `${candidate}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const instant = santiagoEventInstant(date, time);
+    if (instant && instant.getTime() > now.getTime()) return date;
+  }
+  return null;
+}
+
+function comedyPassAvailability($, startDate, { inferYear = false, now = new Date() } = {}) {
   const product = $(".elementor-location-single.product").first();
   const hidden = (node) => node.closest('[hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"], [style*="visibility:hidden"], [style*="visibility: hidden"]').length > 0;
   if (!product.length || hidden(product) || !product.find("h1").length) return { status: "unknown", evidence: [] };
   // Sin fecha explícita completa no podemos asociar el stock a una función anual.
   const title = clean(product.find("h1").first().text()).toLowerCase();
   const months = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
-  const date = title.match(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+(?:de\s+)?(20\d{2})\b/);
-  if (!date) return { status: "unknown", evidence: ["comedypass:year_unverified"] };
-  const dateText = `${date[3]}-${String(months[date[2]]).padStart(2, "0")}-${date[1].padStart(2, "0")}`;
+  const dates = [...title.matchAll(/\b(\d{1,2})\s+(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(20\d{2}))?\b/g)];
+  const date = dates[0];
+  const inferred = Boolean(date) && !date[3];
+  if (!date || (inferred && (!inferYear || dates.length !== 1))) return { status: "unknown", evidence: ["comedypass:year_unverified"] };
   const time = title.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?|horas?)\b/);
   if (!time) return { status: "unknown", evidence: ["comedypass:time_unverified"] };
   if ([...title.matchAll(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?|horas?)\b/g)].length !== 1) return { status: "unknown", evidence: ["comedypass:multiple_performances"] };
   const timeText = `${time[1].padStart(2, "0")}:${time[2]}`;
+  const dateText = inferred
+    ? nextOccurrenceDate(Number(date[1]), months[date[2]], timeText, now)
+    : `${date[3]}-${String(months[date[2]]).padStart(2, "0")}-${date[1].padStart(2, "0")}`;
+  if (!dateText) return { status: "unknown", evidence: ["comedypass:year_unverified"] };
+  const matched = ["comedypass:performance_matched", ...(inferred ? ["comedypass:year_inferred"] : [])];
   if (startDate && (String(startDate).slice(0, 10) !== dateText || String(startDate).slice(11, 16) !== timeText)) return { status: "unknown", evidence: ["comedypass:performance_mismatch"] };
   const form = product.find("form.cart").first();
-  if (!form.length || hidden(form)) return { status: "unknown", evidence: ["comedypass:performance_matched"] };
+  if (!form.length || hidden(form)) return { status: "unknown", evidence: matched };
   const rows = form.find(".woocommerce-grouped-product-list-item");
   const scope = rows.length ? rows : form.parent();
   const signals = scope.map((_, element) => {
@@ -184,7 +204,7 @@ function comedyPassAvailability($, startDate) {
     return "unknown";
   }).get();
   const status = classifySignals(signals);
-  return { status, evidence: ["comedypass:performance_matched", ...(status === "unknown" ? [] : [...new Set(signals)].map(signal => `comedypass:product_stock:${signal}`))] };
+  return { status, evidence: [...matched, ...(status === "unknown" ? [] : [...new Set(signals)].map(signal => `comedypass:product_stock:${signal}`))] };
 }
 
 export function extractAvailability(html, options = {}) {
@@ -192,7 +212,7 @@ export function extractAvailability(html, options = {}) {
   const $ = cheerio.load(html);
   const isComedyPass = clean(options.provider).toLowerCase().includes("comedy pass");
   const structured = isComedyPass ? { status: "unknown", evidence: [] } : jsonLdAvailability($, options.startDate);
-  const fallback = isComedyPass ? comedyPassAvailability($, options.startDate) : htmlAvailability($, options.provider);
+  const fallback = isComedyPass ? comedyPassAvailability($, options.startDate, options) : htmlAvailability($, options.provider);
   const selected = structured.status !== "unknown" ? structured : fallback;
   // Señales confirmadas opuestas (agotado frente a disponible) en la misma
   // página: se conserva el comportamiento anterior, pero se marca la
