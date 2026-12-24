@@ -332,34 +332,6 @@ async function AdminDashboard({
     "duplicate",
   ] as const;
 
-  const statsResults = await Promise.all(
-    statuses.map((item) =>
-      supabase
-        .from("event_candidates")
-        .select("id", { count: "exact", head: true })
-        .eq("review_status", item)
-    )
-  );
-
-  const stats = {
-    pending: statsResults[0].count ?? 0,
-    approved: statsResults[1].count ?? 0,
-    rejected: statsResults[2].count ?? 0,
-    duplicate: statsResults[3].count ?? 0,
-  };
-
-  const statsError = statsResults.some(
-    (result) => result.error !== null
-  );
-
-  const { data: identityReviews, error: identityReviewError } = await supabase
-    .from('candidate_identity_review')
-    .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
-    .eq('review_status', 'pending')
-    .order('created_at', { ascending: true })
-    .limit(50);
-
-
   let query = supabase
     .from("event_candidates")
     .select(`
@@ -389,10 +361,40 @@ async function AdminDashboard({
 
 
 
-  const { data, error, count } = await query
-  .order("created_at", { ascending: false })
-  .order("id", { ascending: false })
-  .range(from, to);
+  // Contadores, identidades y bandeja se consultan a la vez.
+  const [statsResults, identityResult, listResult] = await Promise.all([
+    Promise.all(
+      statuses.map((item) =>
+        supabase
+          .from("event_candidates")
+          .select("id", { count: "exact", head: true })
+          .eq("review_status", item)
+      )
+    ),
+    supabase
+      .from('candidate_identity_review')
+      .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
+      .eq('review_status', 'pending')
+      .order('created_at', { ascending: true })
+      .limit(50),
+    query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to),
+  ]);
+  const { data: identityReviews, error: identityReviewError } = identityResult;
+  const { data, error, count } = listResult;
+
+  const stats = {
+    pending: statsResults[0].count ?? 0,
+    approved: statsResults[1].count ?? 0,
+    rejected: statsResults[2].count ?? 0,
+    duplicate: statsResults[3].count ?? 0,
+  };
+
+  const statsError = statsResults.some(
+    (result) => result.error !== null
+  );
 
   const candidates = (data ?? []) as Candidate[];
 
