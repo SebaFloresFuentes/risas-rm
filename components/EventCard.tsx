@@ -46,6 +46,8 @@ export default function EventCard({ event }: EventCardProps) {
       <div className="relative flex h-56 items-center justify-center overflow-hidden bg-gradient-to-br from-[#2a0a12] via-[#1a1012] to-black">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,7,59,.28),transparent_45%)]" />
 
+        {/* Agotado: la portada pierde color para distinguirla de un vistazo. */}
+        <div className={event.soldOut ? "absolute inset-0 flex items-center justify-center grayscale opacity-50" : "contents"}>
         {caricature ? (
           <ComedianCaricature caricature={caricature} />
         ) : event.imageUrl ? (
@@ -63,6 +65,7 @@ export default function EventCard({ event }: EventCardProps) {
             date={event.date}
           />
         )}
+        </div>
 
         {(caricature || event.imageUrl) && (
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20" />
@@ -83,7 +86,7 @@ export default function EventCard({ event }: EventCardProps) {
         )}
 
         {event.soldOut && (
-          <span className="absolute right-4 top-4 rounded-full bg-red-500 px-3 py-2 text-[10px] font-black tracking-wide text-white">
+          <span className="absolute right-4 top-4 rounded-full bg-brand-strong px-4 py-2 text-sm font-black tracking-wide text-white">
             AGOTADO
           </span>
         )}
@@ -136,7 +139,7 @@ export default function EventCard({ event }: EventCardProps) {
           <div>
             <p className="text-xs text-muted">Entradas desde</p>
 
-            <p className="mt-1 text-xl font-black text-foreground">
+            <p className={`mt-1 whitespace-nowrap text-lg font-black sm:text-xl ${event.soldOut ? "text-muted line-through" : "text-foreground"}`}>
               {formatPrice(event.priceFrom)}
             </p>
           </div>

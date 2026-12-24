@@ -258,6 +258,12 @@ export default function EventPage({ params }: PageProps) {
             {formatPrice(event.priceFrom)}
           </p>
 
+          {!finished && event.soldOut && (
+            <p role="status" className="mt-4 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-bold text-foreground">
+              Función agotada según la ticketera.
+            </p>
+          )}
+
           {!finished && event.availabilityStatus === "limited" && (
             <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-bold text-warning">
               Últimas entradas informadas por la ticketera.
