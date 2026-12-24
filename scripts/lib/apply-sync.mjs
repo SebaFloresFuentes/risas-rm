@@ -25,6 +25,10 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
   const retained = [];
   const violations = [];
   const state = { halted: null };
+  // v1.0.1: guarda título original e ID de producto en columnas propias. Apagado
+  // hasta que la base tenga 202612240001; sin la variable no hay llamadas nuevas.
+  const structuredIds = env.RADARRISAS_STRUCTURED_IDS === 'true';
+  const candidatesByKey = new Map((plan.candidateActions ?? []).map((action) => [action.idempotencyKey, action.candidate]));
   const historicalStatuses = ['archived_or_review', 'approved_or_review', 'rejected_or_review', 'existing_or_review'];
 
   async function queueWeakReview(action, incomplete) {
@@ -51,6 +55,14 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
     const verdict = classifyRpcResult(result, tolerance);
     if (verdict.class === 'processed') {
       results.push({ kind, key, status: "completed", result });
+      const source = candidatesByKey.get(key);
+      if (structuredIds && result?.status === 'inserted' && result.id && (source?.original_title || source?.source_product_id)) {
+        try {
+          await callRpc('radarrisas_set_candidate_identifiers_v1', { p_candidate_id: result.id, p_fields: { original_title: source.original_title ?? null, source_product_id: source.source_product_id ?? null } });
+        } catch (error) {
+          handleFailure('candidate_identifiers', key, error);
+        }
+      }
     } else if (verdict.class === 'retained') {
       // Retención preventiva: la RPC no escribió nada. Se conserva el motivo que ella misma devolvió.
       retained.push({

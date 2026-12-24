@@ -280,7 +280,7 @@ for (const event of feed.events) {
     source_url: normalizeEventUrl(event.sourceUrl) ?? url,
     // The staging fixture carries its marker first so the database guards can
     // recognise it; only the exact fixture in explicit synthetic mode.
-    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}${showNote(showMatch)}${venueNote(venueMatch)}`
+    editorial_notes: `${c2Synthetic && isExactC2Event(event) ? `${C2_EDITORIAL_MARKER}; ` : ''}Título original: ${event.name}${event.dateStatus === "inferred" ? "; año inferido, verificar antes de publicar" : ""}${event.source === 'Club San Miguel' ? `; cartelera: ${event.listingUrl}; ID fuente: ${event.sourceId}` : ''}${event.source === 'Ticketealo' && event.sourceId ? `; ID fuente Ticketéalo: ${event.sourceId}` : ''}${event.source === 'Palermo Teatro Bar' ? `; artistas indicados por la fuente: ${(event.evidence?.artists ?? []).join(', ') || 'sin confirmar'}; ID fuente: ${event.sourceId}` : ''}${performerNote(identification)}${showNote(showMatch)}${venueNote(venueMatch)}${event.scheduleConflict ? `; ${event.scheduleConflict}` : ''}`
   };
 
   if (issues.length) {
