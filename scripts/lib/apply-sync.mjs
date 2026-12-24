@@ -52,7 +52,7 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
       handleFailure(kind, key, error);
       return;
     }
-    const verdict = classifyRpcResult(result, tolerance);
+    const verdict = kind === 'shadow_evaluation' ? { class: 'processed' } : classifyRpcResult(result, tolerance);
     if (verdict.class === 'processed') {
       results.push({ kind, key, status: "completed", result });
       const source = candidatesByKey.get(key);
@@ -183,6 +183,11 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
       "radarrisas_apply_commercial_observation_v1",
       { p_observation: observationRpcPayload(observation) }
     );
+  }
+
+  // Publicación automática en sombra: solo registra qué se habría publicado.
+  if (env.RADARRISAS_SHADOW_PUBLISH === 'true' && writeEnabled && !state.halted) {
+    await execute('shadow_evaluation', 'shadow_evaluation', 'radarrisas_shadow_evaluate_v1', {});
   }
 
   const { outcome, exitCode } = decideOutcome({ errors, retained, halted: state.halted });

@@ -18,3 +18,8 @@ test("con la variable completa los identificadores de la candidata nueva", async
   assert.deepEqual(calls[1], ["radarrisas_set_candidate_identifiers_v1", { p_candidate_id: "id-1", p_fields: { original_title: "A 4 ENERO", source_product_id: "77" } }]);
 });
 test("una candidata ya existente no se toca", async () => assert.equal((await run({ RADARRISAS_STRUCTURED_IDS: "true" }, "existing_candidate")).length, 1));
+
+test("la sombra solo se evalúa con su variable y nunca llama a publicar", async () => {
+  const names = (await run({ RADARRISAS_SHADOW_PUBLISH: "true" })).map(([name]) => name);
+  assert.deepEqual(names, ["radarrisas_ingest_candidate_v1", "radarrisas_shadow_evaluate_v1"]);
+});
