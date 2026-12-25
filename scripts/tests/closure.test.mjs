@@ -38,7 +38,7 @@ test('paginación recorre enlaces sin repetir productos ni páginas', async () =
 });
 
 test('checkpoint reanudado conserva fichas y se reemplaza de forma atómica', async () => {
-  const code = discovery.slice(discovery.indexOf('let checkpoint ='), discovery.indexOf('for (const [index, url]')) + '\nreturn checkpoint;';
+  const code = discovery.slice(discovery.indexOf('let checkpoint ='), discovery.indexOf('async function processDetail')) + '\nreturn checkpoint;';
   const calls = [];
   const existing = { version: 1, events: { 'https://example.com/a': { name: 'A' } }, failures: {} };
   const run = vm.runInNewContext(`(async () => { ${code} })`, { process: { env: { COMEDYPASS_RESUME: 'true' } }, checkpointUrl: new URL('file:///tmp/checkpoint.json'), URL, readFile: async () => JSON.stringify(existing), writeFile: async (path, data) => calls.push(['write', path.href, JSON.parse(data)]), rename: async (from, to) => calls.push(['rename', from.href, to.href]) });

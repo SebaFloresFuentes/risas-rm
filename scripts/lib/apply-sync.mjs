@@ -185,6 +185,20 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
     );
   }
 
+  // Vigencia: anota que la fuente sigue mostrando candidatos ya conocidos, sin escribir sobre ellos.
+  // Apagado hasta que la base tenga 202612260001. Si falla se anota y la ingesta sigue siendo válida.
+  if (env.RADARRISAS_RECORD_SIGHTINGS === 'true' && writeEnabled && !c2 && !state.halted) {
+    const items = (plan.candidateActions ?? []).filter((action) => action.action !== 'blocked').map((action) => action.candidate);
+    for (let from = 0; from < items.length; from += 500) {
+      try {
+        const result = await callRpc('radarrisas_record_sightings_v1', { p_items: items.slice(from, from + 500) });
+        results.push({ kind: 'sightings', key: `sightings:${from}`, status: 'completed', result });
+      } catch (error) {
+        results.push({ kind: 'sightings', key: `sightings:${from}`, status: 'failed', message: String(error.message).slice(0, 300) });
+      }
+    }
+  }
+
   // Publicación automática en sombra: solo registra qué se habría publicado.
   // Es informativa: si falla se anota, pero no invalida la ingesta ya hecha.
   if (env.RADARRISAS_SHADOW_PUBLISH === 'true' && writeEnabled && !state.halted) {

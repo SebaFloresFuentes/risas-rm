@@ -7,6 +7,7 @@ type Row = { evaluated_on: string; comedian: string | null; event_date: string |
 const REASONS: Record<string, string> = {
   missing_fields: "faltan datos", show_not_identified: "sin título ni comediante identificado", not_upcoming: "no es futura", unofficial_link: "enlace no oficial",
   stale_source: "fuente sin revisar en 24 h", year_inferred: "año inferido", review_flag: "contradicción", history_match: "historial",
+  source_changed: "la fuente cambió un dato",
   possible_duplicate: "posible duplicado", slot_already_published: "horario ya publicado", not_independently_verified: "sin verificación independiente",
 };
 

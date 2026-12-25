@@ -5,6 +5,7 @@ import { wooCommercePrimaryProductId } from "./lib/source-product-id.mjs";
 import { fetchPage } from "./lib/http-client.mjs";
 import { extractPrice } from "./lib/price-extractor.mjs";
 import { extractAvailability } from "./lib/availability-extractor.mjs";
+import { runPacedPool } from "./lib/paced-pool.mjs";
 
 const LISTING_URL = "https://comedypass.online/santiago/";
 // Limitar páginas protege ante enlaces cíclicos o cambios inesperados del sitio.
@@ -14,6 +15,12 @@ const batchSize = Number(process.env.COMEDYPASS_BATCH_SIZE ?? 20);
 if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20) {
   throw new Error("COMEDYPASS_BATCH_SIZE debe ser un entero entre 1 y 20.");
 }
+
+// El orquestador corta a los 240 s: se deja margen para escribir un resultado parcial.
+const budgetMs = Number(process.env.COMEDYPASS_BUDGET_MS ?? 200000);
+const concurrency = Math.min(4, Math.max(1, Number(process.env.COMEDYPASS_CONCURRENCY ?? 3) || 1));
+const deadline = Date.now() + budgetMs;
+const CHECKPOINT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 const months = {
   enero: 1, febrero: 2, marzo: 3, abril: 4,
@@ -213,21 +220,29 @@ if (process.env.COMEDYPASS_RESUME === "true") {
     if (checkpoint.version !== 1 || !checkpoint.events || !checkpoint.failures) {
       throw new Error("Checkpoint incompatible");
     }
+    // Precio y disponibilidad caducan: un punto de control antiguo no se reutiliza.
+    if (checkpoint.createdAt && Date.now() - Date.parse(checkpoint.createdAt) > CHECKPOINT_MAX_AGE_MS) {
+      checkpoint = { version: 1, events: {}, failures: {} };
+    }
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
 }
-async function saveCheckpoint() {
-  const temporary = new URL(`${checkpointUrl.href}.tmp`);
-  await writeFile(temporary, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
-  await rename(temporary, checkpointUrl);
+checkpoint.createdAt ??= new Date().toISOString();
+let saving = Promise.resolve();
+// Las escrituras van en serie: comparten el archivo temporal.
+function saveCheckpoint() {
+  saving = saving.then(async () => {
+    const temporary = new URL(`${checkpointUrl.href}.tmp`);
+    await writeFile(temporary, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+    await rename(temporary, checkpointUrl);
+  });
+  return saving;
 }
 await saveCheckpoint();
 
-for (const [index, url] of urls.entries()) {
-  if (checkpoint.events[url]) continue;
-  if (index % batchSize === 0) console.log(`Lote desde ${index + 1}`);
-  console.log(`\n[${index + 1}/${urls.length}] ${url}`);
+async function processDetail(url, control) {
+  const index = urls.indexOf(url);
 
   try {
     const page = await download(url);
@@ -294,6 +309,7 @@ for (const [index, url] of urls.entries()) {
     checkpoint.events[url] = event;
     delete checkpoint.failures[url];
 
+    console.log(`\n[${index + 1}/${urls.length}] ${url}`);
     console.log(`Título: ${event.name}`);
     console.log(
       `Fecha: ${date?.day ?? "?"}/${date?.month ?? "?"}/${date?.year ?? "sin año"}`
@@ -305,13 +321,31 @@ for (const [index, url] of urls.entries()) {
     console.log(`Observaciones: ${event.issues.join(", ") || "Ninguna"}`);
   } catch (error) {
     checkpoint.failures[url] = { url, reason: error.message };
-    console.log(`Error: ${error.message}`);
+    console.log(`Error en ${url}: ${error.message}`);
+    if (error.code === "access_restricted") control.stop("access_restricted");
+    else if (error.status === 429) control.slowDown();
   }
 
-  await saveCheckpoint();
-  // Una solicitud a la vez y pausa moderada entre fichas.
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  if (++processed % batchSize === 0) await saveCheckpoint();
 }
+
+let processed = 0;
+let pendingByBudget = 0;
+const pool = { concurrency, minIntervalMs: 300, deadline };
+let outcome = await runPacedPool(urls.filter((url) => !checkpoint.events[url]), processDetail, pool);
+// Segundo intento, una sola vez, para los errores transitorios.
+if (!outcome.stopReason) {
+  outcome = await runPacedPool(urls.filter((url) => checkpoint.failures[url]), processDetail, { ...pool, concurrency: 1, minIntervalMs: 1000 });
+}
+for (const url of urls) {
+  if (checkpoint.events[url] || checkpoint.failures[url]) continue;
+  const reason = outcome.stopReason ?? "time_budget";
+  if (reason === "time_budget") pendingByBudget += 1;
+  checkpoint.failures[url] = { url, reason: `pending_${reason}` };
+}
+await saveCheckpoint();
+
+
 
 const events = urls.flatMap((url) => checkpoint.events[url] ? [checkpoint.events[url]] : []);
 const failures = urls.flatMap((url) => checkpoint.failures[url] ? [checkpoint.failures[url]] : []);
@@ -325,6 +359,7 @@ const output = {
     listingFailures,
     paginationComplete: listingQueue.length === 0 && listingFailures.length === 0,
     detailLinks: urls.length,
+    pendingByBudget,
   },
   events,
   failures,
