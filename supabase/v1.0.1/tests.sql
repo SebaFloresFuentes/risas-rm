@@ -38,6 +38,19 @@ select pg_temp.ok(public.radarrisas_shadow_evaluate_v1() = 3, 'sombra evalúa 3'
 select pg_temp.ok(public.radarrisas_shadow_evaluate_v1() = 0, 'sombra idempotente por día');
 select pg_temp.ok((select count(*) from public.radarrisas_admin_shadow_report_v1() where would_publish) = 0, 'nada publicable en estricto');
 reset role;
+-- Título descriptivo: sin título comercial solo frena cuando no hay comediante identificado.
+savepoint titulo;
+insert into public.event_candidates (id, comedian, show, event_date, event_time, venue, comuna, ticket_url, source_url, source_checked_at) values
+ ('10000000-0000-0000-0000-000000000021','Carla Tres','Stand-up comedy',current_date+20,'20:00','Sala','Providencia','https://comedypass.online/g','https://comedypass.online/g',now()),
+ ('10000000-0000-0000-0000-000000000022','Open Mic','Stand-up comedy',current_date+21,'20:00','Sala','Providencia','https://comedypass.online/h','https://comedypass.online/h',now());
+set local role authenticated; select pg_temp.as_admin();
+select pg_temp.ok(public.radarrisas_shadow_evaluate_v1() = 2, 'sombra evalúa los genéricos');
+reset role;
+select pg_temp.ok((select not ('show_not_identified' = any(reasons)) from public.radarrisas_shadow_decisions where candidate_id::text like '%021'), 'comediante en recinto es título válido');
+select pg_temp.ok((select 'show_not_identified' = any(reasons) from public.radarrisas_shadow_decisions where candidate_id::text like '%022'), 'sin comediante identificado se retiene');
+rollback to savepoint titulo;
+set local role authenticated; select pg_temp.as_admin();
+reset role;
 select pg_temp.ok((select count(*) from public.events) = 0, 'la sombra no publica');
 set local role authenticated; select pg_temp.as_admin();
 

@@ -220,7 +220,11 @@ begin
   cross join lateral (select array_remove(array[
     case when nullif(btrim(c.comedian), '') is null or nullif(btrim(c.venue), '') is null or nullif(btrim(c.comuna), '') is null
            or c.event_date is null or c.event_time is null then 'missing_fields' end,
-    case when coalesce(btrim(c.show), '') in ('', 'Stand-up comedy') then 'show_not_identified' end,
+    -- Sin título comercial basta «Comediante en recinto»: solo frena si tampoco hay comediante identificado.
+    case when coalesce(btrim(c.show), '') in ('', 'Stand-up comedy')
+           and (public.radarrisas_match_text_v1(c.comedian) = ''
+             or public.radarrisas_match_text_v1(c.comedian) ~ '^(stand ?up|open ?mic|noche|show|comedia|comedy|humor|varios|elenco|artistas)( |$)')
+         then 'show_not_identified' end,
     case when c.event_date is not null and c.event_date <= v_today then 'not_upcoming' end,
     case when coalesce(c.ticket_url, '') !~* '^https://(www\.)?(comedypass\.online|puntoticket\.com|ticketplus\.cl|passline\.com|ticketmaster\.cl|ticketealo\.cl|clubsanmiguel\.cl|palermoteatrobar\.cl)/' then 'unofficial_link' end,
     case when c.source_checked_at is null or c.source_checked_at < now() - interval '24 hours' then 'stale_source' end,

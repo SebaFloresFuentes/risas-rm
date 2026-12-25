@@ -61,16 +61,7 @@ No hace falta una segunda fuente para esos 78. Lo que impide publicarlos con las
 - 49 más solo agregan «show genérico» (la ticketera no da título de espectáculo, pero sí comediante).
 - El resto suma posible duplicado (29, casi siempre una segunda función del mismo día), campos faltantes (17) o coincidencia con el historial (17).
 
-Regla propuesta, que requiere decisión del propietario:
-
-1. Verificación independiente `verified` de menos de 24 horas sobre la ficha oficial.
-2. Comediante identificado; se admite título genérico.
-3. Año por próxima ocurrencia solo con venta abierta hoy.
-4. Recinto y comuna confirmados, sin contradicciones.
-5. Sin posible duplicado; una segunda función del día se revisa a mano hasta probar que los ID de producto distintos bastan.
-6. Cualquier fallo de la fuente deja la ficha en revisión.
-
-Con esos puntos, hasta 53 de 99 candidatos de la muestra serían publicables; es un máximo, medido sin verificaciones persistidas. Antes de publicar de verdad faltan: verificador con principal propio en el entorno objetivo, pruebas transaccionales contra aprobación manual y apagado, y varios días de comparación en sombra. `/admin/sombra` muestra la lectura «ticketera oficial» sin cambiar ninguna decisión.
+**Decisión del propietario (25-12):** un título descriptivo «Comediante en recinto» es válido cuando la fuente oficial no da nombre al espectáculo. La sombra ya no retiene por título genérico; solo cuando tampoco hay comediante identificado. Siguen exigiéndose datos completos, verificación independiente vigente, ausencia de contradicciones y de posibles duplicados. La publicación automática sigue sin implementar: la sombra solo registra.
 
 ## Comprobaciones automáticas
 

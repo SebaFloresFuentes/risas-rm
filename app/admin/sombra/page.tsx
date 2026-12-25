@@ -5,7 +5,7 @@ import { evaluateShadow } from "./actions";
 type Row = { evaluated_on: string; comedian: string | null; event_date: string | null; review_status: string; reasons: string[]; would_publish: boolean; would_publish_if_year_accepted: boolean };
 
 const REASONS: Record<string, string> = {
-  missing_fields: "faltan datos", show_not_identified: "show genérico", not_upcoming: "no es futura", unofficial_link: "enlace no oficial",
+  missing_fields: "faltan datos", show_not_identified: "sin título ni comediante identificado", not_upcoming: "no es futura", unofficial_link: "enlace no oficial",
   stale_source: "fuente sin revisar en 24 h", year_inferred: "año inferido", review_flag: "contradicción", history_match: "historial",
   possible_duplicate: "posible duplicado", slot_already_published: "horario ya publicado", not_independently_verified: "sin verificación independiente",
 };
@@ -13,14 +13,10 @@ const REASONS: Record<string, string> = {
 // Sin fuentes verificadas de forma independiente casi nada pasa la regla completa;
 // estas lecturas permiten comparar el resto de las condiciones con tus decisiones.
 const PENDING_PROOF = new Set(["not_independently_verified", "year_inferred"]);
-// Regla propuesta «ticketera oficial» (sin decidir): además admite un show genérico
-// cuando el comediante está identificado. La lectura independiente sigue siendo obligatoria.
-const OFFICIAL_SOURCE = new Set([...PENDING_PROOF, "show_not_identified"]);
 function verdict(row: Row) {
   if (row.would_publish) return "Se habría publicado.";
   if (row.would_publish_if_year_accepted) return "Se habría publicado si se aceptara el año inferido.";
   if (row.reasons.every((reason) => PENDING_PROOF.has(reason))) return "Cumple el resto de las condiciones; falta verificación independiente.";
-  if (row.comedian && row.reasons.every((reason) => OFFICIAL_SOURCE.has(reason))) return "Cumpliría la regla propuesta de ticketera oficial (show genérico); falta verificación independiente.";
   return "No se habría publicado.";
 }
 
