@@ -399,7 +399,7 @@ export async function publishCandidates(_previous: BulkPublishState, formData: F
   revalidatePath("/locales");
   revalidatePath("/sitemap.xml");
   return {
-    message: `${results.length - failed.length} publicadas, ${failed.length} sin publicar.`,
+    message: `${results.length - failed.length} ${results.length - failed.length === 1 ? "publicada" : "publicadas"}, ${failed.length} sin publicar.`,
     failures: failed.map((item) => `${label.get(item.id) ?? item.id}: ${item.message}${similar.get(item.id) ?? ""}`),
   };
 }

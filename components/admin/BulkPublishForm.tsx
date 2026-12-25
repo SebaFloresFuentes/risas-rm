@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { publishCandidates, type BulkPublishState } from "@/app/admin/actions";
 
 const initial: BulkPublishState = { message: "", failures: [] };
@@ -8,9 +8,15 @@ const initial: BulkPublishState = { message: "", failures: [] };
 // Las casillas de cada ficha se asocian a este formulario con form="bulk-publish".
 export default function BulkPublishForm() {
   const [state, action, pending] = useActionState(publishCandidates, initial);
+  // React reinicia el formulario tras una acción y borraría la selección al fallar una validación.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  };
 
   return (
-    <form id="bulk-publish" action={action} className="mt-6 rounded-2xl border border-line bg-card p-5">
+    <form id="bulk-publish" action={action} onSubmit={submit} className="mt-6 rounded-2xl border border-line bg-card p-5">
       <h2 className="text-lg font-bold text-foreground">Aprobación por lote</h2>
       <label className="mt-3 flex items-center gap-2 text-sm text-soft">
         <input

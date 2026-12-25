@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { updateEvent, type EventFormState } from "@/app/admin/eventos/actions";
 
 export type PublishedEvent = {
@@ -22,8 +22,15 @@ const input = "mt-1 w-full rounded-xl border border-line bg-canvas px-3 py-2 tex
 export default function PublishedEventForm({ event }: { event: PublishedEvent }) {
   const [state, action, pending] = useActionState(updateEvent, { ok: true, message: "" } as EventFormState);
 
+  // Sin esto React reinicia el formulario y lo escrito se pierde cuando se rechaza el cambio.
+  const submit = (submitEvent: FormEvent<HTMLFormElement>) => {
+    submitEvent.preventDefault();
+    const data = new FormData(submitEvent.currentTarget, (submitEvent.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => action(data));
+  };
+
   return (
-    <form key={event.updated_at} action={action} className="mt-4 grid gap-3 md:grid-cols-2">
+    <form key={event.updated_at} action={action} onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
       <input type="hidden" name="original" value={JSON.stringify(event)} />
       {FIELDS.map(([name, label, type]) => (
         <label key={name} className="text-sm text-muted">

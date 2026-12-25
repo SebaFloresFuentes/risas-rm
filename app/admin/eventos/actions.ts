@@ -35,7 +35,8 @@ export async function updateEvent(_previous: EventFormState, formData: FormData)
     p_changes: changes,
   });
   if (error) {
-    const message = error.code === "P0001" || error.code === "PT409" ? error.message : "No se pudo guardar.";
+    const message = error.code === "PT409" ? `${error.message}. Recarga la página para ver los datos actuales y repite tu cambio.`
+      : error.code === "P0001" ? error.message : "No se pudo guardar.";
     return { ok: false, message };
   }
 
