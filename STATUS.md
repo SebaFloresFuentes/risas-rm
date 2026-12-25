@@ -5827,3 +5827,10 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - Código congelado `96868be` (en `release/v1.0.1` y `codex/fase2-p0`). Producción y `main` sin cambios.
 - Sombra: 2 aptos, 53 solo sin verificar. `lacomedia.cl` y `ticketpro.cl` devuelven 403 a GitHub.
 - Antes de activar publicación automática: resolver pares pendientes sin aviso de duplicado. Detalle en `docs/v1.0.1/README.md`.
+
+## 25-12-2026 (3) — verificación previa a la promoción de v1.0.1 [C]
+
+- `96868be` en Node 22: 752 correctas, 2 omitidas, 0 fallos; SQL y reversión correctos. Código congelado sin cambios.
+- **Requisito obligatorio antes de publicar automáticamente:** detectar y bloquear duplicados entre fuentes en ambos candidatos.
+- `lacomedia.cl` y `ticketpro.cl` devuelven 403 a GitHub Actions.
+- Q2, respaldo, despliegue y reversión: `docs/v1.0.1/PROMOCION.md`.
