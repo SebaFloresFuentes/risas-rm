@@ -1,7 +1,7 @@
 # RadarRisas v1.0.1 — candidato para evaluación
 
 Rama `release/v1.0.1` (en GitHub), creada desde `main` (`05ecc42`). Sin PR, sin fusión, sin despliegue y sin cambios en producción.
-Fecha: 24-12-2026.
+Fecha: 24-12-2026; validado en staging el 25-12-2026.
 
 ## Cambios
 
@@ -11,8 +11,8 @@ Fecha: 24-12-2026.
 | 2 | PuntoTicket | Hecho | Estado por función (fecha y hora) y precio en enlaces cortos. |
 | 3 | Agotados visibles | Hecho | Sello, imagen atenuada, precio tachado y botón deshabilitado. |
 | 3b | Funciones canceladas | Hecho | Botón en `/admin/eventos`; sello, aviso, compra deshabilitada y `EventCancelled` en los datos estructurados. Reversible. La cancelación se marca a mano. |
-| 4 | Editar publicadas | Probado en local | `/admin/eventos`: editar, retirar, restaurar; historial y control de edición simultánea. Precio y disponibilidad editados a mano quedan protegidos de la automatización hasta liberarlos. |
-| 5 | Aprobación masiva | Probado en local | Hasta 25, con resultado por ficha y confirmación aparte para coincidencias o contradicciones. |
+| 4 | Editar publicadas | Probado en staging | `/admin/eventos`: editar, retirar, restaurar; historial y control de edición simultánea. Precio y disponibilidad editados a mano quedan protegidos de la automatización hasta liberarlos. |
+| 5 | Aprobación masiva | Probado en staging | Hasta 25, con resultado por ficha y confirmación aparte para coincidencias o contradicciones. |
 | 6 | Identificadores estructurados | Hecho, apagado | Columnas, relleno de históricas y disparador. La ingesta completa título e ID solo con `RADARRISAS_STRUCTURED_IDS=true`. |
 | 7 | Duplicados | Mejora acotada | La publicación usa las columnas estructuradas y detecta comediante + recinto + fecha + hora. No hay un nuevo motor de coincidencias difusas. |
 | 8 | Funciones de la RM sin procesar | Parcial | El recinto del catálogo verificado sitúa las que no traen dirección: 9 de las 39 sin región de la corrida del 24-12. Las otras 30 no están en el catálogo (en su mayoría, otras ciudades). |
@@ -21,7 +21,51 @@ Fecha: 24-12-2026.
 | 11 | Panel: rendimiento y búsqueda | Hecho | Corrige nombres con punto («Mr. Feromonas») y acentos, busca también por recinto, consultas en paralelo y 25 pendientes por página. |
 | 12 | Publicación automática en sombra | Hecho, sin publicar | `/admin/sombra` y, opcionalmente, tras la ingesta con `RADARRISAS_SHADOW_PUBLISH=true`. Exige verificación independiente, así que hoy casi nada cumplirá la regla completa; el informe señala aparte las que solo fallan en eso. |
 
-## Validación integral (24-12, entorno local)
+## Validación en staging (25-12, `stckxqupsgcaifpwpshv`)
+
+El propietario hizo el respaldo, ensayó migración, reversión y reaplicación sobre una copia (huellas idénticas), aplicó la migración y creó 7 fichas sintéticas. Panel y web se probaron con la build del candidato servida en local contra staging, con sesión real de administrador.
+
+| Prueba | Resultado |
+|---|---|
+| Migración y fichas | 7 columnas y 6 funciones nuevas, tablas con RLS, motor `MANUAL|false`, 7 fichas pendientes y registradas. |
+| Permisos | Sin sesión: las 7 RPC administrativas y las 4 tablas internas responden 401. La lectura pública de funciones responde 200. |
+| Aprobación masiva | Sin confirmación se rechaza; 7 seleccionadas: 5 publicadas y 2 retenidas como posible duplicado. La gemela exacta se rechaza aun marcada como revisada. 43 → 49 funciones. |
+| Edición | Precio, hora y recinto: correcto, con historial. Identificadores conservados al editar un candidato. |
+| Edición simultánea | El segundo cambio se rechaza. Probado con dos pestañas del mismo administrador (staging tiene uno). |
+| Agotada, cancelada, retirar, restaurar | Correcto en panel, cartelera y ficha. Liberar campos a la verificación automática funciona. |
+| Escritorio y móvil | A 375 px sin desplazamiento horizontal en portada, locales, fichas y panel. |
+| Rendimiento | Panel entre 0,4 y 1,1 s por página (servidor local, base remota). |
+| Ingesta consecutiva | Cerrojo del motor OK. Primera pasada: 15 candidatos nuevos. Segunda: 0 y sin duplicados. Comedy Pass quedó fuera por tiempo (ver límites). |
+| Comercial | 19 de 22 aplicadas. Las 3 rechazadas son funciones sintéticas antiguas (`example.com`, sin ticketera). Un precio falso de $9.999 no reemplazó al fijado a mano. |
+
+Defectos encontrados en staging y corregidos (`100f86b`):
+
+- El lote perdía las casillas marcadas cuando el servidor mostraba un aviso.
+- La ficha publicada perdía lo escrito ante una edición simultánea y no decía que había que recargar.
+- El resumen decía «1 publicadas».
+
+## Cuántas podrían publicarse automáticamente (25-12)
+
+Regla vigente, por **decisión del propietario**: «Comediante en recinto» vale como título cuando la fuente oficial no da otro. Nada se publica; la sombra solo registra.
+
+Comedy Pass, 146 fichas leídas hoy y pasadas por el verificador independiente:
+
+- **78 verificadas.** 46 sin comuna confirmable, 9 con fecha u hora ambigua, 7 con contradicciones de recinto, texto de fecha u hora, 4 sin venta abierta, 2 fuera de cartelera.
+- De las 78, 64 están pendientes en staging y **23 no tienen ningún otro bloqueo** (solo año inferido, verificación sin registrar o fecha de lectura antigua).
+- Las otras 41 acumulan posible duplicado, coincidencia con el historial, campos faltantes o falta de comediante.
+- 14 verificadas aún no están ingresadas en staging: **techo de 37**.
+- Otras fuentes: 2 (una de PuntoTicket y una de Palermo) cumplen todo salvo la verificación.
+
+La cifra es de staging, cuya cartelera está atrasada: en producción, con muchas ya publicadas, será menor. Una de las 23 tiene una hora antigua en la URL (Paola Molina 20-01: la URL dice 22:00; título y ficha, 19:30); conviene revisarla a mano.
+
+## Límites conocidos
+
+- `source_checked_at` solo se fija al crear el candidato; una nueva lectura no lo renueva. En la sombra, casi todo candidato con más de 24 h aparece como «fuente desactualizada». No publica nada de más (falla hacia lo seguro), pero hay que resolverlo antes de activar la publicación automática.
+- Comedy Pass superó aquí el límite de 240 s del descubrimiento; la corrida de producción del 24-12 terminó el paso en unos 3 minutos. El margen es estrecho (no lo introduce v1.0.1).
+- ID de producto: las 3 funciones reales que lo traían ya existían, así que su guardado durante la ingesta solo está probado en local.
+- No se probaron: dos administradores distintos, los workflows de GitHub ni el verificador con su identidad de staging (se usó la misma lógica sin escribir).
+
+## Validación previa en local (24-12)
 
 Base Postgres 17 desechable con RLS y permisos reales, más `scripts/db/local-api.py`, que sustituye a Auth y PostgREST. Fuentes reales solo en lectura.
 
@@ -48,44 +92,18 @@ Defectos encontrados y corregidos en esta validación:
 - La búsqueda de publicadas distinguía acentos.
 - La reversión perdía identificadores, campos fijados a mano, historial y cancelaciones (una cancelada habría vuelto a ofrecer compra). Ahora los guarda en `radarrisas_v101_backup_*`, oculta las canceladas y la migración los restaura al reaplicarse.
 
-## Publicación automática: confianza con fuente oficial (evaluación, sin activar)
-
-El verificador existente (lectura propia de la ticketera, sin usar el texto del candidato) se ejecutó sobre 91 candidatos Comedy Pass con año inferido:
-
-- 78 verificados (ficha + API pública de la tienda con venta abierta).
-- 4 sin venta abierta, 3 sin comuna confirmable, 2 fuera de cartelera y sin ID reconfirmado, 2 con recinto contradictorio, 1 con hora contradictoria, 1 con fecha u hora ambigua.
-
-No hace falta una segunda fuente para esos 78. Lo que impide publicarlos con las reglas actuales:
-
-- 4 solo tienen año inferido y falta de verificación registrada.
-- 49 más solo agregan «show genérico» (la ticketera no da título de espectáculo, pero sí comediante).
-- El resto suma posible duplicado (29, casi siempre una segunda función del mismo día), campos faltantes (17) o coincidencia con el historial (17).
-
-**Decisión del propietario (25-12):** un título descriptivo «Comediante en recinto» es válido cuando la fuente oficial no da nombre al espectáculo. La sombra ya no retiene por título genérico; solo cuando tampoco hay comediante identificado. Siguen exigiéndose datos completos, verificación independiente vigente, ausencia de contradicciones y de posibles duplicados. La publicación automática sigue sin implementar: la sombra solo registra.
-
 ## Comprobaciones automáticas
 
-- Node 24: 740/740. `tsc --noEmit` sin errores, lint sin errores (15 advertencias), `next build --webpack` correcto contra la API local.
-- Node 22 (contenedor sin red, el de los workflows): 738 correctas, 2 omitidas, 0 fallos.
+- Node 24: 740/740, `tsc` sin errores, lint sin errores (15 advertencias), `next build` correcto contra staging.
+- Node 22 (contenedor sin red, el de los workflows): 738 correctas, 2 omitidas, 0 fallos (antes de los tres arreglos de interfaz).
 - `supabase/v1.0.1/tests.sql` correcto en Postgres 17 desechable.
-- `check-production-promotion.mjs`: bloqueado, igual que `main`; la única diferencia son las 6 funciones nuevas, aún no aplicadas.
-
-## No comprobado
-
-- Auth y PostgREST reales: el sustituto local no prueba sesiones, renovación de tokens ni límites de Supabase.
-- La migración no se ha aplicado en staging ni en producción.
-- Los workflows no se modificaron ni se ejecutaron.
-- Edición y lote con dos administradores a la vez desde navegadores distintos (cubierto solo en SQL).
-
-## Siguiente paso: staging (lo ejecuta el propietario)
-
-1. En el editor SQL de **staging** (`stckxqupsgcaifpwpshv`), pegar y ejecutar `supabase/v1.0.1/202612240001_v101_admin_and_identity.sql`. Es una sola transacción: si falla, no queda nada aplicado. No ejecutar `tests.sql` allí.
-2. Levantar la rama contra staging e iniciar sesión como administrador.
-3. Probar: editar una función y deshacer el cambio, retirar y restaurar, publicar un lote de 2, abrir el modo sombra.
-4. Si algo falla: `supabase/rollback/202612240001_v101_rollback.sql`.
 
 ## Antes de producción (requiere autorización)
 
-- La migración está en `supabase/v1.0.1/`, fuera de `supabase/migrations/`, para no alterar las compuertas de v1.0. Al promover hay que incorporarla al inventario y al procedimiento de aplicación, con respaldo previo.
+- Condiciones de Q2 sin cambios.
+- La migración está en `supabase/v1.0.1/`, fuera de `supabase/migrations/`, para no alterar las compuertas de v1.0. Al promover hay que incorporarla al inventario y al procedimiento de aplicación, con respaldo previo y ejecutar `check-production-promotion.mjs`.
 - Aplicar la base **antes** de desplegar el código. Sin ella, la web pública funciona y las páginas nuevas del panel muestran un aviso.
-- Activar las dos variables requiere pasarlas en el workflow de Discovery.
+- Reversión: `supabase/rollback/202612240001_v101_rollback.sql`.
+- Activar `RADARRISAS_STRUCTURED_IDS` y `RADARRISAS_SHADOW_PUBLISH` requiere pasarlas en el workflow de Discovery.
+
+Las 7 funciones `QA v101` publicadas quedan en staging; no deben copiarse a producción.
