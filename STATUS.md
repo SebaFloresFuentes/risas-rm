@@ -5812,3 +5812,11 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - **[C]** En `f3ad164`, `npm test` salía con código 1 en Node 22 (7 pruebas canceladas en `engine-lock-check.test.mjs`); los workflows de producción usan Node 22 y ejecutan las pruebas antes de operar. En Node 24 pasaban.
 - `local/v1.0-node22`, desde `f3ad164`: la prueba de tiempo de espera usa un temporizador que mantiene vivo el proceso y la hace fallar, sin colgarse, si el corte no llega. Cambian solo la prueba y este registro; la lógica funcional no cambia.
 - Pendiente de aprobación antes de congelar. `f3ad164` y sus evidencias se conservan.
+
+## 25-12-2026 — v1.0.1: candidato validado en staging (sin promover) [C]
+
+- Rama `release/v1.0.1`; `codex/fase2-p0` avanzada a `8331db1` con autorización del propietario. Producción y `main` sin cambios.
+- Staging: `202612240001` y `202612260001` aplicadas por el propietario; motor `MANUAL|false`; workflows de staging y verificador ejecutados.
+- La verificación comercial de staging queda en rojo por 16 enlaces sintéticos `example.com`.
+- Publicación automática solo en sombra. Pendiente decidir si `lacomedia.cl`, `comediaticket.cl` y `ticketpro.cl` son ticketeras oficiales.
+- Promoción: requiere autorización por paso y las condiciones de Q2. Procedimiento y reversión en `docs/v1.0.1/README.md`.
