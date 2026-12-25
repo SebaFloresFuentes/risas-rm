@@ -45,6 +45,11 @@ test('Palermo distingue agotada, cancelada, vigente y desconocida', () => {
   assert.deepEqual(statuses.map((s) => s.status), ['sold_out', 'cancelled', 'active']);
 });
 
+test('el estado se guarda con la misma URL que el candidato', () => {
+  const [status] = performanceStatuses([{ source: 'x', sourceUrl: 'https://www.palermoteatrobar.cl/event/a/', date: '2027-01-10', time: '20:00', performanceStatus: 'cancelled' }]);
+  assert.equal(status.source_url, 'https://palermoteatrobar.cl/event/a');
+});
+
 test('el verificador de Palermo no confirma una cancelada', () => {
   const observation = { source_record_id: 'd1', source_url: 'https://www.palermoteatrobar.cl/event/vera-10-01' };
   assert.deepEqual(comparePalermoItem(observation, item('cancelled')).conflicts, ['performance_cancelled']);

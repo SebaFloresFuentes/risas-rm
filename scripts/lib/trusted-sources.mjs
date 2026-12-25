@@ -34,14 +34,14 @@ export async function checkRedirects(input, { fetchImpl = fetch, maxHops = 5, ti
     try {
       response = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs), headers: { 'user-agent': 'RadarRisas-Discovery/1.0' } });
       await response.body?.cancel();
-    } catch { return { ok: null, finalUrl: url }; }
+    } catch (error) { return { ok: null, finalUrl: url, reason: error.cause?.code ?? error.name }; }
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
-      if (!location) return { ok: null, finalUrl: url };
+      if (!location) return { ok: null, finalUrl: url, reason: 'redirección sin destino' };
       url = new URL(location, url).href;
       continue;
     }
-    return { ok: response.status === 200 ? true : null, finalUrl: url };
+    return response.status === 200 ? { ok: true, finalUrl: url } : { ok: null, finalUrl: url, reason: `HTTP ${response.status}` };
   }
   return { ok: false, finalUrl: url };
 }
