@@ -5820,3 +5820,10 @@ Documentos (solo lectura/propuesta; sin commits, push, despachos, migraciones ni
 - La verificación comercial de staging queda en rojo por 16 enlaces sintéticos `example.com`.
 - Publicación automática solo en sombra. Pendiente decidir si `lacomedia.cl`, `comediaticket.cl` y `ticketpro.cl` son ticketeras oficiales.
 - Promoción: requiere autorización por paso y las condiciones de Q2. Procedimiento y reversión en `docs/v1.0.1/README.md`.
+
+## 25-12-2026 (2) — v1.0.1 congelada en `96868be` (sin promover) [C]
+
+- Staging: `202612240001`, `202612260001` y `202612260002` aplicadas; motor `MANUAL|false`; modo sombra y verificación comercial ejecutados.
+- Código congelado `96868be` (en `release/v1.0.1` y `codex/fase2-p0`). Producción y `main` sin cambios.
+- Sombra: 2 aptos, 53 solo sin verificar. `lacomedia.cl` y `ticketpro.cl` devuelven 403 a GitHub.
+- Antes de activar publicación automática: resolver pares pendientes sin aviso de duplicado. Detalle en `docs/v1.0.1/README.md`.

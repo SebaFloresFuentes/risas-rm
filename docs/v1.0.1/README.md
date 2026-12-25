@@ -21,6 +21,9 @@ Fecha: 24-12-2026; validado en staging el 25-12-2026.
 | 11 | Panel: rendimiento y búsqueda | Hecho | Corrige nombres con punto («Mr. Feromonas») y acentos, busca también por recinto, consultas en paralelo y 25 pendientes por página. |
 | 13 | Vigencia de candidatos | Probado en staging | `202612260001`: cada lectura se anota en `radarrisas_candidate_sightings`, sin escribir sobre el candidato. La sombra usa la lectura más reciente y retiene si la fuente cambió un dato material. Con `RADARRISAS_RECORD_SIGHTINGS=true`. |
 | 14 | Comedy Pass a tiempo y recuperable | Probado en GitHub | Hasta 3 solicitudes, 300 ms entre inicios, presupuesto de 200 s, pendientes declarados y una recuperación. Frena ante un 429 y se detiene ante una restricción de acceso. **Activo al desplegar**, sin variable. |
+| 15 | Fuentes confiables | Probado en staging | `202612260002`: catálogo único (`scripts/lib/trusted-sources.mjs` y su tabla). Para sumar una: código y migración nueva. `lacomedia.cl`, `comediaticket.cl` y `ticketpro.cl` admiten subdominios y exigen destino comprobado en las últimas 24 h. |
+| 16 | Canceladas y agotadas | Probado en staging | Se lee `eventStatus` de Palermo. Una cancelada no entra como candidato nuevo y la sombra la retiene; una agotada también queda retenida. Las funciones publicadas solo generan un aviso. |
+| 17 | Errores sintéticos aparte | Probado en staging | Dominios reservados (`example.com`) fuera de producción se cuentan en `syntheticFixtureFailures`. Cualquier otro fallo sigue en rojo. |
 | 12 | Publicación automática en sombra | Hecho, sin publicar | `/admin/sombra` y, opcionalmente, tras la ingesta con `RADARRISAS_SHADOW_PUBLISH=true`. Exige verificación independiente, así que hoy casi nada cumplirá la regla completa; el informe señala aparte las que solo fallan en eso. |
 
 ## Validación en staging (25-12, `stckxqupsgcaifpwpshv`)
@@ -61,22 +64,55 @@ El propietario aplicó `202612260001` con respaldo, ensayo sobre copia y reversi
 | Verificación comercial | [51814597745](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/51814597745) en rojo por 16 enlaces sintéticos `example.com` de staging. Sin escrituras. |
 | Node 22 sin red | 745 correctas, 2 omitidas, 0 fallos. |
 
-## Cuántas podrían publicarse automáticamente (25-12)
+## Tercera ronda en staging (25-12, `96868be`, candidato congelado)
 
-«Comediante en recinto» vale como título (decisión del propietario). Nada se publica.
+El propietario aplicó `202612260002` con respaldo, ensayo y reversión (datos idénticos).
 
-- 163 candidatos futuros pendientes en staging.
-- **48 solo esperan verificación** (además del año inferido). Con la verificación registrada hoy en staging, ninguno cumple todavía la regla completa: el lote de 25 no los alcanzó.
-- De los 48, 31 son de Comedy Pass y **25 pasan además el verificador** (ejecutado en local, solo lectura). Los otros 17 (otras fuentes) no se comprobaron.
+| Prueba | Resultado |
+|---|---|
+| Descubrimiento en modo sombra y verificación | [51822430612](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/51822430612) correcto con `f54e3b6`. Verificador: 25 de 81 observaciones; 15 verificadas, 10 no disponibles, 0 contradichas. |
+| Ingestas consecutivas | [51824833579](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/51824833579) (`f54e3b6`) y [51825707465](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/51825707465) (`96868be`): ingesta correcta, verificación cancelada. |
+| Duplicados | 426 candidatos y 49 funciones sin cambios; 0 identidades de fuente repetidas; 0 funciones publicadas repetidas. |
+| Verificación comercial | [51826479358](https://github.com/SebaFloresFuentes/risas-rm/actions/runs/51826479358) en verde: 0 fallos reales, 16 sintéticos. |
+| Motor | `MANUAL`, apagado. |
+| Pruebas | 754 locales; Node 22 sin red sobre `f54e3b6`: 751, 2 omitidas, 0 fallos. |
 
-La cifra es de staging, con la cartelera atrasada; en producción será menor.
+`96868be` corrige que los estados de función se guardaban con la URL sin normalizar y registra por qué un destino queda sin comprobar.
 
-**Decisión pendiente del propietario:** 30 candidatos futuros venden en `lacomedia.cl`, `comediaticket.cl` o `ticketpro.cl`, que no están en la lista de ticketeras oficiales de la sombra. Seis ya verificados de Palermo solo se retienen por eso. No amplié la lista.
+## Modo sombra (25-12)
+
+193 candidatos futuros pendientes en staging, sin fichas de prueba. Nada se publica.
+
+- **2 aptos:** Mati Tamayo (30-12) y Maly Jorquiera (07-01), Palermo, venden en `comediaticket.cl`.
+- **53 solo esperan verificación**; el lote de 25 por corrida no los alcanza.
+- Otras retenciones (no excluyentes): sin verificar 177, posible duplicado 115, historial 103, año inferido 90, faltan datos 48, sin título 30, desactualizados 18, destino sin comprobar 18, ya publicada en ese horario 7, agotadas 4.
+
+### Los 30 candidatos de las ticketeras nuevas
+
+Ninguno queda ya retenido por enlace no oficial.
+
+| Ticketera | Total | Aptos | Solo sin verificar | Destino sin comprobar | Posible duplicado o historial |
+|---|---|---|---|---|---|
+| `comediaticket.cl` | 12 | 2 | 6 | 0 | 3 |
+| `lacomedia.cl` | 16 | 0 | 0 | 16 | 4 |
+| `ticketpro.cl` | 2 | 0 | 0 | 2 | 1 |
+
+### Palermo verificados
+
+| Fecha | Comediante | Resultado |
+|---|---|---|
+| 26-12 | Juan Pablo López | Agotada (correcto según la sala) y destino sin comprobar |
+| 28-12 | Juan Pablo López | Destino sin comprobar |
+| 30-12 | Mati Tamayo | Apto |
+| 07-01 | Maly Jorquiera | Apto |
+| 07-01 | Mago Améstica | Destino sin comprobar |
 
 ## Límites conocidos
 
-- El verificador procesa 25 observaciones por corrida; con más de 80 pendientes, cubrirlas todas toma varias corridas y caducan a las 24 h.
-- La lista de la sombra tiene `clubsanmiguel.cl`; el dominio real del club es `elclubsanmiguel.com`. Hoy no afecta: sus candidatos enlazan a ticketeras externas.
+- **`lacomedia.cl` y `ticketpro.cl` responden HTTP 403 a las máquinas de GitHub** (desde otro equipo, 200 y sin salir de su dominio). La sombra retiene sus fichas. No se intenta esquivar el bloqueo; habría que pedir acceso a esas ticketeras o comprobar desde otro entorno autorizado.
+- **Antes de activar publicación automática:** dos candidatos pendientes de la misma ficha, fecha y hora (fuentes distintas) no siempre marcan «posible duplicado» en ambos (p. ej. Fuente Carrasco 13-01). La aprobación manual y la sombra actual no publican nada por sí solas.
+- El verificador procesa 25 observaciones por corrida y caducan a las 24 h.
+- En staging quedan algunos estados de Palermo guardados con `www.` por la primera corrida; producción no los tendrá.
 - ID de producto: se guarda solo en candidatos nuevos.
 - No se probaron dos administradores distintos.
 
@@ -115,11 +151,11 @@ Defectos encontrados y corregidos en esta validación:
 
 ## Procedimiento de despliegue (cada paso requiere autorización)
 
-Antes: Q2 cerrado y evaluado. `check-production-promotion.mjs` sigue en BLOQUEADA, como en `main`; las diferencias propias son las funciones nuevas sin aplicar. Las dos migraciones están en `supabase/v1.0.1/`, fuera de `supabase/migrations/`: hay que incorporarlas al inventario productivo.
+Antes: Q2 cerrado y evaluado. `check-production-promotion.mjs` sigue en BLOQUEADA, como en `main`; las diferencias propias son las funciones nuevas sin aplicar. Las tres migraciones están en `supabase/v1.0.1/`, fuera de `supabase/migrations/`: hay que incorporarlas al inventario productivo.
 
 1. Respaldo productivo restaurable, comprobado, y huella de campos editoriales.
 2. Pausar escrituras (`RADARRISAS_WRITE_ENABLED=false`) y esperar que no haya corridas.
-3. Aplicar en producción, por este orden: `202612240001_v101_admin_and_identity.sql` y `202612260001_v101_candidate_sightings.sql`.
+3. Aplicar en producción, por este orden: `202612240001_v101_admin_and_identity.sql`, `202612260001_v101_candidate_sightings.sql` y `202612260002_v101_trusted_sources.sql`.
 4. Comprobar: tablas nuevas con RLS, RPC sin acceso anónimo, recuentos sin cambios, motor `MANUAL|false`.
 5. PR de `release/v1.0.1` a `main`, comprobaciones y fusión; verificar el despliegue de Vercel, web pública y panel.
 6. Discovery y Commercial en dry-run; revisar pendientes de Comedy Pass en el manifiesto.
@@ -131,7 +167,7 @@ Las variables `RADARRISAS_STRUCTURED_IDS`, `RADARRISAS_RECORD_SIGHTINGS` y `RADA
 
 1. Pausar escrituras.
 2. Código: volver al despliegue anterior en Vercel y revertir la fusión en `main`.
-3. Base, solo si hace falta y en este orden: `supabase/rollback/202612260001_v101_candidate_sightings_rollback.sql` y luego `202612240001_v101_rollback.sql`. Ambas apartan los datos nuevos en tablas `radarrisas_v101_backup_*`; las canceladas quedan ocultas.
+3. Base, solo si hace falta y en este orden: `supabase/rollback/202612260002_v101_trusted_sources_rollback.sql`, luego `202612260001_v101_candidate_sightings_rollback.sql` y por último `202612240001_v101_rollback.sql`. Ambas apartan los datos nuevos en tablas `radarrisas_v101_backup_*`; las canceladas quedan ocultas.
 4. Comprobar recuentos y campos editoriales contra la huella.
 
 El código anterior funciona con la base nueva, así que revertir el código suele bastar. Las funciones `QA v101` y fichas sintéticas quedan en staging; no copiarlas a producción.
