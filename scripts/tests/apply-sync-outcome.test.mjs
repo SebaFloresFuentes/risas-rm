@@ -414,6 +414,7 @@ function runScript({ plan, behavior, env }) {
     mkdirSync(join(dir, 'data'));
     cpSync(new URL('../lib', import.meta.url), join(dir, 'scripts', 'lib'), { recursive: true });
     cpSync(new URL('../apply-supabase-sync.mjs', import.meta.url), join(dir, 'scripts', 'apply-supabase-sync.mjs'));
+    cpSync(new URL('../../data/venue-catalogue.json', import.meta.url), join(dir, 'data', 'venue-catalogue.json'));
     writeFileSync(join(dir, 'data', 'supabase-sync-plan.json'), JSON.stringify(plan));
     writeFileSync(join(dir, 'behavior.json'), JSON.stringify(behavior));
     writeFileSync(join(dir, 'mock-fetch.mjs'), `

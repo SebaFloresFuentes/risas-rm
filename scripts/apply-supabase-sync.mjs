@@ -7,6 +7,7 @@ import {
   observationRpcPayload,
 } from "./lib/supabase-automation.mjs";
 import { applySync } from "./lib/apply-sync.mjs";
+import { performanceStatuses, redirectChecks } from "./lib/source-checks.mjs";
 import { OUTCOME } from "./lib/ingest-outcome.mjs";
 
 const dataUrl = new URL("../data/", import.meta.url);
@@ -14,12 +15,15 @@ const plan = JSON.parse(
   await readFile(new URL("supabase-sync-plan.json", dataUrl), "utf8")
 );
 const writeEnabled = automationWritesEnabled();
+const feed = await readFile(new URL("unified-review-feed.json", dataUrl), "utf8").then(JSON.parse, () => ({ events: [] }));
+// Palermo declara el estado de toda su cartelera, también de lo que no es stand-up: una cancelación vale para el horario.
+const palermo = await readFile(new URL("palermo-discovered.json", dataUrl), "utf8").then(JSON.parse, () => ({ events: [] }));
 
 const { report, exitCode } = await applySync({
   plan,
   writeEnabled,
   env: process.env,
-  deps: { callRpc: callAutomationRpc, candidateRpcPayload, observationRpcPayload },
+  deps: { callRpc: callAutomationRpc, candidateRpcPayload, observationRpcPayload, redirectChecks, performanceStatuses: performanceStatuses([...palermo.events, ...feed.events]) },
 });
 
 // El resultado se escribe siempre (también con parada o fallo): los pasos
