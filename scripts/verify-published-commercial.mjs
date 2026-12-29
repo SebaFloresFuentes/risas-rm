@@ -13,6 +13,7 @@ import {
   santiagoEventInstant,
 } from "./lib/event-normalization.mjs";
 import { decideRestock, observationForSubmission } from "./lib/restock-policy.mjs";
+import { isSameComedyPassProduct } from "./lib/comedypass-rename.mjs";
 import { isSyntheticFixture } from "./lib/synthetic-fixture.mjs";
 import { isPerformanceFinished } from "../lib/performance-schedule.mjs";
 
@@ -102,7 +103,7 @@ for (const [url, performances] of groups) {
         provider,
         startDate,
         checkedAt: verifiedAt,
-        inferYear: normalizeEventUrl(finalUrl) === normalizeEventUrl(event.ticket_url),
+        inferYear: isSameComedyPassProduct(event.ticket_url, finalUrl),
       });
       if (provider === "Comedy Pass") price = protectComedyPassPublishedPrice(price, availability);
       return { provider, startDate, price, availability };
