@@ -13,6 +13,7 @@ import {
   santiagoEventInstant,
 } from "./lib/event-normalization.mjs";
 import { decideRestock, observationForSubmission } from "./lib/restock-policy.mjs";
+import { isSyntheticFixture } from "./lib/synthetic-fixture.mjs";
 import { isPerformanceFinished } from "../lib/performance-schedule.mjs";
 
 const verificationStartedAt = new Date();
@@ -73,6 +74,9 @@ for (const event of events) {
 
 const observations = [];
 const failures = [];
+// Fichas sintéticas antiguas (dominios reservados) que quedan en bases de prueba. Se listan aparte;
+// en producción no existe la excepción.
+const syntheticFailures = [];
 
 for (const [url, performances] of groups) {
   const requestStarted = Date.now();
@@ -92,10 +96,13 @@ for (const [url, performances] of groups) {
         provider,
         startDate,
       });
+      // Año inferido solo si la ficha no redirige a otro producto: el enlace
+      // publicado es parte de la identidad de la función.
       const availability = ticketData ?? extractAvailability(html, {
         provider,
         startDate,
         checkedAt: verifiedAt,
+        inferYear: normalizeEventUrl(finalUrl) === normalizeEventUrl(event.ticket_url),
       });
       if (provider === "Comedy Pass") price = protectComedyPassPublishedPrice(price, availability);
       return { provider, startDate, price, availability };
@@ -190,7 +197,7 @@ for (const [url, performances] of groups) {
       });
     }
 
-    failures.push({
+    (isSyntheticFixture(url, supabaseUrl) ? syntheticFailures : failures).push({
       sourceUrl: url,
       reason: requestError.message,
       attemptedAt,
@@ -236,9 +243,11 @@ const output = {
     ).length,
     finishedSkipped,
     failures: failures.length,
+    syntheticFixtureFailures: syntheticFailures.length,
   },
   observations,
   failures,
+  syntheticFailures,
 };
 
 await writeFile(

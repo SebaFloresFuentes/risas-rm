@@ -49,6 +49,7 @@ export default async function EventJsonLd({ params }: Props) {
     startDate: time
       ? `${event.event_date}T${time}${getChileOffset(event.event_date, time)}`
       :  event.event_date,
+    ...(event.cancelled_at ? { eventStatus: "https://schema.org/EventCancelled" } : {}),
     eventAttendanceMode:
       "https://schema.org/OfflineEventAttendanceMode",
     location: {

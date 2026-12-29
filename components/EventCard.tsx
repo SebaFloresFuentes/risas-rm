@@ -27,6 +27,7 @@ function formatDate(date: string) {
 }
 
 export default function EventCard({ event }: EventCardProps) {
+  const unavailable = event.soldOut || event.cancelled;
   // Prioridad de portada: caricatura del comediante (por id estable) →
   // imagen del evento → portada generada de respaldo.
   const caricature = getCaricatureForEvent(event);
@@ -46,6 +47,8 @@ export default function EventCard({ event }: EventCardProps) {
       <div className="relative flex h-56 items-center justify-center overflow-hidden bg-gradient-to-br from-[#2a0a12] via-[#1a1012] to-black">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,7,59,.28),transparent_45%)]" />
 
+        {/* Agotado: la portada pierde color para distinguirla de un vistazo. */}
+        <div className={unavailable ? "absolute inset-0 flex items-center justify-center grayscale opacity-50" : "contents"}>
         {caricature ? (
           <ComedianCaricature caricature={caricature} />
         ) : event.imageUrl ? (
@@ -63,28 +66,29 @@ export default function EventCard({ event }: EventCardProps) {
             date={event.date}
           />
         )}
+        </div>
 
         {(caricature || event.imageUrl) && (
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20" />
         )}
 
         {event.featured &&
-          !event.soldOut &&
+          !unavailable &&
           event.availabilityStatus !== "limited" && (
           <span className="absolute right-4 top-4 rounded-full bg-brand-strong px-3 py-2 text-[10px] font-black tracking-wide text-white">
             DESTACADO
           </span>
         )}
 
-        {event.availabilityStatus === "limited" && (
+        {!event.cancelled && event.availabilityStatus === "limited" && (
           <span className="absolute right-4 top-4 rounded-full bg-amber-400 px-3 py-2 text-[10px] font-black tracking-wide text-amber-950">
             ÚLTIMAS ENTRADAS
           </span>
         )}
 
-        {event.soldOut && (
-          <span className="absolute right-4 top-4 rounded-full bg-red-500 px-3 py-2 text-[10px] font-black tracking-wide text-white">
-            AGOTADO
+        {unavailable && (
+          <span className="absolute right-4 top-4 rounded-full bg-brand-strong px-4 py-2 text-sm font-black tracking-wide text-white">
+            {event.cancelled ? "CANCELADO" : "AGOTADO"}
           </span>
         )}
       </div>
@@ -136,12 +140,12 @@ export default function EventCard({ event }: EventCardProps) {
           <div>
             <p className="text-xs text-muted">Entradas desde</p>
 
-            <p className="mt-1 text-xl font-black text-foreground">
+            <p className={`mt-1 whitespace-nowrap text-lg font-black sm:text-xl ${unavailable ? "text-muted line-through" : "text-foreground"}`}>
               {formatPrice(event.priceFrom)}
             </p>
           </div>
 
-          {event.ticketUrl && !event.soldOut ? (
+          {event.ticketUrl && !unavailable ? (
             <TicketLink
               href={event.ticketUrl}
               eventId={event.id}
@@ -156,7 +160,7 @@ export default function EventCard({ event }: EventCardProps) {
               disabled
               className="shrink-0 cursor-not-allowed rounded-xl bg-tint px-5 py-3 text-sm font-bold text-muted"
             >
-              {event.soldOut ? "Agotado" : "Próximamente"}
+              {event.cancelled ? "Cancelado" : event.soldOut ? "Agotado" : "Próximamente"}
             </button>
           )}
         </div>

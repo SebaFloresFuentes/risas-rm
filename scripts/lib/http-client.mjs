@@ -75,6 +75,9 @@ export async function fetchPage(url, options = {}) {
         if (restricted) throw restrictedError(url, restricted, response.status);
         const error = new Error(`HTTP ${response.status}`);
         error.status = response.status;
+        // Si la fuente indica cuánto esperar, se respeta (hasta 10 s).
+        const retryAfter = Number(response.headers?.get?.('retry-after'));
+        if (retryAfter > 0) error.retryAfterMs = Math.min(retryAfter * 1000, 10000);
         throw error;
       }
 
@@ -100,7 +103,7 @@ export async function fetchPage(url, options = {}) {
         break;
       }
 
-      await sleep(backoffMs * 2 ** attempt);
+      await sleep(Math.max(backoffMs * 2 ** attempt, error?.retryAfterMs ?? 0));
     }
   }
 

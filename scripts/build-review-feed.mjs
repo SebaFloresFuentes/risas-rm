@@ -3,6 +3,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { normalizeProvider } from "./lib/event-normalization.mjs";
 import { hypothesizeDate } from "./lib/date-hypothesis.mjs";
 import { discoveryObservationKey } from './lib/discovery-observation-key.mjs';
+import { resolveCatalogueVenue } from './lib/venue-region.mjs';
+import { scheduleConflict } from './lib/schedule-conflict.mjs';
 
 const base = new URL("../data/", import.meta.url);
 let manifest = null;
@@ -39,6 +41,8 @@ function normalize(value) {
 }
 
 const geography = JSON.parse(await readFile(new URL('rm-communes.json', base), 'utf8'));
+
+const venueCatalogue = JSON.parse(await readFile(new URL('venue-catalogue.json', base), 'utf8')).entries;
 
 const rmComunas = [
   ...Object.values(geography.provinces).flat(),
@@ -190,6 +194,7 @@ for (const event of comedypass.events ?? []) {
     time: event.eventTime ?? null,
     venue: event.location ?? null,
     address: event.venueAddress ?? null,
+    scheduleConflict: scheduleConflict(event.name, event.description),
     url: event.url,
     priceFrom: event.priceFrom ?? null,
     priceCurrency: event.priceCurrency ?? null,
@@ -215,7 +220,10 @@ const unique = [
 ];
 
 const results = unique.map((event) => {
-  const region = regionStatus(event.source === 'Ticketealo' ? `${event.address ?? ''} ${event.name ?? ''}` : event.address);
+  let region = regionStatus(event.source === 'Ticketealo' ? `${event.address ?? ''} ${event.name ?? ''}` : event.address);
+  // Sin dirección, un recinto del catálogo verificado sitúa la función en la RM.
+  const known = region === "unknown" ? resolveCatalogueVenue(event, venueCatalogue) : null;
+  if (known) region = "rm";
   const issues = [...event.issues];
 
   if (!event.date && !issues.includes("year_not_confirmed")) {
@@ -239,7 +247,7 @@ const results = unique.map((event) => {
           ? "needs_verification"
           : "review_candidate";
 
-  return { ...event, region, status, issues };
+  return { ...event, ...(known ? { venue: known.name } : {}), region, status, issues };
 });
 
 const summary = {

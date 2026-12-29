@@ -256,6 +256,7 @@ export function comparePalermoItem(observation,item) {
   if(event.sourceId!==observation.source_record_id || normalizeEventUrl(event.sourceUrl)!==normalizeEventUrl(observation.source_url))return {result:'unavailable',attributes:{},conflicts:['source_identifier_not_confirmed']};
   const attrs={title:event.name,event_date:event.date,event_time:event.time,venue:event.venue,category:event.category,source_record_id:event.sourceId};
   if(!event.date || !event.time || !event.venue || !event.category)return {result:'unavailable',attributes:attrs,conflicts:['specific_fields_not_confirmed']};
+  if(event.performanceStatus==='cancelled')return {result:'mismatch',attributes:attrs,conflicts:['performance_cancelled']};
   const conflicts=[];
   if(event.date!==observation.normalized_date)conflicts.push('date_conflict');
   if(event.time!==normalizeTime(observation.normalized_time) || event.issues.length)conflicts.push('time_or_performance_ambiguous');

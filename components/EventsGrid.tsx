@@ -23,6 +23,7 @@ type SupabaseEvent = {
   image_url: string | null;
   featured: boolean;
   sold_out: boolean;
+  cancelled_at?: string | null;
   availability_status?: Event["availabilityStatus"] | null;
   availability_verified_at?: string | null;
   verified: boolean;
@@ -81,6 +82,7 @@ export default function EventsGrid() {
           ticketUrl: item.ticket_url,
           imageUrl: item.image_url,
           featured: item.featured,
+          cancelled: Boolean(item.cancelled_at),
           soldOut:
             item.sold_out || item.availability_status === "sold_out",
           availabilityStatus:

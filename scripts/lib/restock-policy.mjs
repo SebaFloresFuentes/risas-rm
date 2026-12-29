@@ -26,7 +26,8 @@ export function restockEvidenceTier(observation, { startDate } = {}) {
   if (evidence.length === 0) return null;
   // Comedy Pass: producto principal visible de la función emparejada por
   // fecha y hora explícitas, con todas las variantes consideradas.
-  if (evidence.includes("comedypass:performance_matched") && evidence.some((e) => e.startsWith("comedypass:product_stock:"))) return "A";
+  // Con año inferido no basta una lectura: exige la segunda verificación.
+  if (evidence.includes("comedypass:performance_matched") && !evidence.includes("comedypass:year_inferred") && evidence.some((e) => e.startsWith("comedypass:product_stock:"))) return "A";
   // Ticketéalo: tarjeta principal de la función emparejada por fecha y hora.
   if (evidence.some((e) => /^ticketealo:visible_primary_(available|limited)$/.test(e))) return "A";
   // JSON-LD del proveedor: solo es de la función si el emparejamiento se hizo

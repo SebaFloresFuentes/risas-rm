@@ -14,6 +14,8 @@ import PublishButton from "@/components/admin/PublishButton";
 import CreateCandidateForm from "@/components/admin/CreateCandidateForm";
 import { hasInferredYear } from "@/lib/inferred-year.mjs";
 import AutomationFreshness from "@/components/admin/AutomationFreshness";
+import BulkPublishForm from "@/components/admin/BulkPublishForm";
+import { sanitizeSearch, candidateSearchFilter } from "@/lib/admin-search.mjs";
 
 type Candidate = {
   id: string;
@@ -40,6 +42,10 @@ function formatPrice(price: number | null) {
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(price);
+}
+
+function needsReview(candidate: Candidate) {
+  return /posible (duplicado|coincidencia)|possible_match|contradicci[óo]n de (hora|horario|fecha)/i.test(candidate.editorial_notes ?? "");
 }
 
 function CandidateActions({ candidate }: { candidate: Candidate }) {
@@ -277,10 +283,7 @@ async function AdminDashboard({
   const rawSearch =
     typeof params.q === "string" ? params.q : "";
 
-  const search = rawSearch
-    .slice(0, 80)
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .trim();
+  const search = sanitizeSearch(rawSearch);
 
 
   const rawPage =
@@ -295,7 +298,8 @@ async function AdminDashboard({
     ? rawPage
     : 1;
 
-  const pageSize = 10;
+  // Los pendientes se revisan y aprueban por lote: hasta 25 por página.
+  const pageSize = status === "pending" ? 25 : 10;
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
@@ -328,34 +332,6 @@ async function AdminDashboard({
     "duplicate",
   ] as const;
 
-  const statsResults = await Promise.all(
-    statuses.map((item) =>
-      supabase
-        .from("event_candidates")
-        .select("id", { count: "exact", head: true })
-        .eq("review_status", item)
-    )
-  );
-
-  const stats = {
-    pending: statsResults[0].count ?? 0,
-    approved: statsResults[1].count ?? 0,
-    rejected: statsResults[2].count ?? 0,
-    duplicate: statsResults[3].count ?? 0,
-  };
-
-  const statsError = statsResults.some(
-    (result) => result.error !== null
-  );
-
-  const { data: identityReviews, error: identityReviewError } = await supabase
-    .from('candidate_identity_review')
-    .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
-    .eq('review_status', 'pending')
-    .order('created_at', { ascending: true })
-    .limit(50);
-
-
   let query = supabase
     .from("event_candidates")
     .select(`
@@ -380,17 +356,45 @@ async function AdminDashboard({
   }
 
   if (search) {
-    query = query.or(
-      `comedian.ilike.%${search}%,show.ilike.%${search}%`
-    );
+    query = query.or(candidateSearchFilter(search));
   }
 
 
 
-  const { data, error, count } = await query
-  .order("created_at", { ascending: false })
-  .order("id", { ascending: false })
-  .range(from, to);
+  // Contadores, identidades y bandeja se consultan a la vez.
+  const [statsResults, identityResult, listResult] = await Promise.all([
+    Promise.all(
+      statuses.map((item) =>
+        supabase
+          .from("event_candidates")
+          .select("id", { count: "exact", head: true })
+          .eq("review_status", item)
+      )
+    ),
+    supabase
+      .from('candidate_identity_review')
+      .select('id,source_namespace,source_record_id,source_url,original_title,event_date,event_time,venue,reason')
+      .eq('review_status', 'pending')
+      .order('created_at', { ascending: true })
+      .limit(50),
+    query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to),
+  ]);
+  const { data: identityReviews, error: identityReviewError } = identityResult;
+  const { data, error, count } = listResult;
+
+  const stats = {
+    pending: statsResults[0].count ?? 0,
+    approved: statsResults[1].count ?? 0,
+    rejected: statsResults[2].count ?? 0,
+    duplicate: statsResults[3].count ?? 0,
+  };
+
+  const statsError = statsResults.some(
+    (result) => result.error !== null
+  );
 
   const candidates = (data ?? []) as Candidate[];
 
@@ -431,6 +435,8 @@ return (
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <a href="/admin/eventos" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Publicados</a>
+          <a href="/admin/sombra" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Modo sombra</a>
           <a href="/admin/control" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Centro de control</a>
           <a href="/admin/suggestions" className="rounded-xl border border-brand-soft/40 px-4 py-2 text-sm font-bold text-brand-soft hover:bg-tint">Sugerencias</a>
           <LogoutButton />
@@ -636,6 +642,20 @@ return (
                   </a>
                 )}
 
+                {candidate.review_status === "pending" && (
+                  <div className="mt-4 flex flex-wrap gap-5 text-sm text-soft">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" form="bulk-publish" name="id" value={candidate.id} />
+                      Incluir en el lote
+                    </label>
+                    {/* Siempre disponible: la base puede detectar coincidencias que las notas no mencionan. */}
+                    <label className={`flex items-center gap-2 ${needsReview(candidate) ? "text-warning" : "text-muted"}`}>
+                      <input type="checkbox" form="bulk-publish" name="reviewed" value={candidate.id} />
+                      Revisé coincidencias y contradicciones
+                    </label>
+                  </div>
+                )}
+
                 <CandidateActions candidate={candidate} />
                 <CandidateEditor candidate={candidate} />
               </article>
@@ -643,6 +663,8 @@ return (
           </div>
         )}
       </section>
+
+      {!error && (status === "pending" || status === "all") && <BulkPublishForm />}
 
       {!error && (
         <nav
