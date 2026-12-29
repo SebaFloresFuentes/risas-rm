@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { redirectVerdict, comparePerformances, matchPublished } from '../lib/performance-identity.mjs';
+import { redirectVerdict, comparePerformances, matchPublished, previousLinkVariants, venueCatalogue } from '../lib/performance-identity.mjs';
+import { applySync } from '../lib/apply-sync.mjs';
 
 const base = 'https://comedypass.online/tienda/';
 const stored = (slug) => ({ ticket_url: base + slug, venue: 'Comedy Restobar', venue_address: 'Seminario 614, Providencia, Santiago', comuna: 'Providencia' });
@@ -60,4 +61,45 @@ test('solo una coincidencia única y segura actualiza la existente', () => {
   const seen = { ...event, id: undefined, ticket_url: base + b, event_time: '22:00' };
   assert.equal(matchPublished([event], seen).existing.id, 'e1');
   assert.equal(matchPublished([event, { ...event, id: 'e2' }], seen).existing, null);
+});
+
+const R = 'https://comedypass.online/tienda/';
+const ev = (id, comedian, time, slug, extra = {}) => ({ id, comedian, event_date: '2027-01-07', event_time: time, venue: 'Comedy Restobar', venue_address: 'Seminario 614, Providencia', comuna: 'Providencia', ticket_url: R + slug, ...extra });
+const two = [ev('a', 'Pedro Ruminot', '19:30', 'pedro-7-enero-1930-hrs-comedy-restobar'), ev('b', 'Pedro Ruminot', '22:30', 'pedro-7-enero-2230-hrs-comedy-restobar-segunda-funcion')];
+
+test('dos funciones el mismo día: el renombre de una se reconoce', () => {
+  const out = matchPublished(two, ev('n', 'Pedro Ruminot', '19:30', 'pedro-7-enero-1930-hrs-comedy-restobar-seminario'));
+  assert.equal(out.existing?.id, 'a');
+});
+
+test('mismo enlace con otra hora: horario contradictorio, sin fusión', () => {
+  const out = matchPublished([two[0]], { ...two[0], id: 'n', event_time: '20:00', comedian: null });
+  assert.equal(out.existing, null);
+  assert.deepEqual(out.matches[0].reasons, ['time_conflict']);
+});
+
+test('otro espectáculo en el mismo horario y recinto no se fusiona', () => {
+  const out = matchPublished([two[0]], ev('n', 'Otra Persona', '19:30', 'otra-7-enero-1930-hrs-comedy-restobar'));
+  assert.equal(out.existing, null);
+});
+
+test('enlace anterior posible aunque la ficha no informe dirección', () => {
+  const candidate = ev('n', 'Paloma', '19:30', 'paloma-7-enero-1930-hrs-comedy-restobar-seminario', { venue_address: null });
+  assert.equal(previousLinkVariants(candidate, venueCatalogue(two))[0], `${R}paloma-7-enero-1930-hrs-comedy-restobar`);
+});
+
+test('la ingesta no repite un pendiente conocido por su enlace anterior', async () => {
+  const calls = [];
+  const callRpc = async (name, body) => {
+    calls.push(name);
+    if (name === 'radarrisas_classify_candidate_history_v2') return { status: body.p_candidate.ticket_url.endsWith('-seminario') ? 'possible_match' : 'existing_or_review' };
+    return { status: 'inserted', id: 'x' };
+  };
+  const candidate = ev('n', 'Paloma', '19:30', 'paloma-7-enero-1930-hrs-comedy-restobar-seminario');
+  for (const action of ['history_check_required', 'incomplete_history_check_required']) {
+    const plan = { candidateActions: [{ action, idempotencyKey: action, candidate, previousLinks: previousLinkVariants(candidate, venueCatalogue(two)) }], historyObservations: [] };
+    const { report } = await applySync({ plan, writeEnabled: true, env: {}, deps: { callRpc, candidateRpcPayload: (a) => a.candidate, observationRpcPayload: (o) => o, redirectChecks: () => [], performanceStatuses: [] } });
+    assert.equal(report.results[0].status, 'existing_under_previous_link');
+  }
+  assert.ok(calls.every((name) => name === 'radarrisas_classify_candidate_history_v2'));
 });
