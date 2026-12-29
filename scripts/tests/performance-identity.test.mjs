@@ -103,3 +103,18 @@ test('la ingesta no repite un pendiente conocido por su enlace anterior', async 
   }
   assert.ok(calls.every((name) => name === 'radarrisas_classify_candidate_history_v2'));
 });
+
+test('sin día y hora en el enlace no se consulta un enlace anterior', () => {
+  const candidate = ev('n', 'Paloma', '19:30', 'paloma-comedy-restobar-seminario');
+  assert.deepEqual(previousLinkVariants(candidate, venueCatalogue(two)), []);
+});
+
+test('un registro solo archivado no bloquea una función nueva', async () => {
+  const candidate = ev('n', 'Paloma', '19:30', 'paloma-7-enero-1930-hrs-comedy-restobar-seminario');
+  const callRpc = async (name, body) => (name === 'radarrisas_classify_candidate_history_v2'
+    ? { status: body.p_candidate.ticket_url.endsWith('-seminario') ? 'possible_match' : 'archived_or_review' }
+    : { status: 'inserted', id: 'x' });
+  const plan = { candidateActions: [{ action: 'incomplete_history_check_required', idempotencyKey: 'k', candidate, previousLinks: previousLinkVariants(candidate, venueCatalogue(two)) }], historyObservations: [] };
+  const { report } = await applySync({ plan, writeEnabled: true, env: {}, deps: { callRpc, candidateRpcPayload: (a) => a.candidate, observationRpcPayload: (o) => o, redirectChecks: () => [], performanceStatuses: [] } });
+  assert.notEqual(report.results[0].status, 'existing_under_previous_link');
+});

@@ -73,6 +73,11 @@ export function previousLinkVariants(candidate, catalogue, limit = 4) {
   const parsed = new URL(url);
   const parts = parsed.pathname.split('/');
   const slug = (parts.pop() || '').split('-');
+  // Solo enlaces que llevan el día y la hora de esta función: en una ficha genérica, el enlace
+  // anterior podría ser el de otra fecha.
+  const day = String(Number(normalizeDate(candidate.event_date)?.slice(8, 10)));
+  const time = String(normalizeTime(candidate.event_time) ?? '').slice(0, 5).replace(':', '');
+  if (!time || !slug.includes(day) || !slug.includes(time)) return [];
   const known = new Set([...(catalogue.get(venuePlace(candidate)) ?? []), ...words(`${candidate.venue_address ?? ''}`)]);
   const variants = [];
   // De atrás hacia delante: las fichas suelen añadir la palabra al final.

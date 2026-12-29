@@ -44,7 +44,8 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
   async function knownUnderPreviousLink(action) {
     for (const url of action.previousLinks ?? []) {
       const probe = await callRpc('radarrisas_classify_candidate_history_v2', { p_candidate: { ...action.candidate, ticket_url: url, source_url: url } });
-      if (!historicalStatuses.includes(probe?.status)) continue;
+      // Un registro solo archivado no bloquea: puede ser una reposición.
+      if (probe?.status === 'archived_or_review' || !historicalStatuses.includes(probe?.status)) continue;
       results.push({ kind: 'candidate', key: action.idempotencyKey, status: 'existing_under_previous_link', previousLink: url, historyClassification: probe.status });
       return true;
     }
