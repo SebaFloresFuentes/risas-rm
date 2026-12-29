@@ -13,7 +13,7 @@ import {
   santiagoEventInstant,
 } from "./lib/event-normalization.mjs";
 import { decideRestock, observationForSubmission } from "./lib/restock-policy.mjs";
-import { isSameComedyPassProduct } from "./lib/comedypass-rename.mjs";
+import { redirectVerdict } from "./lib/performance-identity.mjs";
 import { isSyntheticFixture } from "./lib/synthetic-fixture.mjs";
 import { isPerformanceFinished } from "../lib/performance-schedule.mjs";
 
@@ -39,7 +39,7 @@ const supabase = createClient(supabaseUrl, supabaseKey, {
 const { data, error } = await supabase
   .from("events")
   .select(
-    "id,event_date,event_time,ticket_provider,ticket_url,price_from,sold_out,source_checked_at,availability_status,availability_verified_at"
+    "id,event_date,event_time,venue,venue_address,comuna,ticket_provider,ticket_url,price_from,sold_out,source_checked_at,availability_status,availability_verified_at"
   )
   .eq("verified", true)
   .is("archived_at", null)
@@ -103,7 +103,7 @@ for (const [url, performances] of groups) {
         provider,
         startDate,
         checkedAt: verifiedAt,
-        inferYear: isSameComedyPassProduct(event.ticket_url, finalUrl),
+        inferYear: redirectVerdict(event, finalUrl).verdict === 'same',
       });
       if (provider === "Comedy Pass") price = protectComedyPassPublishedPrice(price, availability);
       return { provider, startDate, price, availability };

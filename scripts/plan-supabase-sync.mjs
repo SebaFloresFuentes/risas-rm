@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { sourceRecordIdentity } from "./lib/source-record-identity.mjs";
+import { matchPublished } from "./lib/performance-identity.mjs";
 import { transitionAction } from "./lib/source-identity-transition.mjs";
 import {
   eventIdentity,
@@ -34,7 +35,7 @@ for (let from = 0; ; from += pageSize) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,event_date,event_time,ticket_url,price_from,sold_out,source_checked_at"
+      "id,event_date,event_time,comedian,venue,venue_address,comuna,ticket_url,price_from,sold_out,source_checked_at"
     )
     .eq("verified", true)
     .is("archived_at", null)
@@ -78,6 +79,20 @@ for (const candidate of normalized.candidates ?? []) {
     continue;
   }
   const identity = eventIdentity(candidate);
+
+  // Función ya publicada con otro enlace: se omite solo si la coincidencia es única y segura;
+  // cualquier duda queda anotada para revisión editorial.
+  if (identity && !publishedByIdentity.has(identity)) {
+    const { existing, matches } = matchPublished(published, candidate);
+    if (existing) {
+      candidateActions.push({ action: "skip_existing_published", idempotencyKey: eventIdentity(existing), candidate, identity: matches });
+      continue;
+    }
+    if (matches.length) {
+      const note = matches.map((m) => `posible coincidencia con publicada ${m.eventId} (${m.reasons.join(",")})`).join("; ");
+      candidate.editorial_notes = [candidate.editorial_notes, note].filter(Boolean).join("; ");
+    }
+  }
 
   if (!identity) {
     candidateActions.push({

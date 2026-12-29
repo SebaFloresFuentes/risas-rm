@@ -1,7 +1,7 @@
 import { normalizeText, normalizeEventUrl, normalizeTime } from './event-normalization.mjs';
 
 const venueAliases = new Map([['club de san miguel', 'club san miguel'], ['el club san miguel', 'club san miguel']]);
-function venueKey(value) { const v = normalizeText(value); return venueAliases.get(v) ?? v; }
+export function venueKey(value) { const v = normalizeText(value); return venueAliases.get(v) ?? v; }
 function firstArtist(value) {
   const title = String(value ?? '').replace(/^t[ií]tulo original:\s*/i, '').split(';')[0];
   const words = normalizeText(title).split(' ').filter(Boolean);
