@@ -40,6 +40,18 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
     });
   }
 
+  /** Pregunta (sin escribir) si el registro ya existe bajo su enlace anterior. */
+  async function knownUnderPreviousLink(action) {
+    for (const url of action.previousLinks ?? []) {
+      const probe = await callRpc('radarrisas_classify_candidate_history_v2', { p_candidate: { ...action.candidate, ticket_url: url, source_url: url } });
+      // Un registro solo archivado no bloquea: puede ser una reposición.
+      if (probe?.status === 'archived_or_review' || !historicalStatuses.includes(probe?.status)) continue;
+      results.push({ kind: 'candidate', key: action.idempotencyKey, status: 'existing_under_previous_link', previousLink: url, historyClassification: probe.status });
+      return true;
+    }
+    return false;
+  }
+
   async function execute(kind, key, rpc, requestBody, candidate = null) {
     if (!writeEnabled) {
       results.push({ kind, key, status: "dry_run" });
@@ -138,6 +150,7 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
           continue;
         }
         if (!["review_required", "possible_match"].includes(status)) throw new Error("Clasificación histórica no reconocida");
+        if (await knownUnderPreviousLink(action)) continue;
         const candidate = { ...action.candidate, editorial_notes: `${action.candidate.editorial_notes ?? ""}; Pendiente: ${(action.candidate.issues ?? []).join(", ")}; Historia: ${status}` };
         await execute("incomplete_candidate", action.idempotencyKey, "radarrisas_ingest_incomplete_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
         if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = status;
@@ -158,6 +171,7 @@ export async function applySync({ plan, writeEnabled, env = process.env, deps })
           if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = history.status;
           continue;
         }
+        if (await knownUnderPreviousLink(action)) continue;
         const candidate = await classifyBeforeIngest(action.candidate, async () => history);
         await execute("candidate", action.idempotencyKey, "radarrisas_ingest_candidate_v1", { p_candidate: candidateRpcPayload({ ...action, candidate }) });
         if (results.at(-1)?.key === action.idempotencyKey) results.at(-1).historyClassification = history.status;

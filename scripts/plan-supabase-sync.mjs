@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { sourceRecordIdentity } from "./lib/source-record-identity.mjs";
+import { planIdentity, previousLinkVariants, venueCatalogue } from "./lib/performance-identity.mjs";
 import { transitionAction } from "./lib/source-identity-transition.mjs";
 import {
   eventIdentity,
@@ -34,7 +35,7 @@ for (let from = 0; ; from += pageSize) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,event_date,event_time,ticket_url,price_from,sold_out,source_checked_at"
+      "id,event_date,event_time,comedian,venue,venue_address,comuna,ticket_url,price_from,sold_out,source_checked_at"
     )
     .eq("verified", true)
     .is("archived_at", null)
@@ -53,6 +54,8 @@ const publishedByIdentity = new Map(
 );
 
 const candidateActions = [];
+// Recintos conocidos: cartelera publicada y lo observado en esta misma corrida.
+const catalogue = venueCatalogue([...published, ...(normalized.candidates ?? []), ...(normalized.needsVerification ?? [])]);
 
 for (const candidate of normalized.needsVerification ?? []) {
   if (candidate.region_status !== "rm" || !candidate.source_url || !candidate.original_title) continue;
@@ -64,6 +67,7 @@ for (const candidate of normalized.needsVerification ?? []) {
     candidateActions.push({ action: 'source_incomplete_history_check_required', idempotencyKey: `${source.originKey}|${source.performanceKey ?? 'incomplete'}`, candidate });
     continue;
   }
+  if (planIdentity(candidate, published, catalogue, candidateActions)) continue;
   const identity = eventIdentity(candidate) ?? `incomplete|${createHash("sha256").update([candidate.source_url, candidate.event_date ?? "", candidate.event_time ?? ""].join("|")).digest("hex")}`;
   candidateActions.push({ action: "incomplete_history_check_required", idempotencyKey: identity, candidate });
 }
@@ -79,6 +83,10 @@ for (const candidate of normalized.candidates ?? []) {
   }
   const identity = eventIdentity(candidate);
 
+  // Función ya publicada con otro enlace: se omite solo si la coincidencia es única y segura;
+  // cualquier duda queda anotada para revisión editorial.
+  if (identity && !publishedByIdentity.has(identity) && planIdentity(candidate, published, catalogue, candidateActions)) continue;
+
   if (!identity) {
     candidateActions.push({
       action: "blocked",
@@ -90,6 +98,13 @@ for (const candidate of normalized.candidates ?? []) {
 
   // Ninguna fuente decide identidad histórica por URL pública únicamente.
   candidateActions.push({ action: "history_check_required", idempotencyKey: identity, candidate });
+}
+
+// Para que la ingesta pregunte por el enlace anterior antes de crear un pendiente repetido.
+for (const action of candidateActions) {
+  if (action.action === "history_check_required" || action.action === "incomplete_history_check_required") {
+    action.previousLinks = previousLinkVariants(action.candidate, catalogue);
+  }
 }
 
 const commercialUpdates = [];
